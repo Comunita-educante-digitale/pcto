@@ -76,3 +76,17 @@ export function layoutDiario(righe: Riga[], equipaggio: Membro[], controlli: str
 
   return { righe: stampate, cerchi, caselle, altezzaLinea };
 }
+
+// Un A4, una riga per missione. La geometria non dipende dal telefono o dalla dimensione del testo.
+export const qrMissioni = {x:152, y:19, lato:37};
+export const giorniMissioni = Array.from({length:7}, (_,i) => 101 + 14*i);
+export function quotaMissione(i: number): number { return 82 + 30*i; }
+export function schemaMissioni(): LayoutDiario {
+  const cerchi: CerchioDiario[] = [];
+  for (let riga = 0; riga < 6; riga++) {
+    giorniMissioni.forEach((x,giorno) => {
+      cerchi.push({rigaId:String(riga),membro:0,giorno,x,y:quotaMissione(riga)+4,r:3.55});
+    });
+  }
+  return {cerchi, righe:[], caselle:[], altezzaLinea:30};
+}

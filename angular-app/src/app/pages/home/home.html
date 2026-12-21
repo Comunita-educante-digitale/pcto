@@ -10,6 +10,9 @@
     </button>
     <a class="aiuto" routerLink="/rotta/pilota">Hai bisogno di aiuto?</a>
   </header>
+  @if (fase === 'scelta' || fase === 'esito') {
+    <button class="riprendi" (click)="vai('scansione')">Hai già iniziato? <strong>Scansiona il foglio →</strong></button>
+  }
   <main>
     <div class="paesaggio" aria-hidden="true">
       <svg viewBox="0 0 420 315" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -59,17 +62,21 @@
     <section class="contenuto">
       @switch (fase) {
         @case ('scelta') {
-          <p class="sopra">Una missione a settimana</p>
+          <p class="sopra">Le missioni della settimana</p>
           <h1 tabindex="-1">Cosa vorreste migliorare <em>in famiglia?</em></h1>
-          <p class="intro">Scegliete una cosa sola. Vi proponiamo un piccolo gesto da provare insieme, senza voti né diario.</p>
+          <p class="intro">Scegliete una o più missioni. Stampate il foglio e colorate insieme i cerchi. Fra sette giorni, fotografatelo qui.</p>
           <div class="griglia">
             @for (t of temi; track t.titolo; let i = $index) {
-              <button class="tema" (click)="scegli(i)">
+              <button class="tema" [attr.aria-pressed]="selezione.includes(i)" (click)="scegli(i)">
                 <span class="icona"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path [attr.d]="t.simbolo"/></svg></span>
                 {{t.titolo}}
+                @if (selezione.includes(i)) { <span class="spunta" aria-hidden="true">✓</span> }
               </button>
             }
           </div>
+          <button class="primario" [disabled]="!selezione.length" (click)="vai('eta')">
+            Continua @if (selezione.length) { con {{selezione.length}} {{selezione.length === 1 ? 'missione' : 'missioni'}} } →
+          </button>
           <button class="link" (click)="vai('altro')">Ho un’altra preoccupazione</button>
         }
         @case ('altro') {
@@ -89,15 +96,15 @@
           <button class="link" (click)="torna()">Torna all’inizio</button>
         }
         @case ('eta') {
-          <p class="sopra">Prima di due domande · {{tema.titolo}}</p>
+          <p class="sopra">Prima di due domande</p>
           <h1 tabindex="-1">Che classe frequenta?</h1>
           <p class="intro">Ci aiuta a scegliere un’attività adatta. Se ci sono più figli, pensate al più piccolo.</p>
           <button class="opzione" (click)="bozza.medie=false; vai('ritmo')">4ª o 5ª primaria</button>
           <button class="opzione" (click)="bozza.medie=true; vai('ritmo')">Scuola media</button>
-          <button class="link" (click)="vai('scelta')">Cambia tema</button>
+          <button class="link" (click)="vai('scelta')">Cambia la selezione</button>
         }
         @case ('ritmo') {
-          <p class="sopra">Seconda di due domande · {{tema.titolo}}</p>
+          <p class="sopra">Seconda di due domande</p>
           <h1 tabindex="-1">Quanto spazio avete questa settimana?</h1>
           <p class="intro">Scegliete quello che vi sembra fattibile, anche se è poco.</p>
           <button class="opzione" (click)="proponi(0)">Possiamo provarci ogni giorno</button>
@@ -105,19 +112,82 @@
           <button class="opzione" (click)="proponi(2)">Solo un gesto piccolo</button>
           <button class="link" (click)="vai('eta')">Indietro</button>
         }
+        @case ('scansione') {
+          <p class="sopra">Dal foglio alla barca</p>
+          <h1 tabindex="-1">Scansiona il foglio</h1>
+          <p class="intro">Appoggia il foglio su un piano scuro. Fotografa tutta la pagina dall’alto, con i quattro quadrati neri visibili e il QR in alto a destra.</p>
+          <input hidden #camera type="file" accept="image/*" capture="environment" (change)="leggiFoto(camera)"/>
+          <input hidden #album type="file" accept="image/*" (change)="leggiFoto(album)"/>
+          <button class="primario" [disabled]="attesa" (click)="camera.click()">Scatta una foto</button>
+          <button class="link" [disabled]="attesa" (click)="album.click()">Scegli dalla galleria</button>
+          <p role="status">{{attesa ? 'Lettura in corso…' : avviso}}</p>
+          <small>La foto viene letta qui, senza inviarla o salvarla nell’app. Il QR ricorda le scelte e i cerchi della settimana precedente, senza nomi né cookie.</small>
+          @if (viaggio.attiva && !viaggio.attiva.esito) {
+            <button class="opzione" [disabled]="attesa" (click)="verifica(foglio)">Compila a mano la settimana in corso</button>
+          }
+          <details>
+            <summary>Inserisci il codice del foglio a mano</summary>
+            <p>Copialo dal fondo della pagina, poi tocca i cerchi che avete riempito.</p>
+            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="48" placeholder="RS1-…"/>
+            <button class="opzione" [disabled]="attesa" (click)="daCodice(codice.value)">Apri il foglio</button>
+          </details>
+          <button class="link" (click)="torna()">Indietro</button>
+        }
+        @case ('verifica') {
+          @if (lettura; as f) {
+            <p class="sopra">Settimana {{f.tappe+1}} · {{dataFoglio(f)}}</p>
+            <h1 tabindex="-1">{{daFoto ? 'Ho letto così.' : 'Riportate i cerchi.'}}</h1>
+            <p class="intro">Toccate un cerchio per riempirlo o svuotarlo. Controllate ogni riga prima di confermare.</p>
+            @for (i of f.temi; track i) {
+              <article>
+                <h2>{{temi[i].missione}}</h2>
+                <div class="giorni">
+                  @for (giorno of giorni; track giorno; let g = $index) {
+                    <button [attr.aria-label]="temi[i].missione+' '+giorno" [attr.aria-pressed]="pieno(i,g)" (click)="cambia(i,g)">{{giorno}}</button>
+                  }
+                </div>
+              </article>
+            }
+            @if (viaggio.attiva) { <p>Confermando, questa settimana sostituirà quella salvata nel browser.</p> }
+            <button class="primario" (click)="confermaFoglio()">Conferma e guarda la settimana</button>
+            <button class="link" (click)="vai('scansione')">Torna alla scansione</button>
+          }
+        }
         @case ('bilancio') {
-          <p class="sopra">{{tema.missione}}</p>
+          <p class="sopra">Settimana {{viaggio.tappe+1}}</p>
           <h1 tabindex="-1">Com’è andata?</h1>
           <p class="intro">Prendetevi cinque minuti. Che cosa ha funzionato per ciascuno di voi? Cosa cambiereste?</p>
+          @if (corrente.segni; as registro) {
+            @for (m of schede; track m.i) {
+              <article>
+                <h2>{{m.titolo}}</h2>
+                Giorni in cui ci abbiamo provato: <strong>{{conta(registro[m.i])}}</strong>
+                @if (corrente.prima; as prima) {
+                  @if (prima[m.i] >= 0) { · Settimana scorsa: {{conta(prima[m.i])}} }
+                }
+              </article>
+            }
+          }
           <button class="opzione" (click)="rispondi('facile')">È stato facile</button>
           <button class="opzione" (click)="rispondi('cosi')">Qualche difficoltà</button>
           <button class="opzione" (click)="rispondi('difficile')">Non ha funzionato</button>
-          <button class="link" (click)="torna()">Non ancora, torniamo alla missione</button>
+          <button class="link" (click)="torna()">Torna alla settimana</button>
         }
         @case ('esito') {
           <p class="sopra">Siete arrivati a {{isola}}</p>
           <h1 tabindex="-1">{{corrente.esito === 'facile' ? 'Teniamo la buona abitudine?' : corrente.esito === 'cosi' ? 'Facciamola più semplice.' : 'Proviamo un’altra strada.'}}</h1>
-          <p class="intro">{{corrente.esito === 'facile' ? 'Potete ripetere la missione oppure lasciarla nella vostra routine e iniziarne un’altra.' : 'Non è una pagella. Capire cosa non fa per voi è già un passo avanti.'}}</p>
+          <p class="intro">{{corrente.esito === 'facile' ? 'Tenete le missioni che vi piacciono o sceglietene altre per la prossima settimana.' : 'Non è una pagella. Capire cosa non fa per voi è già un passo avanti.'}}</p>
+          @if (corrente.segni; as registro) {
+            @for (m of schede; track m.i) {
+              <article>
+                <h2>{{m.titolo}}</h2>
+                Giorni in cui ci abbiamo provato: <strong>{{conta(registro[m.i])}}</strong>
+                @if (corrente.prima; as prima) {
+                  @if (prima[m.i] >= 0) { · Settimana scorsa: {{conta(prima[m.i])}} }
+                }
+              </article>
+            }
+          }
           <aside><strong>Una sorpresa per tutti</strong>{{sorpresa}}</aside>
           <div class="vele">Scegliete la vela
             @for (c of colori; track c; let i = $index) {
@@ -127,35 +197,44 @@
           @if (corrente.esito !== 'facile' && corrente.taglia < 2) {
             <button class="primario" (click)="riprova(true)">Proviamo una versione più breve</button>
           }
-          <button [class]="corrente.esito==='facile' ? 'primario' : 'link'" (click)="riprova(false)">Ripetiamo la missione</button>
-          <button [class]="corrente.esito==='difficile' ? 'primario' : 'link'" (click)="vai('scelta')">Scegliamo un’altra missione</button>
+          <button [class]="corrente.esito==='facile' ? 'primario' : 'link'" (click)="riprova(false)">Ripetiamo le stesse scelte</button>
+          <button [class]="corrente.esito==='difficile' ? 'primario' : 'link'" (click)="modifica()">Scegliamo le prossime missioni</button>
         }
         @default {
-          <p class="sopra">{{ fase === 'proposta' ? 'La nostra proposta' : 'Missione in corso' }} · {{isola}}</p>
-          <h1 tabindex="-1">{{tema.missione}}</h1>
-          <p class="intro">{{azione}}</p>
-          <aside><strong>Un’idea da provare</strong>{{corrente.medie ? tema.grandi : tema.piccoli}}</aside>
+          <p class="sopra">Settimana {{viaggio.tappe+1}} · {{isola}}</p>
+          <h1 tabindex="-1">{{fase === 'proposta' ? 'Il nostro foglio' : 'La nostra settimana'}}</h1>
           @if (fase === 'proposta') {
-            <button class="primario" (click)="accetta()">{{viaggio.attiva && !viaggio.attiva.esito ? 'Sostituiamo la missione in corso' : 'Accettiamo la missione'}} →</button>
+            <p class="intro">Un solo A4 per tutti. Il QR conserva le scelte e, dalla seconda settimana, i cerchi della precedente. Nessun nome.</p>
+            @if (viaggio.attiva && !viaggio.attiva.esito) { <p>La nuova selezione sostituirà quella in corso.</p> }
+            <button class="primario" (click)="accetta()">Scarica il PDF da stampare</button>
+            <button class="link" (click)="vai('scelta')">Cambia missioni</button>
             <button class="link" (click)="vai('ritmo')">Cambia il ritmo</button>
           } @else {
-            <p class="data">{{pronta ? 'È il momento di parlarne insieme.' : 'Ne riparliamo ' + scadenza + '. Fino ad allora non dovete segnare nulla.'}}</p>
-            <button class="primario" (click)="vai('bilancio')">Com’è andata?</button>
-            <button class="link" (click)="vai('scelta')">Cambia missione</button>
+            <p class="intro">Stampate il PDF e riempite con una penna scura un cerchio per ogni giorno in cui provate la missione. {{pronta ? 'È il momento di parlarne.' : 'Ne riparliamo ' + scadenza + '.'}}</p>
+            <button class="primario" [disabled]="attesa" (click)="vai('scansione')">Scansiona il foglio</button>
+            <button class="link" [disabled]="attesa" (click)="stampa()">Scarica di nuovo il PDF</button>
+            <button class="link" (click)="verifica(foglio)">Compila a mano</button>
+            <button class="link" (click)="modifica()">Cambia missioni</button>
+            @if (attesa || avviso) { <p role="status">{{attesa ? 'Prepariamo il PDF…' : avviso}}</p> }
           }
-          @if (fonte; as r) {
-            <details>
-              <summary>Altre idee e fonti</summary>
-              @for (a of idee; track a.nome) { <p>{{a.descrizione}}</p> }
-              <a [href]="r.linkRaccomandazione" target="_blank" rel="noopener noreferrer">Milano · {{r.raccomandazione}}</a>
-            </details>
+          @for (m of schede; track m.i) {
+            <article>
+              <h2>{{m.titolo}}</h2>
+              {{m.gesto}}
+              <details>
+                <summary>Idee e fonti</summary>
+                <p>{{m.idea}}</p>
+                @for (a of m.idee; track $index) { <p>{{a.descrizione}}</p> }
+                @if (m.fonte; as r) { <a [href]="r.linkRaccomandazione" target="_blank" rel="noopener noreferrer">Milano · {{r.raccomandazione}}</a> }
+              </details>
+            </article>
           }
         }
       }
       @if (viaggio.attiva && ['scelta','eta','ritmo','proposta','altro'].includes(fase)) {
         <button class="link" (click)="torna()">{{viaggio.attiva.esito ? 'Torna alla sorpresa' : 'Torna alla missione in corso'}}</button>
       }
-      @if (volatile) { <p role="status">Il browser non permette di salvare. La missione resterà disponibile solo in questa scheda.</p> }
+      @if (volatile) { <p role="status">Il browser non permette di salvare. Conservate il foglio per riprendere anche da un altro telefono.</p> }
     </section>
   </main>
   <footer>
@@ -173,7 +252,7 @@
     <a routerLink="/rotta/dotazioni">Sicurezza e Raccomandazioni di Milano</a>
     <small>Comunità Educante Digitale · Anteprima per la scuola. Le indicazioni di aiuto sono in revisione, non una valutazione clinica.</small>
     @if (viaggio.attiva) {
-      <small>La missione è salvata solo in questo browser.
+      <small>Conservate i fogli per lo storico. Il browser ricorda solo l’ultima settimana e il confronto con la precedente.
         @if (!conferma) { <button class="link" (click)="conferma=true">Cancella i dati della missione</button> }
         @else {
           <button class="link" (click)="cancella()">Conferma cancellazione</button>

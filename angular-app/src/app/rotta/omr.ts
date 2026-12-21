@@ -173,7 +173,7 @@ async function caricaImmagine(file: Blob, latoMax: number): Promise<{ dati: Imag
   return { dati: ctx.getImageData(0, 0, w, h), w, h };
 }
 
-export async function leggiFotoDiario(file: Blob, layout: LayoutDiario): Promise<LetturaDiario> {
+export async function leggiFotoDiario(file: Blob, layout: LayoutDiario, posizione = QR): Promise<LetturaDiario> {
   const { dati, w, h } = await caricaImmagine(file, 1600);
   const grigi = new Uint8Array(w * h);
   for (let i = 0, p = 0; i < grigi.length; i++, p += 4) {
@@ -213,10 +213,10 @@ export async function leggiFotoDiario(file: Blob, layout: LayoutDiario): Promise
     const margine = 4;
     const lato = 320;
     const raddrizzata = new Uint8ClampedArray(lato * lato * 4);
-    const mm = (QR.lato + margine * 2) / lato;
+    const mm = (posizione.lato + margine * 2) / lato;
     for (let py = 0; py < lato; py++) {
       for (let px = 0; px < lato; px++) {
-        const [x, y] = proietta([QR.x - margine + px * mm, QR.y - margine + py * mm]);
+        const [x, y] = proietta([posizione.x - margine + px * mm, posizione.y - margine + py * mm]);
         const xi = Math.min(w - 1, Math.max(0, Math.round(x)));
         const yi = Math.min(h - 1, Math.max(0, Math.round(y)));
         const g = grigi[yi * w + xi];
@@ -225,7 +225,7 @@ export async function leggiFotoDiario(file: Blob, layout: LayoutDiario): Promise
         raddrizzata[o + 3] = 255;
       }
     }
-    qr = jsQR(raddrizzata, lato, lato)?.data ?? jsQR(dati.data, w, h)?.data ?? null;
+    qr = jsQR(raddrizzata, lato, lato)?.data ?? (posizione === QR ? jsQR(dati.data, w, h)?.data : null) ?? null;
   } catch {
     qr = null;
   }

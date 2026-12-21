@@ -64,3 +64,50 @@ export function decodificaMappa(testo: string): MappaRagazzi | null {
   const segnali = parti[3] === '0' ? [] : parti[3].split(',').filter(s => /^[a-z]{2,6}$/.test(s)).map(s => 'R-' + s);
   return { fascia: parti[1] === 'p' ? 'primaria' : 'medie', scogli, segnali };
 }
+
+/** RS1: solo dati di gioco. Gli indici delle sei missioni sono stabili, a partire da zero.
+ * Ogni riga è una maschera di sette giorni; -1 = missione non scelta in quella settimana.
+ * Il controllo sul codice serve solo a rilevare errori di trascrizione, non protegge i dati.
+ */
+export interface FoglioSemplice {
+  temi: number[];
+  medie: boolean;
+  taglia: number;
+  inizio: number;
+  tappe: number;
+  vela: number;
+  prima: number[];
+}
+
+export const senzaRegistro = () => Array<number>(6).fill(-1);
+const base36 = (n: number) => n.toString(36).toUpperCase();
+function controlloFoglio(s: string): string {
+  let valore = 0;
+  for (const lettera of s) valore = (valore * 37 + lettera.charCodeAt(0)) % 997;
+  return base36(valore).padStart(2,'0');
+}
+
+export function codiceSemplice(f: FoglioSemplice): string {
+  const giorno = new Date(f.inizio);
+  const data = Date.UTC(giorno.getFullYear(),giorno.getMonth(),giorno.getDate()) / 86400000;
+  const selezione = f.temi.reduce((n,i) => n | (1 << i), 0);
+  const opzioni = (f.medie ? 9 : 0) + f.taglia * 3 + f.vela;
+  const settimana = f.prima.every(x => x < 0) ? '0' : f.prima.map(x => base36(x+1).padStart(2,'0')).join('');
+  const testo = ['RS1',base36(data),base36(f.tappe),base36(selezione),base36(opzioni),settimana].join('-');
+  return testo+'-'+controlloFoglio(testo);
+}
+
+export function leggiSemplice(codice: string): FoglioSemplice | null {
+  const s = codice.trim().toUpperCase();
+  if (!/^RS1-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{1,2}-[A-Z0-9]-(0|[A-Z0-9]{12})-[A-Z0-9]{2}$/.test(s)) return null;
+  if (controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
+  const parti = s.split('-');
+  const [giorno,tappe,selezione,opzioni] = parti.slice(1,5).map(x => parseInt(x,36));
+  if (giorno < 18262 || giorno > 47481 || tappe > 999999 || selezione < 1 || selezione > 63 || opzioni > 17) return null;
+  const d = new Date(giorno*86400000);
+  const inizio = new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()).getTime();
+  const temi = [0,1,2,3,4,5].filter(i => selezione & (1 << i));
+  const prima = parti[5] === '0' ? senzaRegistro() : senzaRegistro().map((_,i) => parseInt(parti[5].slice(i*2,i*2+2),36)-1);
+  if (prima.some(x => x > 127)) return null;
+  return {inizio, tappe, temi, medie:opzioni >= 9, taglia:Math.floor(opzioni / 3) % 3, vela:opzioni % 3, prima};
+}

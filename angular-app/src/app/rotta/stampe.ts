@@ -290,3 +290,60 @@ export function paginaPlancia(doc: jsPDF, core: RottaCore, rotta: Rotta | null):
     testo(doc, 'mare ' + NOMI_MARE[m], 25 + m * 30, 41.2, { size: 7.5 });
   });
 }
+
+import { FoglioSemplice, codiceSemplice } from './codici';
+import { giorniMissioni, quotaMissione, qrMissioni } from './diario-layout';
+
+/** Il PDF e il lettore condividono coordinate e ordine delle righe. */
+export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string; gesto:string}[]): void {
+  const doc = new jsPDF({unit:'mm',format:'a4',compress:true});
+  const codice = codiceSemplice(foglio);
+  const petrolio: RGB = [16,62,73];
+  const acqua: RGB = [8,105,97];
+  const giorni = giorniMissioni.map((_,i) => {
+    const data = new Date(foglio.inizio);
+    data.setDate(data.getDate()+i);
+    return data;
+  });
+  const dataBreve = (d:Date) => d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+  doc.setProperties({title:'Rotta Digitale | Le missioni di famiglia'});
+  doc.setFillColor(0,0,0);
+  for (const [x,y] of CENTRI_MARCATORI) doc.rect(x-4,y-4,8,8,'F');
+  testo(doc,`ROTTA DIGITALE    /    SETTIMANA ${foglio.tappe+1}`,21,20,{bold:true,color:acqua,size:9});
+  testo(doc,'Le missioni di famiglia',20,31,{bold:true,color:petrolio,size:22});
+  testo(doc,`${dataBreve(giorni[0])} - ${dataBreve(giorni[6])}   |   Un foglio per tutti`,21,39,{bold:true,color:acqua,size:11});
+  testo(doc,'Ogni giorno riempite con una penna scura i cerchi delle missioni provate insieme. Lasciate vuoti gli altri. Non è una gara!',21,47,{size:10,maxW:121});
+  disegnaQr(doc,codice,qrMissioni.x,qrMissioni.y,qrMissioni.lato);
+  doc.setFillColor(223,241,235);
+  doc.roundedRect(16,59,178,14,2,2,'F');
+  testo(doc,'COSA PROVIAMO',21,67.5,{size:9,bold:true,color:acqua});
+  giorni.forEach((d,i) => {
+    const x = giorniMissioni[i];
+    testo(doc,d.toLocaleDateString('it-IT',{weekday:'short'}).toUpperCase(),x,65,{color:acqua,size:8,bold:true,align:'center'});
+    testo(doc,String(d.getDate()),x,70,{size:9,align:'center'});
+  });
+  for (const [i,m] of missioni.entries()) {
+    const y = quotaMissione(i);
+    testo(doc,m.titolo,20,y,{bold:true,color:petrolio,size:10,maxW:72});
+    testo(doc,m.gesto,20,y+5,{size:8.5,maxW:71});
+    doc.setDrawColor(...petrolio);
+    doc.setLineWidth(0.4);
+    for (const x of giorniMissioni) doc.circle(x,y+4,3.55,'S');
+    doc.setDrawColor(205,220,218);
+    doc.line(18,y+22,192,y+22);
+  }
+  if (missioni.length < 6) {
+    const y = quotaMissione(missioni.length)+2;
+    testo(doc,'Di cosa ci siamo accorti questa settimana?',20,y,{size:12,bold:true,color:acqua});
+    testo(doc,'Una cosa da tenere, una da cambiare. Scrivete solo se vi va.',20,y+6,{size:10});
+    doc.setDrawColor(195,209,206);
+    for (let r = y+19; r < 251; r += 10) doc.line(20,r,190,r);
+  }
+  testo(doc,'A fine settimana: aprite la versione semplice e scegliete «Scansiona il foglio».',19,261,{size:10,bold:true,color:acqua});
+  testo(doc,'Fotografate tutta la pagina con i quattro quadrati visibili. Il codice non contiene nomi.',19,267,{size:9});
+  const url = 'https://comunita-educante-digitale.github.io/pcto/rotta-digitale-semplice/';
+  testo(doc,url,19,273,{size:9,color:acqua});
+  doc.link(19,269,145,5,{url});
+  testo(doc,'Codice per inserimento manuale: '+codice,105,284,{size:9,bold:true,align:'center'});
+  doc.save(`Rotta-Digitale-settimana-${foglio.tappe+1}.pdf`);
+}

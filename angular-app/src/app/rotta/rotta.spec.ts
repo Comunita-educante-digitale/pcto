@@ -1,5 +1,5 @@
 import { RottaCore, cercaParoleSegnale, valutaSegnali } from './core';
-import { codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
+import { codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
 import { Membro, Riga, Rotta, Settimana, areePersistenti, calcolaMare, membriDellaRiga, settimanaVuota } from './stato';
 import { CENTRI_MARCATORI, layoutDiario } from './diario-layout';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
@@ -102,5 +102,26 @@ describe('lettura della foto', () => {
       expect(Math.abs(x - CENTRI_MARCATORI[i][0] * scala) < 1.5 && Math.abs(y - CENTRI_MARCATORI[i][1] * scala) < 1.5).toBe(true);
     });
     expect(chiaveCerchio('r1', 2, 6)).toBe('r1|2|6');
+  });
+});
+
+describe('Foglio delle missioni di famiglia', () => {
+  const base = {inizio:new Date(2026,2,29).getTime(), tappe:8, temi:[0,2,5],
+    medie:true, taglia:2, vela:1, prima:[127,-1,0,-1,7,65]};
+  it('ricostruisce le selezioni e i giorni anche senza dati del browser', () => {
+    for (let scelta = 1; scelta < 64; scelta++) {
+      const temi = [0,1,2,3,4,5].filter(i => scelta & (1 << i));
+      const f = {...base, temi};
+      expect(leggiSemplice(codiceSemplice(f))).toEqual(f);
+    }
+  });
+  it('distingue la prima settimana da quella senza cerchi pieni', () => {
+    const f = {...base, tappe:0, prima:senzaRegistro()};
+    expect(leggiSemplice(codiceSemplice(f))?.prima).toEqual(senzaRegistro());
+    expect(leggiSemplice(codiceSemplice({...base,prima:[0,0,0,0,0,0]}))?.prima).toEqual([0,0,0,0,0,0]);
+  });
+  it('rifiuta errori di trascrizione e codici di altre attività', () => {
+    expect(leggiSemplice(codiceSemplice(base).replace('-8-', '-7-'))).toBeNull();
+    expect(leggiSemplice('RD1.kitcar.1.1.4.4.1111')).toBeNull();
   });
 });
