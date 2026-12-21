@@ -168,7 +168,7 @@ export class CartaNautica {
 
   private leggiProposte(): string[] {
     try {
-      return JSON.parse(sessionStorage.getItem('rotta-proposte') || '[]');
+      return JSON.parse(sessionStorage.getItem('pcto:semplice:proposte') || '[]');
     } catch {
       return [];
     }
@@ -235,7 +235,7 @@ export class CartaNautica {
         completata: false,
       });
     });
-    try { sessionStorage.removeItem('rotta-proposte'); } catch { /* niente */ }
+    try { sessionStorage.removeItem('pcto:semplice:proposte'); } catch { /* niente */ }
     this.router.navigate(['/rotta/diario']);
   }
 }

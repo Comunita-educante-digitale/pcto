@@ -57,7 +57,7 @@ export interface StatoFamiglia {
   mappaGenitori?: Record<string, Mare>;
 }
 
-const CHIAVE = 'rotta-digitale-stato';
+const CHIAVE = 'pcto:semplice:avventura:v1';
 
 function idCasuale(): string {
   const alfabeto = 'abcdefghjkmnpqrstuvwxyz23456789';

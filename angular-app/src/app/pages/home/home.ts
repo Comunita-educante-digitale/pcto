@@ -1,217 +1,213 @@
-import { Component, ElementRef, HostListener, OnInit, afterNextRender, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { DataService, Categoria } from '../../services/data.service';
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { DataService, AppData } from '../../services/data.service';
 import { RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
 
-const MAX_CAMPI = 3;
+const temi = [
+  {
+    titolo: 'Mangiare senza telefoni', missione: 'A cena ci siamo tutti',
+    regola: 'PASTI SENZA SCHERMI', cerca: /cen[ae]|pranz|tavol|past[oi]|colazione/,
+    simbolo: 'M4 3v6a3 3 0 0 0 6 0V3M7 3v18M19 21V3c-3 1-5 5-5 10h5',
+    piena: 'Prima di sederci a cena, lasciamo tutti i telefoni in un cestino, anche quelli degli adulti. Li riprendiamo dopo aver sparecchiato.',
+    breve: 'Per una cena, mettiamo i telefoni di tutti in un cestino per i primi dieci minuti.',
+    minima: 'Scegliamo un pasto e lasciamo i telefoni lontani per il tempo di un racconto.',
+    piccoli: 'A turno, raccontiamo la cosa più buffa della giornata. Chi inizia domani?',
+    grandi: 'Ognuno porta a tavola una domanda che non cominci con «Come è andata a scuola?».'
+  },
+  {
+    titolo: 'Dormire più tranquilli', missione: 'Buonanotte, schermi',
+    regola: 'SPEGNIMENTO SERALE', cerca: /dorm|nott|sonno|lett[o]|sera|sveglia/,
+    simbolo: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11ZM17 2v6m-3-3h6',
+    piena: 'Un’ora prima di dormire, spegniamo gli schermi e lasciamo i dispositivi in carica fuori dalle camere.',
+    breve: 'Stasera prepariamo una stazione di ricarica fuori dalle camere e portiamoci i telefoni prima di dormire.',
+    minima: 'Scegliamo insieme il posto fuori dalla camera dove lasciare il telefono per la notte.',
+    piccoli: 'Inventiamo una storia: io inizio con una frase e tu aggiungi la prossima.',
+    grandi: 'Scegliamo un libro o due canzoni da ascoltare a luci basse, senza guardare lo schermo.'
+  },
+  {
+    titolo: 'Litigare meno per i videogiochi', missione: 'Un finale deciso insieme',
+    regola: "STOP SE C'È NERVOSISMO", cerca: /gioch|gioc[oa]|gaming|playstation|xbox|litig|rabbia|console|fortnite/,
+    simbolo: 'M8 6h8q4 0 5 5l1 6q-1 4-5 1l-2-2H9l-2 2q-4 3-5-1l1-6q1-5 5-5ZM6 11h4m-2-2v4m7-1h.1M18 10h.1',
+    piena: 'Prima di giocare decidiamo insieme quando fermarci. Poco prima della fine ci avvisiamo e non iniziamo una nuova partita.',
+    breve: 'Proviamo una volta: prima di accendere scegliamo insieme quale sarà l’ultima partita.',
+    minima: 'Prima della prossima partita chiediamo: «Dove si può salvare senza perdere i progressi?»',
+    piccoli: 'Disegniamo un biglietto «ultima partita» da mostrare con calma, senza urlare.',
+    grandi: 'Facciamoci spiegare cosa succede ai compagni di squadra se qualcuno lascia una partita a metà.'
+  },
+  {
+    titolo: 'Fare i compiti senza distrazioni', missione: 'Spazio per concentrarsi',
+    regola: 'STUDIO SENZA DISTRAZIONI', cerca: /studi|compit|scuol|concentr|distraz|notific/,
+    simbolo: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    piena: 'Prima dei compiti scegliamo un intervallo senza notifiche. Teniamo a portata di mano solo ciò che serve per studiare. Anche gli adulti silenziano il telefono.',
+    breve: 'Scegliamo un esercizio e teniamo i telefoni lontani fino alla fine. Poi facciamo una pausa.',
+    minima: 'Prima di iniziare, spegniamo insieme le notifiche di una sola app.',
+    piccoli: 'Disegniamo il cartello «Sto pensando» e mettiamolo sulla scrivania durante il primo esercizio.',
+    grandi: 'Ognuno sceglie una distrazione da togliere dalla scrivania. Dopo, confrontiamo cosa ha aiutato.'
+  },
+  {
+    titolo: 'Passare più tempo insieme', missione: 'Una pausa tutta nostra',
+    regola: 'TEMPO PER I PASSATEMPI', cerca: /insieme|uscir|uscit|amic|sol[oa]|sport|aperto|passeg|noia/,
+    simbolo: 'M12 2 5 12h3l-5 6h18l-5-6h3L12 2Zm0 16v4',
+    piena: 'Ritagliamoci un quarto d’ora dopo cena senza schermi. A turno scegliamo cosa fare insieme.',
+    breve: 'Scegliamo una sera per una passeggiata o un gioco da tavolo. Telefoni in tasca e silenziosi.',
+    minima: 'Facciamo insieme una cosa di cinque minuti, lasciando i telefoni in un’altra stanza.',
+    piccoli: 'Facciamo una caccia ai colori: troviamo tre oggetti blu e inventiamo una storia che li unisca.',
+    grandi: 'Scegliamo un posto del quartiere che vorremmo far vedere a un amico e andiamoci insieme.'
+  },
+  {
+    titolo: 'Parlare di quello che succede online', missione: 'Prima ascolto, poi ti racconto',
+    regola: 'DIALOGO APERTO', cerca: /social|chat|video|parl|rete|messagg|onlin|internet|tiktok/,
+    simbolo: 'M20 11a8 8 0 0 1-8 8H9l-6 3 1-6a8 8 0 1 1 16-5ZM8 11h.1m4 0h.1m4 0h.1',
+    piena: 'A turno raccontiamo qualcosa che abbiamo visto online. Ascoltiamo senza interrompere e chiediamo prima di dare consigli. Si può anche passare.',
+    breve: 'Iniziamo noi adulti raccontando una cosa che ci ha sorpreso online. Lasciamo ai ragazzi la scelta di rispondere.',
+    minima: 'Diciamo semplicemente: «Se online qualcosa ti mette a disagio puoi parlarne con me. Ti ascolto».',
+    piccoli: 'Inventiamo un personaggio che ha visto qualcosa di strano in un video. A chi potrebbe chiedere aiuto?',
+    grandi: 'Chiediamo: «Cosa vorresti che capissi meglio del tempo che passi online?» Poi lasciamo spazio alla risposta.'
+  }
+];
+
+const isole = ['Porto delle vele', 'Baia dei delfini', 'Isola dei pini', 'Cala delle stelle', 'Faro delle storie'];
+const sorprese = [
+  'Piegate una barchetta di carta e datele un nome insieme.',
+  'Inventate un saluto segreto che solo la vostra famiglia conosce.',
+  'Fate un picnic in salotto con un telo e una merenda.',
+  'Cercate nel cielo una costellazione e inventatele un nome.',
+  'Disegnate una mappa dei vostri posti preferiti e scegliete la prossima gita.'
+];
+const chiave = 'pcto:semplice:v1';
+type Fase = 'scelta' | 'altro' | 'aiuto' | 'eta' | 'ritmo' | 'proposta' | 'attiva' | 'bilancio' | 'esito';
+type Esito = 'facile' | 'cosi' | 'difficile';
+interface Missione {
+  tema: number;
+  medie: boolean;
+  taglia: number;
+  inizio: number;
+  esito?: Esito;
+}
+interface Viaggio {
+  tappe: number;
+  vela: number;
+  attiva?: Missione;
+}
+function riprendi(): Viaggio {
+  try {
+    const v: Viaggio = JSON.parse(localStorage.getItem(chiave) || 'null');
+    const a = v?.attiva;
+    if (v && Number.isSafeInteger(v.tappe) && v.tappe >= 0 && [0,1,2].includes(v.vela) &&
+      (!a || (Number.isInteger(a.tema) && temi[a.tema] && [0,1,2].includes(a.taglia) &&
+      Number.isFinite(a.inizio) && (!a.esito || ['facile','cosi','difficile'].includes(a.esito))))) return v;
+  } catch { /* Non leggere altri dati del sito se la memoria locale è indisponibile. */ }
+  return {tappe:0, vela:0};
+}
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
-export class Home implements OnInit {
-  private data = inject(DataService);
-  private router = inject(Router);
-  private host = inject(ElementRef) as ElementRef<HTMLElement>;
-  private rottaCore = inject(RottaCoreService);
-  categories = signal<Categoria[]>([]);
-
-  campi = signal<string[]>(['']);
-  navbarHidden = signal(false);
-  mobileMenuOpen = signal(false);
-
-  activeInput = signal(-1);
-  activeSuggestion = signal(-1);
-  filtered = signal<string[]>([]);
-
-  // ── Le 5 tappe del percorso (testi invariati) ──
-  readonly steps = [
-    { n: 1, icon: '🧭', title: 'Preoccupazioni', desc: 'Scrivi con parole tue cosa ti preoccupa dell\'uso della tecnologia da parte di tuo figlio.' },
-    { n: 2, icon: '🪨', title: 'Scogli', desc: 'Rispondi a poche domande mirate per capire quali acque richiedono più attenzione.' },
-    { n: 3, icon: '🛟', title: 'Check', desc: 'Qualche domanda in più per capire se, oltre alle regole, serve un pilota: pediatra, scuola, sportello d\'ascolto.' },
-    { n: 4, icon: '🗺️', title: 'Carta nautica', desc: 'Le dotazioni di bordo valgono per tutti; voi scegliete 3-4 regole digitali di famiglia per una rotta di quattro settimane.' },
-    { n: 5, icon: '📓', title: 'Stampa e diario', desc: 'Stampate la carta nautica e il diario: ognuno segna la propria riga, e ogni settimana c\'è il consiglio di bordo.' },
-  ];
-
-  // ── Porti della traversata (rail laterale) ──
-  readonly ports = [
-    { id: 'che-cose', icon: '⚓', label: 'Partenza' },
-    { id: 'cerca', icon: '🧭', label: 'La rotta' },
-    { id: 'come-funziona', icon: '🗺️', label: 'Il percorso' },
-    { id: 'esperti', icon: '⭐', label: 'Le guide' },
-    { id: 'temi', icon: '🏝️', label: 'Le acque' },
-    { id: 'chi-siamo', icon: '🏠', label: 'Equipaggio' },
-  ];
-  activeScene = signal('che-cose');
-
-  // ── Espandi/accordion ──
-  heroExpanded = signal(false);
-  notesOpen = signal<[boolean, boolean]>([false, false]);
-
-  private lastY = 0;
+export class Home {
+  private readonly dati = inject(DataService);
+  private readonly core = inject(RottaCoreService);
+  readonly catalogo = signal<AppData | null>(null);
+  readonly temi = temi;
+  readonly colori = ['#e95a36','#187d77','#60469d'];
+  readonly vele = ['Corallo','Smeraldo','Viola'];
+  viaggio = riprendi();
+  fase: Fase = this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : 'scelta';
+  bozza: Missione = {tema:0, medie:false, taglia:0, inizio:0};
+  attesa = false;
+  avviso = '';
+  volatile = false;
+  conferma = false;
+  private readonly sicurezza = this.core.carica().catch(() => null);
 
   constructor() {
-    // Tutto scroll/DOM solo nel browser (SSR-safe) e nel rispetto di prefers-reduced-motion.
-    afterNextRender(() => {
-      const root: HTMLElement = this.host.nativeElement;
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.dati.getAppData().then(({data}) => this.catalogo.set(data)).catch(() => this.catalogo.set(null));
+  }
 
-      // Reveal degli elementi che accompagnano il testo
-      const targets = Array.from(root.querySelectorAll<HTMLElement>('.reveal'));
-      if (reduce || !('IntersectionObserver' in window)) {
-        targets.forEach(el => el.classList.add('in'));
-      } else {
-        const io = new IntersectionObserver((entries, obs) => {
-          for (const e of entries) {
-            if (e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); }
-          }
-        }, { threshold: 0.2, rootMargin: '0px 0px -10% 0px' });
-        targets.forEach(el => io.observe(el));
-      }
-
-      // Scena attiva (per il rail laterale)
-      if ('IntersectionObserver' in window) {
-        const sceneIO = new IntersectionObserver((entries) => {
-          for (const e of entries) {
-            if (e.isIntersecting) {
-              const id = (e.target as HTMLElement).dataset['scene'];
-              if (id) this.activeScene.set(id);
-            }
-          }
-        }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
-        root.querySelectorAll<HTMLElement>('[data-scene]').forEach(s => sceneIO.observe(s));
-      }
-
-      // La nave avanza e la rotta si riempie con lo scroll
-      const ship = root.querySelector<HTMLElement>('.voyage-ship');
-      const fill = root.querySelector<HTMLElement>('.voyage-fill');
-      const track = root.querySelector<HTMLElement>('.voyage-track');
-      let ticking = false;
-      const update = () => {
-        ticking = false;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-        // progresso globale 0→1: pilota il mare che evolve (tempesta → porto)
-        root.style.setProperty('--p', p.toFixed(3));
-        if (fill) fill.style.height = (p * 100).toFixed(2) + '%';
-        if (ship && track) ship.style.top = (p * (track.clientHeight - ship.offsetHeight)).toFixed(1) + 'px';
-      };
-      const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-      window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', onScroll, { passive: true });
-      update();
+  get corrente() {
+    return ['attiva','bilancio','esito'].includes(this.fase) && this.viaggio.attiva ? this.viaggio.attiva : this.bozza;
+  }
+  get tema() { return temi[this.corrente.tema]; }
+  get azione() { return [this.tema.piena, this.tema.breve, this.tema.minima][this.corrente.taglia]; }
+  get isola() { return isole[this.viaggio.tappe % isole.length]; }
+  get sorpresa() { return sorprese[(this.viaggio.tappe - 1 + sorprese.length) % sorprese.length]; }
+  get data() {
+    const giorno = new Date(this.corrente.inizio);
+    giorno.setDate(giorno.getDate()+7);
+    return giorno;
+  }
+  get scadenza() {
+    return this.data.toLocaleDateString('it-IT', {weekday:'long', day:'numeric', month:'long'});
+  }
+  get pronta() { return Date.now() >= this.data.getTime(); }
+  get idee() {
+    return Object.values(this.catalogo()?.activities || {})
+      .filter(a => a.regola === this.tema.regola && !/gara|patto/i.test(a.nome));
+  }
+  get fonte() { return this.catalogo()?.rules[this.tema.regola]; }
+  vai(fase: Fase) {
+    this.fase = fase;
+    this.avviso = '';
+    this.conferma = false;
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('app-home h1')?.focus({preventScroll: true});
+      window.scrollTo({top:0, behavior:'instant'});
     });
   }
-
-  ngOnInit(): void {
-    this.data.getCategorie()
-      .then(c => this.categories.set(Object.values(c)))
-      .catch(() => this.categories.set([]));
+  scegli(tema: number) {
+    this.bozza = {tema,medie:false,taglia:0,inizio:0};
+    this.vai('eta');
   }
-
-  @HostListener('window:scroll')
-  onScroll(): void {
-    const currentY = window.scrollY;
-    this.navbarHidden.set(currentY > this.lastY && currentY > 60);
-    this.lastY = currentY;
-  }
-
-  @HostListener('window:resize')
-  onResize(): void {
-    if (window.innerWidth > 768) this.mobileMenuOpen.set(false);
-  }
-
-  toggleMobileMenu(): void { this.mobileMenuOpen.update(open => !open); }
-  closeMobileMenu(): void { this.mobileMenuOpen.set(false); }
-
-  get canAddCampo(): boolean { return this.campi().length < MAX_CAMPI; }
-
-  aggiungiCampo(): void {
-    if (!this.canAddCampo) return;
-    this.campi.update(c => [...c, '']);
-    setTimeout(() => {
-      const inputs = document.querySelectorAll<HTMLInputElement>('.search-big');
-      inputs[inputs.length - 1]?.focus();
-    });
-  }
-
-  updateCampo(index: number, value: string): void {
-    this.campi.update(c => c.map((v, i) => (i === index ? value : v)));
-    this.activeInput.set(index);
-    this.updateFiltered(value);
-  }
-
-  onFocusCampo(index: number): void {
-    this.activeInput.set(index);
-    this.updateFiltered(this.campi()[index] || '');
-  }
-
-  onBlurCampo(): void {
-    setTimeout(() => {
-      this.activeInput.set(-1);
-      this.filtered.set([]);
-      this.activeSuggestion.set(-1);
-    }, 150);
-  }
-
-  private updateFiltered(query: string): void {
-    const q = query.trim();
-    if (!q) { this.filtered.set([]); this.activeSuggestion.set(-1); return; }
-    this.data.suggerisciKeywords(q).then(s => this.filtered.set(s));
-    this.activeSuggestion.set(-1);
-  }
-
-  selectSuggestion(text: string): void {
-    const idx = this.activeInput();
-    if (idx < 0) return;
-    this.campi.update(c => c.map((v, i) => (i === idx ? text : v)));
-    this.filtered.set([]);
-    this.activeSuggestion.set(-1);
-  }
-
-  onKeydown(event: KeyboardEvent): void {
-    const items = this.filtered();
-    if (items.length === 0) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      this.activeSuggestion.update(i => Math.min(i + 1, items.length - 1));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      this.activeSuggestion.update(i => Math.max(i - 1, 0));
-    } else if (event.key === 'Enter') {
-      const i = this.activeSuggestion();
-      if (i >= 0 && items[i]) { event.preventDefault(); this.selectSuggestion(items[i]); }
-    } else if (event.key === 'Escape') {
-      this.filtered.set([]); this.activeSuggestion.set(-1);
-    }
-  }
-
-  async doSearch(): Promise<void> {
-    const queries = this.campi().map(v => v.trim()).filter(Boolean);
-    if (queries.length === 0) return;
-    const data = await this.data.searchCategories(queries);
-    // Rotta Digitale: se la preoccupazione scritta contiene parole-segnale, il pilota viene prima del test.
-    const core = await this.rottaCore.carica().catch(() => null);
-    const areeSegnale = core ? cercaParoleSegnale(core, queries) : [];
-    if (areeSegnale.length) {
-      const queryParams: Record<string, string> = { fonte: 'preoccupazione', aree: areeSegnale.join(',') };
-      if (data.success && data.risultati.length > 0) queryParams['data'] = JSON.stringify(data.risultati);
-      this.router.navigate(['/rotta/pilota'], { queryParams });
+  async cerca(frase: string) {
+    const testo = frase.trim().toLowerCase();
+    if (!testo || this.attesa) return;
+    this.attesa = true;
+    const core = await this.sicurezza;
+    this.attesa = false;
+    if (this.fase !== 'altro') return;
+    if (!core || cercaParoleSegnale(core,[testo]).length || /ricatt|minacc|bullism|suicid|adesc|autoles|morire|foto intim|farmi male|farsi male|fa male|ferirsi/.test(testo)) {
+      this.vai('aiuto');
       return;
     }
-    if (data.success && data.risultati.length > 0) {
-      this.router.navigate(['/risultati'], { queryParams: { data: JSON.stringify(data.risultati) } });
-    } else {
-      alert('Nessuna categoria trovata. Prova con parole diverse.');
-    }
+    const indice = temi.findIndex(t => t.cerca.test(testo));
+    if (indice >= 0) this.scegli(indice);
+    else this.avviso = 'Non ho trovato una corrispondenza. Scegli il tema più vicino o prova il questionario facoltativo.';
   }
-
-  // ── Espandi/accordion ──
-  toggleHero(): void { this.heroExpanded.update(v => !v); }
-  toggleNote(i: number): void {
-    this.notesOpen.update(a => a.map((v, idx) => (idx === i ? !v : v)) as [boolean, boolean]);
+  proponi(taglia: number) {
+    this.bozza.taglia = taglia;
+    this.vai('proposta');
+  }
+  private salva(viaggio: Viaggio) {
+    this.viaggio = viaggio;
+    try {
+      localStorage.setItem(chiave, JSON.stringify(viaggio));
+      this.volatile = false;
+    } catch { this.volatile = true; }
+  }
+  accetta() {
+    this.salva({...this.viaggio, attiva: {...this.bozza, inizio: Date.now(), esito: undefined}});
+    this.vai('attiva');
+  }
+  rispondi(esito: Esito) {
+    const attiva = this.viaggio.attiva;
+    if (!attiva || attiva.esito) return;
+    this.salva({...this.viaggio, tappe:this.viaggio.tappe + 1, attiva:{...attiva, esito}});
+    this.vai('esito');
+  }
+  riprova(riduci: boolean) {
+    const attiva = this.viaggio.attiva!;
+    this.bozza = {...attiva, taglia: Math.min(2,attiva.taglia + Number(riduci)), esito:undefined};
+    this.vai('proposta');
+  }
+  torna() {
+    this.vai(this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : 'scelta');
+  }
+  colora(vela: number) { this.salva({...this.viaggio,vela}); }
+  cancella() {
+    try { localStorage.removeItem(chiave); } catch { this.volatile = true; }
+    this.viaggio = {tappe:0,vela:0};
+    this.vai('scelta');
   }
 }

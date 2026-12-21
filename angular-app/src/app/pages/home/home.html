@@ -1,410 +1,185 @@
-<!-- ═══════════════ MARE CONTINUO CHE EVOLVE (tempesta → porto) ═══════════════ -->
-<div class="seascape" aria-hidden="true">
-  <div class="sky sky--calm"></div>
-  <div class="sky sky--storm"></div>
-  <div class="sun"></div>
-  <div class="clouds">
-    <span class="cloud cloud--1"></span>
-    <span class="cloud cloud--2"></span>
-    <span class="cloud cloud--3"></span>
-  </div>
-  <div class="gulls">
-    <svg class="gull gull--1" viewBox="0 0 30 12"><path d="M1 10 Q7.5 1 15 8 Q22.5 1 29 10" fill="none" stroke="#38444e" stroke-width="2" stroke-linecap="round"/></svg>
-    <svg class="gull gull--2" viewBox="0 0 30 12"><path d="M1 10 Q7.5 1 15 8 Q22.5 1 29 10" fill="none" stroke="#38444e" stroke-width="2" stroke-linecap="round"/></svg>
-    <svg class="gull gull--3" viewBox="0 0 30 12"><path d="M1 10 Q7.5 1 15 8 Q22.5 1 29 10" fill="none" stroke="#38444e" stroke-width="2" stroke-linecap="round"/></svg>
-  </div>
-  <div class="sea">
-    <div class="sea-fill sea-fill--calm"></div>
-    <div class="sea-fill sea-fill--rough"></div>
-    <svg class="sea-wave sea-wave--rough" viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 64 Q 120 22 240 64 T 480 64 T 720 64 T 960 64 T 1200 64 T 1440 64 V120 H0 Z"/></svg>
-    <svg class="sea-wave sea-wave--calm" viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 70 Q 180 56 360 70 T 720 70 T 1080 70 T 1440 70 V120 H0 Z"/></svg>
-    <div class="sea-ship" aria-hidden="true">
-      <svg viewBox="0 0 120 130"><path d="M60 16 L60 86 L98 86 Z" fill="#F3EBD8"/><path d="M55 26 L55 86 L24 86 Z" fill="#E7DBBE"/><line x1="60" y1="12" x2="60" y2="90" stroke="#1C2B3A" stroke-width="2.5" stroke-linecap="round"/><path d="M22 92 H98 L86 114 H34 Z" fill="#9A6420"/></svg>
-    </div>
-  </div>
-</div>
-
-<div class="voyage">
-
-<!-- ═══════════════ NAVBAR ═══════════════ -->
-<nav class="navbar-custom" [class.navbar-hidden]="navbarHidden()">
-  <a class="brand text-decoration-none" routerLink="/">
-    <span class="brand-mark">🧭</span>
-    <span class="brand-text">Comunità educante digitale</span>
-  </a>
-  <button type="button" class="navbar-toggle" [class.open]="mobileMenuOpen()" (click)="toggleMobileMenu()"
-    [attr.aria-expanded]="mobileMenuOpen()" aria-controls="navbar-links" aria-label="Apri il menu di navigazione">
-    <span class="navbar-toggle-bar"></span><span class="navbar-toggle-bar"></span><span class="navbar-toggle-bar"></span>
-  </button>
-  <div class="navbar-links" id="navbar-links" [class.open]="mobileMenuOpen()">
-    <a href="#che-cose" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Che cos'è?</a>
-    <a href="#come-funziona" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Come funziona</a>
-    <a href="#esperti" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Riferimenti teorici</a>
-    <a href="#temi" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Categorie di rischio</a>
-    <a href="#chi-siamo" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Chi siamo</a>
-    <a routerLink="/rotta" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Rotta Digitale</a>
-    <a routerLink="/test" class="nav-cta text-decoration-none" (click)="closeMobileMenu()">Fai il test</a>
-  </div>
-</nav>
-
-<!-- ═══════════════ RAIL DELLA TRAVERSATA (desktop) ═══════════════ -->
-<aside class="voyage-rail" aria-label="La tua posizione nel percorso">
-  <div class="voyage-track">
-    <div class="voyage-fill"></div>
-    <ul class="voyage-ports">
-      @for (p of ports; track p.id) {
-        <li><a [href]="'#' + p.id" [class.active]="activeScene() === p.id" [title]="p.label">
-          <span class="port-dot">{{ p.icon }}</span><span class="port-label">{{ p.label }}</span>
-        </a></li>
-      }
-    </ul>
-    <div class="voyage-ship" aria-hidden="true">⛵</div>
-  </div>
-</aside>
-
-<!-- ═══════════════ SCENA 1 · PARTENZA (hero) ═══════════════ -->
-<section class="scene scene--hero" id="che-cose" data-scene="che-cose">
-  <div class="scene-inner hero-copy reveal">
-    <div class="hero-eyebrow">
-      <span class="hero-eyebrow-text">Guida interattiva per genitori</span>
-      <span class="hero-beta">Versione Beta</span>
-    </div>
-
-    <h1>Educazione digitale familiare</h1>
-    <h3 class="hero-subtitle">Dalle preoccupazioni agli Accordi e regole digitali di famiglia</h3>
-
-    <p class="hero-sub">
-      Uno strumento pratico basato su evidenze scientifiche, che trasforma la ricerca pedagogica in regole semplici da
-      applicare ogni giorno in famiglia, aiutando i genitori ad accompagnare i propri figli verso un uso consapevole
-      della tecnologia.
-    </p>
-
-    <div class="collapsible" [class.open]="heroExpanded()">
-      <div class="collapsible-inner">
-        <p class="hero-sub">
-          Non si tratta di un'app individuale, ma di uno strumento della comunità educante, pensato per essere
-          usato insieme alla scuola, non solo a casa. Le otto aree, il test e le regole proposte nascono da un
-          lavoro collettivo — genitori, insegnanti, pediatri ed esperti che si sono confrontati sulle stesse
-          preoccupazioni che oggi affronti tu — e restano un percorso aperto: la scuola di tuo figlio può
-          proporlo in un incontro comune prima che tu lo usi in famiglia, e le scelte che farai potranno, in
-          forma aggregata e anonima, aiutare la comunità a capire quali aree preoccupano di più e ad
-          aggiornare lo strumento nel tempo.
-        </p>
-        <p class="hero-sub">
-          I contenuti si ispirano ai contributi di Serge Tisseron, Pier Cesare Rivoltella e del progetto
-          Custodi Digitali, integrando anche le
-          <a href="https://www.comune.milano.it/argomenti/partecipazione-civica/raccomandazioni-per-il-benessere-e-la-sicurezza-digitale-di-bambini-e-e-pre-adolescenti" target="_blank" rel="noopener noreferrer">Raccomandazioni di Milano</a>
-          per l'educazione digitale.
-        </p>
-      </div>
-    </div>
-    <button type="button" class="link-toggle" (click)="toggleHero()" [attr.aria-expanded]="heroExpanded()">
-      {{ heroExpanded() ? 'Leggi meno' : 'Leggi di più' }}<span class="chev" [class.up]="heroExpanded()">▾</span>
+<div class="semplice">
+  <header>
+    <button class="marca" (click)="torna()" aria-label="Rotta Digitale, torna all’inizio">
+      <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+        <circle cx="20" cy="20" r="20" fill="#103e49"/>
+        <path d="M20 6v16H10Z" fill="#fff7da"/><path d="M22 10v12h8Z" fill="#f89b60"/>
+        <path d="M8 24h24l-5 6H13Z" fill="#fff"/><path d="M14 33q6-2 12 0" stroke="#79d9c8" fill="none"/>
+      </svg>
+      Rotta Digitale
     </button>
-
-    <p class="hero-audience">
-      Questa app è pensata per i genitori di ragazzi e ragazze tra i 10 e i 14 anni, l'età in cui
-      lo smartphone entra, o sta per entrare, nella loro vita. Che abbiate scelto di rinviarlo o no,
-      vi aiuta a costruire con i vostri figli la consapevolezza e la competenza che serviranno per
-      usarlo in autonomia.
-    </p>
-    <p class="hero-beta-note">Versione beta. <a routerLink="/come-nasce">Scopri come nasce l'app →</a></p>
-
-    <div class="hero-cta-group">
-      <a href="#cerca" class="btn btn--primary">Inizia dalla tua preoccupazione</a>
-      <a href="#come-funziona" class="btn btn--ghost">Come funziona →</a>
+    <a class="aiuto" routerLink="/rotta/pilota">Hai bisogno di aiuto?</a>
+  </header>
+  <main>
+    <div class="paesaggio" aria-hidden="true">
+      <svg viewBox="0 0 420 315" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="costa"><path d="M16 201C0 126 86 35 157 33S229 0 307 25s114 107 98 177-78 98-197 101S27 275 16 201Z"/></clipPath>
+          <linearGradient id="mare" x2="0" y2="1"><stop stop-color="#7bcfc1"/><stop offset="1" stop-color="#309eaa"/></linearGradient>
+        </defs>
+        <g clip-path="url(#costa)">
+          <rect width="420" height="315" fill="#d9eee9"/>
+          <circle cx="227" cy="112" r="67" fill="#ffcc63"/>
+          <path fill="#fffdf2" d="M20 102q15-18 31-10 20-38 56-5 32-2 39 15Zm206-45q14-12 27-9 21-28 44 0 23 0 26 9Z"/>
+          <path d="M0 162q40-64 78-22 25-26 55 7 25-5 55 30H0Z" fill="#8ab4a4"/>
+          <path d="M0 158q40-28 76 9l58 23H0Z" fill="#387b74"/>
+          <path d="M0 174q96-9 190-3t240-5v155H0Z" fill="url(#mare)"/>
+          <path d="M250 177q14-27 42-28l39-21 25 2q41-28 84-8v62l-137 3Z" fill="#295c54"/>
+          <path d="M270 174l41-18 67 12 59-19v46l-93-5Z" fill="#dfb577"/>
+          <path d="M283 160l14-20h25v20Z" fill="#fff6db"/>
+          <path d="M282 144l9-10h28v10Z" fill="#cc5335"/>
+          <path d="M307 159l6-74h21l6 74Z" fill="#fff9ec"/>
+          <path d="M312 102h23l2 16h-26Zm-3 34h29l1 13h-31Z" fill="#de5636"/>
+          <path d="M324 85h10l6 74h-16Z" fill="#163f48" opacity=".14"/>
+          <path d="M313 86V68l11-8 10 8v18M307 86h33" stroke="#173c44" stroke-width="4"/>
+          <path d="M312 69h23l-11-10Z" fill="#173c44"/>
+          <path d="M317 73h13v10h-13Z" fill="#ffd063"/>
+          <path d="M367 106V68q-19-9-32 6 13 11 32 2Z" fill="#fdf9e9" opacity=".5"/>
+          <path d="M0 210q104-8 201 6t228-9M0 253q71-26 196 0t225-10M32 282q80-19 148 1t169 6" stroke="#16828a" opacity=".22" stroke-width="12"/>
+          <g stroke="#f7ffec" stroke-width="3" stroke-linecap="round" opacity=".8">
+            <path d="M195 185h61m-52 6h32m-11 8h42m-64 8h23m63 19h33m18 13h45M89 201H42m28 16H54m142 62h29m30-8h15M132 261h27"/>
+          </g>
+          <path d="M20 254C85 307 330 270 300 225q-11-20 51-21" stroke="#f1ffef" stroke-dasharray="3 7" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="351" cy="204" r="5" fill="#ffcf69" stroke="#fff" stroke-width="2"/>
+        </g>
+        <g stroke="#193f49" stroke-width="2.5" stroke-linecap="round"><path d="M143 62q11-2 16 6 4-11 17-12M67 63q8 0 11 4 1-6 8-8M193 83q7 0 9 5 3-8 10-8"/></g>
+        <g [attr.transform]="'translate(' + (viaggio.tappe % 5 * 34) + ' 0)'">
+          <g class="barca">
+            <path d="M122 98v123" stroke="#163d48" stroke-width="4"/>
+            <path d="M123 96l-22 6 22 8" fill="#df5939"/>
+            <path d="M116 112Q86 173 54 205l62-4Z" fill="#fffdf0"/>
+            <path d="M128 117q44 32 54 89l-54-5Z" [attr.fill]="colori[viaggio.vela]"/>
+            <path d="M59 214h131l-22 23H82Z" fill="#133b47"/>
+            <path d="M65 220h120l-4 4H69Z" fill="#ffcf68"/>
+            <path d="M65 238q22-5 49 0t71 0" stroke="#eaf7dd" stroke-width="3" stroke-linecap="round"/>
+          </g>
+        </g>
+      </svg>
     </div>
-  </div>
-
-  <a href="#cerca" class="scroll-cue" aria-label="Scorri">↓</a>
-</section>
-
-<!-- ═══════════════ SCENA 2 · LA ROTTA (ricerca) ═══════════════ -->
-<section class="scene scene--pad" id="cerca" data-scene="cerca">
-  <div class="scene-art reveal" aria-hidden="true">
-    <svg class="compass" viewBox="0 0 120 120" role="img" aria-label="Bussola">
-      <circle cx="60" cy="60" r="54" fill="#fff" stroke="#1C2B3A" stroke-width="3"/>
-      <circle cx="60" cy="60" r="44" fill="none" stroke="var(--line)" stroke-width="2"/>
-      <g class="compass-needle">
-        <path d="M60 18 L69 60 L60 70 L51 60 Z" fill="#C14733"/>
-        <path d="M60 102 L51 60 L60 50 L69 60 Z" fill="#1C2B3A"/>
-      </g>
-      <circle cx="60" cy="60" r="5" fill="#C98A3C"/>
-      <text x="60" y="15" text-anchor="middle" font-size="9" fill="#1C2B3A" font-family="DM Sans, sans-serif" font-weight="700">N</text>
-    </svg>
-  </div>
-
-  <div class="search-card reveal">
-    <div class="search-eyebrow">Inizia da qui</div>
-    <h2 class="search-title">Qual è la tua preoccupazione?</h2>
-    <p class="search-sub">Descrivi la situazione con parole tue: ti mostreremo le aree più rilevanti con percorsi pratici.</p>
-
-    <div class="multi-search-wrap">
-      @for (campo of campi(); track ci; let ci = $index) {
-        <div class="search-input-row">
-          <div class="search-input-holder">
-            <input class="search-big" type="search" autocomplete="off"
-              [placeholder]="ci === 0 ? 'es. mio figlio passa troppo tempo sullo smartphone...' : 'Aggiungi un\'altra preoccupazione...'"
-              [ngModel]="campo"
-              (ngModelChange)="updateCampo(ci, $event)"
-              (focus)="onFocusCampo(ci)"
-              (blur)="onBlurCampo()"
-              (keydown)="onKeydown($event)" />
-            @if (activeInput() === ci && filtered().length > 0) {
-              <div class="autocomplete-list">
-                @for (m of filtered(); track m; let si = $index) {
-                  <div class="autocomplete-item" [class.active]="si === activeSuggestion()"
-                    (mousedown)="$event.preventDefault(); selectSuggestion(m)">{{ m }}</div>
-                }
-              </div>
+    <section class="contenuto">
+      @switch (fase) {
+        @case ('scelta') {
+          <p class="sopra">Una missione a settimana</p>
+          <h1 tabindex="-1">Cosa vorreste migliorare <em>in famiglia?</em></h1>
+          <p class="intro">Scegliete una cosa sola. Vi proponiamo un piccolo gesto da provare insieme, senza voti né diario.</p>
+          <div class="griglia">
+            @for (t of temi; track t.titolo; let i = $index) {
+              <button class="tema" (click)="scegli(i)">
+                <span class="icona"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path [attr.d]="t.simbolo"/></svg></span>
+                {{t.titolo}}
+              </button>
             }
           </div>
-          @if (ci === 0 && canAddCampo) {
-            <button class="btn-add" (click)="aggiungiCampo()" title="Aggiungi un'altra preoccupazione">+</button>
+          <button class="link" (click)="vai('altro')">Ho un’altra preoccupazione</button>
+        }
+        @case ('altro') {
+          <p class="sopra">Con parole vostre</p>
+          <h1 tabindex="-1">Cosa vi preoccupa?</h1>
+          <p class="intro">Basta una frase, senza nomi. La analizziamo qui, senza salvarla né inviarla.</p>
+          <input #frase placeholder="Ad esempio: fatichiamo a spegnere la sera" aria-label="Preoccupazione" maxlength="220" autocomplete="off" (keydown.enter)="cerca(frase.value)"/>
+          @if (avviso) { <p role="status">{{avviso}} <a routerLink="/test">Questionario</a></p> }
+          <button class="primario" [disabled]="attesa" (click)="cerca(frase.value)">Trova un tema</button>
+          <button class="link" (click)="vai('scelta')">Indietro</button>
+        }
+        @case ('aiuto') {
+          <p class="sopra">Prima di tutto</p>
+          <h1 tabindex="-1">Parliamone con qualcuno</h1>
+          <p class="intro">Una missione potrebbe non bastare. Se c’è pericolo immediato chiamate il <a href="tel:112">112</a>. Per un minore in difficoltà c’è il <a href="tel:114">114</a>.</p>
+          <a class="primario" routerLink="/rotta/pilota">Con chi parlarne</a>
+          <button class="link" (click)="torna()">Torna all’inizio</button>
+        }
+        @case ('eta') {
+          <p class="sopra">Prima di due domande · {{tema.titolo}}</p>
+          <h1 tabindex="-1">Che classe frequenta?</h1>
+          <p class="intro">Ci aiuta a scegliere un’attività adatta. Se ci sono più figli, pensate al più piccolo.</p>
+          <button class="opzione" (click)="bozza.medie=false; vai('ritmo')">4ª o 5ª primaria</button>
+          <button class="opzione" (click)="bozza.medie=true; vai('ritmo')">Scuola media</button>
+          <button class="link" (click)="vai('scelta')">Cambia tema</button>
+        }
+        @case ('ritmo') {
+          <p class="sopra">Seconda di due domande · {{tema.titolo}}</p>
+          <h1 tabindex="-1">Quanto spazio avete questa settimana?</h1>
+          <p class="intro">Scegliete quello che vi sembra fattibile, anche se è poco.</p>
+          <button class="opzione" (click)="proponi(0)">Possiamo provarci ogni giorno</button>
+          <button class="opzione" (click)="proponi(1)">Proviamo una volta</button>
+          <button class="opzione" (click)="proponi(2)">Solo un gesto piccolo</button>
+          <button class="link" (click)="vai('eta')">Indietro</button>
+        }
+        @case ('bilancio') {
+          <p class="sopra">{{tema.missione}}</p>
+          <h1 tabindex="-1">Com’è andata?</h1>
+          <p class="intro">Prendetevi cinque minuti. Che cosa ha funzionato per ciascuno di voi? Cosa cambiereste?</p>
+          <button class="opzione" (click)="rispondi('facile')">È stato facile</button>
+          <button class="opzione" (click)="rispondi('cosi')">Qualche difficoltà</button>
+          <button class="opzione" (click)="rispondi('difficile')">Non ha funzionato</button>
+          <button class="link" (click)="torna()">Non ancora, torniamo alla missione</button>
+        }
+        @case ('esito') {
+          <p class="sopra">Siete arrivati a {{isola}}</p>
+          <h1 tabindex="-1">{{corrente.esito === 'facile' ? 'Teniamo la buona abitudine?' : corrente.esito === 'cosi' ? 'Facciamola più semplice.' : 'Proviamo un’altra strada.'}}</h1>
+          <p class="intro">{{corrente.esito === 'facile' ? 'Potete ripetere la missione oppure lasciarla nella vostra routine e iniziarne un’altra.' : 'Non è una pagella. Capire cosa non fa per voi è già un passo avanti.'}}</p>
+          <aside><strong>Una sorpresa per tutti</strong>{{sorpresa}}</aside>
+          <div class="vele">Scegliete la vela
+            @for (c of colori; track c; let i = $index) {
+              <button [style.background]="c" [attr.aria-label]="vele[i]" [attr.aria-pressed]="viaggio.vela===i" (click)="colora(i)">{{viaggio.vela===i?'✓':''}}</button>
+            }
+          </div>
+          @if (corrente.esito !== 'facile' && corrente.taglia < 2) {
+            <button class="primario" (click)="riprova(true)">Proviamo una versione più breve</button>
           }
-        </div>
+          <button [class]="corrente.esito==='facile' ? 'primario' : 'link'" (click)="riprova(false)">Ripetiamo la missione</button>
+          <button [class]="corrente.esito==='difficile' ? 'primario' : 'link'" (click)="vai('scelta')">Scegliamo un’altra missione</button>
+        }
+        @default {
+          <p class="sopra">{{ fase === 'proposta' ? 'La nostra proposta' : 'Missione in corso' }} · {{isola}}</p>
+          <h1 tabindex="-1">{{tema.missione}}</h1>
+          <p class="intro">{{azione}}</p>
+          <aside><strong>Un’idea da provare</strong>{{corrente.medie ? tema.grandi : tema.piccoli}}</aside>
+          @if (fase === 'proposta') {
+            <button class="primario" (click)="accetta()">{{viaggio.attiva && !viaggio.attiva.esito ? 'Sostituiamo la missione in corso' : 'Accettiamo la missione'}} →</button>
+            <button class="link" (click)="vai('ritmo')">Cambia il ritmo</button>
+          } @else {
+            <p class="data">{{pronta ? 'È il momento di parlarne insieme.' : 'Ne riparliamo ' + scadenza + '. Fino ad allora non dovete segnare nulla.'}}</p>
+            <button class="primario" (click)="vai('bilancio')">Com’è andata?</button>
+            <button class="link" (click)="vai('scelta')">Cambia missione</button>
+          }
+          @if (fonte; as r) {
+            <details>
+              <summary>Altre idee e fonti</summary>
+              @for (a of idee; track a.nome) { <p>{{a.descrizione}}</p> }
+              <a [href]="r.linkRaccomandazione" target="_blank" rel="noopener noreferrer">Milano · {{r.raccomandazione}}</a>
+            </details>
+          }
+        }
       }
-    </div>
-
-    <div class="search-actions">
-      <button class="btn btn--primary" (click)="doSearch()">Cerca →</button>
-    </div>
-
-    <div class="search-divider"><span>oppure</span></div>
-
-    <div class="test-banner">
-      <div class="test-banner-text">
-        <strong>Non sai da dove iniziare?</strong>
-        <span>Rispondi a poche domande e scopri le tue aree di attenzione.</span>
-      </div>
-      <a routerLink="/test" class="btn btn--amber">Fai il test →</a>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════ SCENA 3 · IL PERCORSO (rotta a tappe) ═══════════════ -->
-<section class="scene scene--pad" id="come-funziona" data-scene="come-funziona">
-  <div class="section-head reveal">
-    <div class="section-label">Il percorso</div>
-    <h2 class="section-title">Dalla preoccupazione alla soluzione</h2>
-    <p class="section-sub">Ogni problema viene affrontato con un metodo strutturato in cinque passaggi.</p>
-  </div>
-
-  <ol class="route">
-    @for (s of steps; track s.n; let i = $index) {
-      <li class="route-stop reveal" [class.route-stop--right]="i % 2 === 1" [style.--si]="i">
-        <div class="route-node"><span class="route-ico">{{ s.icon }}</span><span class="route-num">{{ s.n }}</span></div>
-        <div class="route-card">
-          <h3>{{ s.title }}</h3>
-          <p>{{ s.desc }}</p>
-        </div>
-      </li>
-    }
-  </ol>
-
-  <div class="reveal" style="max-width: 980px; margin: 2rem auto 0">
-    <div class="rd-grid">
-      <a routerLink="/rotta/dotazioni" class="rd-card viola" style="text-decoration: none; color: inherit">
-        <span class="rd-pill viola">🔒 Dotazioni di bordo</span>
-        <p class="mb-0 mt-2">Le regole che valgono per tutte le barche, dalle Raccomandazioni di Milano.</p>
-      </a>
-      <a routerLink="/rotta/carta" class="rd-card blu" style="text-decoration: none; color: inherit">
-        <span class="rd-pill blu">La vostra rotta</span>
-        <p class="mb-0 mt-2">3-4 regole per quattro settimane, diario di carta e consiglio di bordo.</p>
-      </a>
-      <a routerLink="/rotta/pilota" [queryParams]="{ fonte: 'link' }" class="rd-card arancio" style="text-decoration: none; color: inherit">
-        <span class="rd-pill arancio">🛟 Pilota a bordo</span>
-        <p class="mb-0 mt-2">Quando le regole da sole non bastano: con chi parlarne.</p>
-      </a>
-      <a routerLink="/rotta/ragazzi" class="rd-card" style="text-decoration: none; color: inherit">
-        <span class="rd-pill blu">🧒 Rotta dei ragazzi</span>
-        <p class="mb-0 mt-2">Le loro risposte sono loro: le vedete solo se vi mostrano la mappa.</p>
-      </a>
-    </div>
-  </div>
-
-  <div class="accordion reveal">
-    <div class="acc-item" [class.open]="notesOpen()[0]">
-      <button type="button" class="acc-head" (click)="toggleNote(0)" [attr.aria-expanded]="notesOpen()[0]">
-        <span class="acc-title">Prima di cominciare da soli</span><span class="acc-chevron">▾</span>
-      </button>
-      <div class="acc-body"><div class="acc-body-inner"><p>
-        Se la tua scuola ha aderito al percorso di educazione digitale di comunità, l'app funziona meglio se parte da un
-        momento comune: un incontro tra genitori, insegnanti e referenti scolastici in cui si condividono le
-        preoccupazioni più diffuse e si adatta lo strumento al contesto della classe o dell'istituto. Non è un
-        passaggio obbligato — puoi comunque usare il percorso da solo — ma gli Accordi e regole digitali che nasceranno avranno più
-        forza se altre famiglie della stessa comunità li conoscono e li condividono: un ragazzo che segue
-        regole diverse dai compagni si sente meno solo se sa che anche altre famiglie hanno fatto scelte
-        simili, discusse insieme.
-      </p></div></div>
-    </div>
-    <div class="acc-item" [class.open]="notesOpen()[1]">
-      <button type="button" class="acc-head" (click)="toggleNote(1)" [attr.aria-expanded]="notesOpen()[1]">
-        <span class="acc-title">I tuoi Accordi e regole digitali, la comunità</span><span class="acc-chevron">▾</span>
-      </button>
-      <div class="acc-body"><div class="acc-body-inner"><p>
-        Gli Accordi e regole digitali che hai costruito restano tuoi e della tua famiglia. Se lo desideri, puoi condividerli — in forma
-        anonima e aggregata, mai con i dettagli della tua situazione personale — con la scuola o il gruppo
-        di genitori della tua comunità educante, contribuendo a costruire un quadro di quali preoccupazioni
-        e quali regole funzionano davvero, aggiornando così lo strumento per le famiglie che verranno dopo
-        di te. La comunità educante cresce anche grazie a questo scambio: la tua esperienza, sommata a
-        quella di altri, aiuta a capire meglio come accompagnare i ragazzi in questa fase.
-      </p></div></div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════ SCENA 4 · LE GUIDE (esperti · stelle) ═══════════════ -->
-<section class="scene scene--pad" id="esperti" data-scene="esperti">
-  <div class="section-head reveal">
-    <div class="section-label">Fondamenti pedagogici</div>
-    <h2 class="section-title">Non consigli casuali.<br>Scienza applicata.</h2>
-    <p class="section-sub">
-      Ogni indicazione è radicata in ricerche riconosciute. Ci affidiamo a metodologie
-      consolidate per offrire strumenti realmente efficaci.
-    </p>
-  </div>
-  <div class="expert-cards reveal">
-    <div class="expert-card">
-      <div class="expert-star">⭐</div>
-      <div class="expert-name">Serge Tisseron</div>
-      <div class="expert-method">Regola 3-6-9-12 · Autoregolazione</div>
-      <p class="expert-desc">Psichiatra e psicoanalista francese: definisce le tappe di accesso ai media digitali
-        per età, promuovendo lo sviluppo graduale dell'autocontrollo.</p>
-      <a class="topic-link" href="https://docs.google.com/document/d/19qmBE8xmMvI-98pJ5vxqS4nX2TkrLri_/edit?usp=sharing&ouid=106160229544751676897&rtpof=true&sd=true" target="_blank" rel="noopener noreferrer">Approfondisci →</a>
-    </div>
-    <div class="expert-card">
-      <div class="expert-star">⭐</div>
-      <div class="expert-name">Pier Cesare Rivoltella</div>
-      <div class="expert-method">Pedagogia dell'Attenzione</div>
-      <p class="expert-desc">Professore ordinario di Media e Tecnologie per la didattica all'Università di Bologna,
-        fondatore del CREMIT: sviluppa il modello della Media Education,
-        orientato alla formazione di competenze critiche nell'uso dei media digitali.</p>
-      <a class="topic-link" href="https://docs.google.com/document/d/1BDXl1nfQ_tXVcQJBrfVHnog4VRYF7F6U/edit?usp=sharing&ouid=106160229544751676897&rtpof=true&sd=true" target="_blank" rel="noopener noreferrer">Approfondisci →</a>
-    </div>
-    <div class="expert-card">
-      <div class="expert-star">⭐</div>
-      <div class="expert-name">Custodi Digitali</div>
-      <div class="expert-method">Linee guida preventive</div>
-      <p class="expert-desc">Associazione italiana di riferimento per la promozione di un uso sicuro e consapevole
-        delle tecnologie da parte di bambini e ragazzi.</p>
-      <a class="topic-link" href="https://docs.google.com/document/d/1K9d5BWM9C9FqmgIkohh-ho6HNqyyml8Q/edit?usp=sharing&ouid=106160229544751676897&rtpof=true&sd=true" target="_blank" rel="noopener noreferrer">Approfondisci →</a>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════ SCENA 5 · LE ACQUE (temi · isole) ═══════════════ -->
-<section class="scene scene--pad" id="temi" data-scene="temi">
-  <div class="section-head reveal">
-    <div class="section-label">Aree di intervento</div>
-    <h2 class="section-title">Seleziona la categoria che ti preoccupa di più per approfondirla</h2>
-    <p class="section-sub">Seleziona l'area che ti preoccupa di più per accedere al percorso guidato dedicato.</p>
-  </div>
-  <div class="topics-grid reveal">
-    @if (categories().length === 0) {
-      <a href="#" class="topic-card topic-card--c0"><div class="topic-icon">📱</div><h3>Dipendenza dagli schermi</h3><p>Riconoscere i segnali di uso compulsivo e costruire regole di utilizzo sane e condivise.</p><span class="topic-link">Approfondisci →</span></a>
-      <a href="#" class="topic-card topic-card--c1"><div class="topic-icon">🔞</div><h3>Contenuti inappropriati</h3><p>Strategie pratiche per la protezione e il dialogo aperto su ciò che i ragazzi incontrano online.</p><span class="topic-link">Approfondisci →</span></a>
-      <a href="#" class="topic-card topic-card--c2"><div class="topic-icon">🔒</div><h3>Privacy e sicurezza online</h3><p>Educare alla protezione dei dati personali e alle buone pratiche digitali fin da piccoli.</p><span class="topic-link">Approfondisci →</span></a>
-      <a href="#" class="topic-card topic-card--c3"><div class="topic-icon">😔</div><h3>Isolamento sociale</h3><p>Come distinguere relazioni online sane da dinamiche di ritiro dalla vita reale.</p><span class="topic-link">Approfondisci →</span></a>
-      <a href="#" class="topic-card topic-card--c4"><div class="topic-icon">💬</div><h3>Social media e cyberbullismo</h3><p>Riconoscere, prevenire e affrontare situazioni di disagio legate all'uso dei social.</p><span class="topic-link">Approfondisci →</span></a>
-      <a href="#" class="topic-card topic-card--c5"><div class="topic-icon">🎮</div><h3>Videogiochi e gaming</h3><p>Regolare il tempo di gioco senza conflitti, valorizzando anche gli aspetti positivi.</p><span class="topic-link">Approfondisci →</span></a>
-    } @else {
-      @for (cat of categories(); track cat.id; let ti = $index) {
-        <a [href]="cat.link || '#'" [class]="'topic-card topic-card--c' + (ti % 6)" target="_blank" rel="noopener noreferrer">
-          <div class="topic-icon">📚</div><h3>{{ cat.nome }}</h3><p>{{ cat.descrizione }}</p><span class="topic-link">Approfondisci →</span>
-        </a>
+      @if (viaggio.attiva && ['scelta','eta','ritmo','proposta','altro'].includes(fase)) {
+        <button class="link" (click)="torna()">{{viaggio.attiva.esito ? 'Torna alla sorpresa' : 'Torna alla missione in corso'}}</button>
       }
+      @if (volatile) { <p role="status">Il browser non permette di salvare. La missione resterà disponibile solo in questa scheda.</p> }
+    </section>
+  </main>
+  <footer>
+    <details>
+      <summary>Altri modi per partecipare</summary>
+      <nav>
+        <a routerLink="/rotta/carta">Avventura di 4 settimane</a>
+        <a routerLink="/rotta/diario">Diario dell’avventura</a>
+        <a routerLink="/rotta/stampe">Gioco da tavolo e kit da stampare</a>
+        <a routerLink="/test">Questionario dei genitori</a>
+        <a routerLink="/rotta/ragazzi">Percorso privato dei ragazzi</a>
+        <a routerLink="/rotta/confronto">Confronto delle mappe</a>
+      </nav>
+    </details>
+    <a routerLink="/rotta/dotazioni">Sicurezza e Raccomandazioni di Milano</a>
+    <small>Comunità Educante Digitale · Anteprima per la scuola. Le indicazioni di aiuto sono in revisione, non una valutazione clinica.</small>
+    @if (viaggio.attiva) {
+      <small>La missione è salvata solo in questo browser.
+        @if (!conferma) { <button class="link" (click)="conferma=true">Cancella i dati della missione</button> }
+        @else {
+          <button class="link" (click)="cancella()">Conferma cancellazione</button>
+          <button class="link" (click)="conferma=false">Annulla</button>
+        }
+      </small>
     }
-  </div>
-</section>
-
-<!-- ═══════════════ SCENA 6 · L'EQUIPAGGIO (chi siamo · faro) ═══════════════ -->
-<section class="scene scene--pad" id="chi-siamo" data-scene="chi-siamo">
-  <div class="scene-art scene-art--lighthouse reveal" aria-hidden="true">
-    <svg class="lighthouse" viewBox="0 0 90 140" role="img" aria-label="Faro">
-      <polygon class="beam" points="45,34 150,-10 150,78" fill="#FBE7B0"/>
-      <rect x="36" y="40" width="18" height="86" rx="3" fill="#fff" stroke="#1C2B3A" stroke-width="3"/>
-      <rect x="36" y="64" width="18" height="12" fill="#C14733"/>
-      <rect x="36" y="92" width="18" height="12" fill="#C14733"/>
-      <rect x="33" y="28" width="24" height="14" rx="3" fill="#C98A3C" stroke="#1C2B3A" stroke-width="3"/>
-      <circle cx="45" cy="35" r="3" fill="#FBE7B0"/>
-      <path d="M26 126 H64 L58 134 H32 Z" fill="#1C2B3A"/>
-    </svg>
-  </div>
-  <div class="about-inner">
-    <div class="section-head">
-      <div class="section-label">Il progetto</div>
-      <h2 class="section-title">Chi siamo</h2>
-      <p class="section-sub">
-        Siamo docenti, studenti, genitori e nonni che hanno deciso di costruire questa piattaforma dopo gli incontri di approfondimento
-        sugli Accordi e regole digitali di famiglia, organizzati presso la scuola Quintino Di Vona.
-      </p>
-    </div>
-    <div class="about-grid reveal">
-      <div class="about-card about-card-wide">
-        <p>Il progetto nasce per discutere, condividere e diffondere strategie utili a promuovere un'educazione digitale efficace e responsabile,
-          in linea con le
-          <a href="https://www.comune.milano.it/argomenti/partecipazione-civica/raccomandazioni-per-il-benessere-e-la-sicurezza-digitale-di-bambini-e-e-pre-adolescenti" target="_blank" rel="noopener noreferrer">dieci raccomandazioni del Comune di Milano</a>.</p>
-      </div>
-      <div class="about-card"><div class="about-role">Ideazione e supervisione psicologica</div><div class="about-name">Nicola Iannaccone</div></div>
-      <div class="about-card"><div class="about-role">Ideazione e supervisione tecnica</div><div class="about-name">Fabio Malizia</div></div>
-      <div class="about-card"><div class="about-role">Sviluppo software</div><div class="about-name">Famlonga Nicolo e Petruzzelli Luca</div></div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════ SCENA 7 · PORTO SICURO (privacy · ancora) ═══════════════ -->
-<section class="scene scene--pad" data-scene="privacy">
-  <div class="scene-art reveal" aria-hidden="true">
-    <svg class="anchor" viewBox="0 0 110 120" role="img" aria-label="Ancora">
-      <circle cx="55" cy="20" r="11" fill="none" stroke="#1C2B3A" stroke-width="6"/>
-      <line x1="55" y1="30" x2="55" y2="100" stroke="#1C2B3A" stroke-width="6" stroke-linecap="round"/>
-      <line x1="34" y1="46" x2="76" y2="46" stroke="#1C2B3A" stroke-width="6" stroke-linecap="round"/>
-      <path d="M20 74 Q 20 104 55 104 Q 90 104 90 74" fill="none" stroke="#1C2B3A" stroke-width="6" stroke-linecap="round"/>
-      <path d="M12 70 L28 78 L18 84 Z" fill="#1C2B3A"/>
-      <path d="M98 70 L82 78 L92 84 Z" fill="#1C2B3A"/>
-    </svg>
-  </div>
-  <div class="section-head">
-    <div class="section-label">Tutela dei dati</div>
-    <h2 class="section-title">La tua privacy è una priorità</h2>
-    <p class="section-sub">Questo strumento è progettato nel rispetto della riservatezza degli utenti e dei principi di protezione dei dati personali.</p>
-  </div>
-  <div class="privacy-grid reveal">
-    <div class="privacy-card"><div class="privacy-card-title">Cosa succede ai dati inseriti</div><p>Le preoccupazioni espresse e le risposte ai test non vengono salvate, archiviate o condivise con terze parti.</p></div>
-    <div class="privacy-card"><div class="privacy-card-title">Elaborazione temporanea</div><p>Le informazioni vengono usate solo in tempo reale per generare suggerimenti educativi personalizzati e vengono eliminate al termine della sessione.</p></div>
-    <div class="privacy-card"><div class="privacy-card-title">Principi applicati</div><p>Il progetto segue i principi del <strong>Regolamento Generale sulla Protezione dei Dati (GDPR)</strong>: trasparenza, minimizzazione dei dati e uso responsabile delle informazioni.</p></div>
-    <div class="privacy-card"><div class="privacy-card-title">Nessun uso commerciale</div><p>Nessun dato personale viene utilizzato a fini commerciali o di profilazione.</p></div>
-  </div>
-</section>
-
-<!-- ═══════════════ FOOTER ═══════════════ -->
-<footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-brand">
-      <div class="footer-brand-text">🧭 Comunità educante digitale</div>
-      <p class="footer-copy">© 2026 Comunità educante digitale. Un approccio empatico alla crescita digitale.</p>
-    </div>
-    <div class="footer-links">
-      <div class="footer-col">
-        <span class="footer-col-title">Esplora</span>
-        <a href="#che-cose" class="footer-link">Che cos'è?</a>
-        <a href="#come-funziona" class="footer-link">Come funziona</a>
-        <a href="#temi" class="footer-link">Categorie di rischio</a>
-      </div>
-      <div class="footer-col">
-        <span class="footer-col-title">Risorse</span>
-        <a href="#esperti" class="footer-link">Riferimenti teorici</a>
-        <a routerLink="/test" class="footer-link">Fai il test</a>
-      </div>
-      <div class="footer-col">
-        <span class="footer-col-title">Chi siamo</span>
-        <a href="#chi-siamo" class="footer-link">Il progetto</a>
-        <a routerLink="/come-nasce" class="footer-link">Come nasce l'app</a>
-        <a href="https://www.comune.milano.it/argomenti/partecipazione-civica/raccomandazioni-per-il-benessere-e-la-sicurezza-digitale-di-bambini-e-e-pre-adolescenti" target="_blank" rel="noopener noreferrer" class="footer-link">Raccomandazioni di Milano</a>
-      </div>
-    </div>
-  </div>
-</footer>
-
+  </footer>
 </div>

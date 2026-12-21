@@ -75,7 +75,7 @@ export interface RisultatoRicerca {
 }
 
 const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby8sbnSgjsMjMordElsny_cHxe9ZcO_8h4WNGFAJlLMuwWpU-nb-9LaaB9HBfJ138AA/exec';
-const CACHE_KEY = 'appData_cache_rotta_v2';
+const CACHE_KEY = 'appData_cache_rotta_semplice_v1';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function normalizeText(value: unknown): string {

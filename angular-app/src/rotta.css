@@ -145,3 +145,6 @@
 @media print {
   .rd-top, .rd-aiuto-fisso, .rd-azioni { display: none !important; }
 }
+
+/* In modalità semplice il collegamento è nell'intestazione. */
+app-home ~ rd-aiuto-fisso { display:none; }

@@ -62,7 +62,7 @@ export class TestRisultati implements OnInit {
   /** Porta le regole rimaste alla carta nautica, dove se ne scelgono 3-4 per la prima rotta. */
   vaiAllaCarta(): void {
     const nomi = this.patto().flatMap(categoria => categoria.regole.map(regola => regola.nome));
-    try { sessionStorage.setItem('rotta-proposte', JSON.stringify(nomi)); } catch { /* sessione non disponibile */ }
+    try { sessionStorage.setItem('pcto:semplice:proposte', JSON.stringify(nomi)); } catch { /* sessione non disponibile */ }
     this.router.navigate(['/rotta/carta']);
   }
 

@@ -41,7 +41,7 @@ import { StatoFamigliaService } from '../stato';
 
         <h2>Chi sale a bordo?</h2>
         <div class="rd-grid">
-          <a class="rd-card text-decoration-reset" routerLink="/">
+          <a class="rd-card text-decoration-reset" routerLink="/test">
             <h3>👩‍👧 Rotta dei genitori</h3>
             <p class="rd-muted mb-0">Preoccupazioni → scogli → check → carta nautica → stampa e diario.</p>
           </a>
