@@ -7,6 +7,12 @@ on:
       - esperimento-grafico
       - rotta-digitale
       - rotta-digitale-app
+      - rotta-digitale-semplice
+
+# Una sola pubblicazione per volta: ogni build legge le ultime versioni dei cinque branch.
+concurrency:
+  group: pcto-pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -36,6 +42,12 @@ jobs:
           ref: rotta-digitale-app
           path: rotta-app
 
+      - name: Checkout Rotta Digitale semplice
+        uses: actions/checkout@v4
+        with:
+          ref: rotta-digitale-semplice
+          path: semplice
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -63,14 +75,22 @@ jobs:
           npx ng build --base-href /pcto/rotta-digitale-app/
           cp dist/angular-app/browser/index.html dist/angular-app/browser/404.html
 
-      - name: Assembla output (principale alla radice + esperimento, Rotta Digitale e anteprima app in sottocartelle)
+      - name: Build Rotta Digitale semplice
+        working-directory: semplice/angular-app
+        run: |
+          npm ci
+          npm run test:rotta
+          npx ng build --base-href /pcto/rotta-digitale-semplice/
+
+      - name: Assembla il sito principale e le quattro sottocartelle
         run: |
           rm -rf public
-          mkdir -p public/esperimento-grafico public/rotta-digitale public/rotta-digitale-app
+          mkdir -p public/esperimento-grafico public/rotta-digitale public/rotta-digitale-app public/rotta-digitale-semplice
           cp -r main/angular-app/dist/angular-app/browser/. public/
           cp -r esperimento/angular-app/dist/angular-app/browser/. public/esperimento-grafico/
           cp -r rotta/rotta-digitale/. public/rotta-digitale/
           cp -r rotta-app/angular-app/dist/angular-app/browser/. public/rotta-digitale-app/
+          cp -r semplice/angular-app/dist/angular-app/browser/. public/rotta-digitale-semplice/
 
       - name: Deploy su gh-pages
         uses: peaceiris/actions-gh-pages@v4
