@@ -51,7 +51,15 @@ export interface DomandaTest {
   se_no: string;
 }
 
+export interface RecapitoPubblico {
+  tipo: string;
+  nome: string;
+  telefono: string;
+  note: string;
+}
+
 export interface AppData {
+  contattiLocali?: RecapitoPubblico[];
   categories: Record<string, Categoria>;
   keywords: Keyword[];
   testQuestions: DomandaTest[];
@@ -66,14 +74,8 @@ export interface RisultatoRicerca {
   descrizione: string;
 }
 
-const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzm25VHhONFiJejy76iWiK5DjqlURt1JEWP3dPylKcrNmkUzn1mYY_zMsQ4UUIrPzM/exec';
-// Snapshot statico catturato in passato: il redirect di Google Apps Script genera un
-// user_content_key diverso ad ogni richiesta, quindi questo URL non può essere
-// "aggiornato" per restare valido. Va usato solo come ultimissima spiaggia: risale a
-// prima che il campo "raccomandazioni" esistesse nella risposta, quindi è per
-// definizione incompleto.
-const FALLBACK_SNAPSHOT_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AUkAhnTUfZgfHyuJS46VG6WcEUZgQd_JbcTfP_y3pj_WaCGI7S6mplaIB8qRT_b0yRixTBUmmuWMeNzas8pt-G7YRUJUujPcriJepeguQ-8PdmGbRC5jbsH8GnXMD5HRIZ3SL8uFI7s5EffejU_uugUc-26Hi-8TmnAJgzg2dQPi9pvgl9fbxpJ_0yJf7S23Q0mU8z7wHKxbVz6BYiDDUiY9A3PktrZUNjOAkLyyHvUBmSgNtuApVO59G6jEtOxksTO9izjJinHh4TZC-tCDJcpq8T_ywi9pmw&lib=MlRCYSh2pVGq_cqM2lnE5VKR_QGq8bm1S';
-const CACHE_KEY = 'appData_cache_rotta';
+const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby8sbnSgjsMjMordElsny_cHxe9ZcO_8h4WNGFAJlLMuwWpU-nb-9LaaB9HBfJ138AA/exec';
+const CACHE_KEY = 'appData_cache_rotta_v2';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function normalizeText(value: unknown): string {
@@ -196,7 +198,15 @@ function mapRemoteData(payload: Record<string, unknown>): AppData {
     return { id: Number.isFinite(id) ? id : undefined, domanda: row.domande || row.domanda || '', categoria: categoryId, se_si: row['se SI'] || row['se SI '] || row.se_si || '', se_no: row['se NO'] || row['se NO '] || row.se_no || '' };
   });
 
-  return { categories, keywords, testQuestions, rules, activities, recommendations };
+  const contattiLocali = getArrayRows(payload['contatti'])
+    .filter(r => r['ambito'] === 'locale' && r['nome'])
+    .map(r => ({
+      tipo: String(r['tipo']),
+      nome: String(r['nome']),
+      telefono: String(r['telefono'] || ''),
+      note: [r['orari'], r['note']].filter(Boolean).join(' · '),
+    }));
+  return { categories, keywords, testQuestions, rules, activities, recommendations, contattiLocali };
 }
 
 /**
@@ -334,19 +344,15 @@ export class DataService {
   }
 
   private async caricaGoogleAppScriptData(): Promise<Record<string, unknown> | null> {
-    // L'endpoint principale è l'unica fonte sempre aggiornata: ritentiamo un paio
-    // di volte (l'Apps Script a volte ha un cold-start lento) prima di rassegnarci.
-    const MAX_TENTATIVI = 3;
-    let payloadIncompleto: Record<string, unknown> | null = null;
-    for (let tentativo = 1; tentativo <= MAX_TENTATIVI; tentativo++) {
-      const payload = await this.fetchGoogleAppScript(GOOGLE_APPS_SCRIPT_URL, 20000);
-      if (!payload) continue;
-      if (payload['raccomandazioni'] || payload['RACCOMANDAZIONI']) return payload;
-      console.warn(`[data.service] risposta incompleta (manca "raccomandazioni"), tentativo ${tentativo}/${MAX_TENTATIVI}`);
-      if (!payloadIncompleto) payloadIncompleto = payload;
+    // Il catalogo della copia è indipendente dal vecchio database, anche in caso di errore.
+    for (let i = 0; i < 2; i++) {
+      const payload = await this.fetchGoogleAppScript(GOOGLE_APPS_SCRIPT_URL, 15000);
+      if (payload?.['categorie'] && payload['regole'] && payload['raccomandazioni'] &&
+          Array.isArray(payload['test_iniziale']) && payload['test_iniziale'].length) {
+        return payload;
+      }
     }
-    // Ultima spiaggia: uno snapshot statico, sempre privo di "raccomandazioni".
-    return payloadIncompleto || await this.fetchGoogleAppScript(FALLBACK_SNAPSHOT_URL, 20000);
+    return null;
   }
 
   async getAppData(forceRefresh = false): Promise<{ data: AppData; source: 'cache' | 'google' | 'fallback' }> {
@@ -366,6 +372,10 @@ export class DataService {
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data, timestamp: Date.now() })); } catch (e) { /* storage pieno o negato */ }
       return { data, source: 'google' };
     }
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      if (cached?.data?.rules) return { data: cached.data, source: 'cache' };
+    } catch { /* Nessuna copia locale utilizzabile. */ }
     return { data: EMPTY_DATA, source: 'fallback' };
   }
 

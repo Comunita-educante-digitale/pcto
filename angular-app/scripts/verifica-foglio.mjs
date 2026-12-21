@@ -4,13 +4,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzm25VHhONFiJejy76iWiK5DjqlURt1JEWP3dPylKcrNmkUzn1mYY_zMsQ4UUIrPzM/exec';
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycby8sbnSgjsMjMordElsny_cHxe9ZcO_8h4WNGFAJlLMuwWpU-nb-9LaaB9HBfJ138AA/exec';
 const radice = fileURLToPath(new URL('..', import.meta.url));
 const core = JSON.parse(readFileSync(radice + 'public/rotta-core.json', 'utf8'));
 
 const risposta = await fetch(ENDPOINT, { headers: { Accept: 'application/json' } });
 if (!risposta.ok) throw new Error(`Foglio non raggiungibile: HTTP ${risposta.status}`);
 const foglio = await risposta.json();
+if (!foglio.regole || !foglio.test_iniziale) throw new Error('Catalogo incompleto');
 
 const norma = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const regole = foglio.regole || {};
@@ -39,7 +40,8 @@ sezione('Test → regola: regole citate ma assenti dal foglio regole', domande.f
 
 sezione('Test → regola: correzioni proposte dal core', core.correzioni_test.map(c => {
   const d = domande.find(x => Number(x.id) === c.domanda_id);
-  const attuale = d ? (norma(d.se_no) === norma(c.prima) ? d.se_no : d.se_si) : '(domanda non trovata)';
+  const attuale = d ? d.se_no : '(domanda non trovata)';
+  if (norma(attuale) === norma(c.regola)) return `Domanda ${c.domanda_id}: «${attuale}» (corretta)`;
   return `Domanda ${c.domanda_id}: oggi «${attuale}» → «${c.regola}». ${c.motivo}`;
 }));
 

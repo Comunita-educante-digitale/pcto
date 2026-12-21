@@ -10,7 +10,7 @@ revisione «Rotta Digitale» del 28 ottobre 2026 (cartella `rotta-digitale/` del
 
 | Milestone | Stato | Dove |
 |---|---|---|
-| M0 · correzioni al database | Script di verifica + correzioni applicate dall'app tramite il foglio core (il foglio Google **non** è stato modificato) | `angular-app/scripts/verifica-foglio.mjs`, report in `docs/verifica-foglio.md`, `applicaCore()` in `data.service.ts` |
+| M0 · correzioni al database | Verifica e correzioni applicate alla copia del foglio; originale invariato | `angular-app/scripts/verifica-foglio.mjs`, report in `docs/verifica-foglio.md`, `applicaCore()` in `data.service.ts` |
 | M1 · dotazioni di bordo | Blocco viola con lucchetto nei risultati e pagina viola nel PDF; pagina dedicata con «Oltre le Raccomandazioni» | `/rotta/dotazioni`, `test-risultati` |
 | M2 · pilota | Schermata «Serve un pilota» (arancione; fascia di emergenza rossa), check dei genitori con 8 domande-segnale, parole-segnale nella ricerca, link «Serve aiuto adesso?» in ogni pagina, contatti locali | `/rotta/pilota`, `/rotta/check`, `rotta/core.ts` |
 | M3 · rotta dei ragazzi e confronto | Primaria e medie, «preferisco non rispondere», messaggio al ragazzo sui segnali immediati, mappa condivisa solo se lui sceglie (codice + QR) | `/rotta/ragazzi`, `/rotta/confronto` |
@@ -34,7 +34,20 @@ i nomi dei PDF, dotazioni, segnali, contatti nazionali, domande nuove, rotta dei
 - riformulazioni: «Accesso concordato agli account», «Report guardato insieme»; la geolocalizzazione esce dalle proposte;
 - sei regole nuove per le dotazioni e quattro carte di competenza (Racc. 6).
 
-Quando i fogli `SEGNALI`, `CONTATTI` e `test_ragazzi` esisteranno nel foglio Google, i dati possono passare da lì.
+## Catalogo separato dell’anteprima
+
+Il progetto Apps Script in `apps-script/` legge la copia «database - Rotta Digitale» tramite la proprietà
+`ID_DATABASE`. La configurazione personale di clasp non fa parte del repository. La web app espone solo
+un GET pubblico con campi di catalogo predefiniti: non inserire nel foglio informazioni su singole famiglie.
+Non sono previste scritture dall’app. Nessuna dipendenza dal precedente endpoint, neppure in caso di errore.
+
+- Le sei schede iniziali alimentano il catalogo; la copia contiene le correzioni M0 alle raccomandazioni,
+  agli abbinamenti e alle domande 11, 12, 15 e 16. I campi mancanti nelle attività sono da completare.
+- `SEGNALI` e `test_ragazzi` sono copie di lavoro per la revisione. L’API le espone, ma la logica e le
+  domande mostrate restano quelle del core versionato. Prima di recepire modifiche occorre validarle.
+- `CONTATTI`: inserire soltanto recapiti di servizio. Un recapito locale compare nel pilota se il tipo è
+  `pediatra`, `scuola` o `consultorio`, l’ambito è `locale` e la colonna H è `SI`. Le voci nazionali
+  dell’interfaccia rimangono nel core. I contatti aggiunti da una famiglia non sono caricati sul foglio.
 
 ## Scelte da confermare
 

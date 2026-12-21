@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RdTop } from '../ui';
 import { AreaSegnale, RottaCore, RottaCoreService, descriviSegnale, valutaSegnali } from '../core';
 import { StatoFamigliaService } from '../stato';
-import { DataService, DomandaTest } from '../../services/data.service';
+import { DataService, DomandaTest, RecapitoPubblico } from '../../services/data.service';
 
 /**
  * «Serve un pilota»: schermata arancione, mai rossa. Dice cosa è stato notato
@@ -132,6 +132,7 @@ export class Pilota {
   private statoService = inject(StatoFamigliaService);
 
   readonly core = signal<RottaCore | null>(null);
+  private pubblici = signal<RecapitoPubblico[]>([]);
   private domandeTest = signal<DomandaTest[]>([]);
   private params = this.route.snapshot.queryParamMap;
   private segnali = (this.params.get('segnali') || '').split(',').filter(Boolean);
@@ -162,11 +163,14 @@ export class Pilota {
 
   constructor() {
     this.coreService.carica().then(core => this.core.set(core));
-    this.dataService.getTestIniziale().then(d => this.domandeTest.set(d.test));
+    this.dataService.getAppData().then(({data}) => {
+      this.domandeTest.set(data.testQuestions);
+      this.pubblici.set(data.contattiLocali ?? []);
+    });
   }
 
   contattiLocali(tipo: string) {
-    return (this.statoService.stato()?.contattiLocali || []).filter(c => c.tipo === tipo);
+    return [...this.pubblici(), ...(this.statoService.stato()?.contattiLocali || [])].filter(c => c.tipo === tipo);
   }
 
   pilotaABordo(): void {
