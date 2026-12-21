@@ -130,8 +130,7 @@ const sorprese = [
   'Cercate nel cielo una costellazione e inventatele un nome.',
   'Disegnate una mappa dei vostri posti preferiti e scegliete la prossima gita.'
 ];
-const chiave = 'pcto:semplice:v1';
-type Fase = 'scelta' | 'missioni' | 'altro' | 'aiuto' | 'eta' | 'ritmo' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
+type Fase = 'scelta' | 'missioni' | 'altro' | 'aiuto' | 'eta' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
 type Esito = 'facile' | 'cosi' | 'difficile';
 interface Missione {
   tema: number; // compatibilità con la prima versione
@@ -150,21 +149,6 @@ interface Viaggio {
   vela: number;
   attiva?: Missione;
 }
-function riprendi(): Viaggio {
-  try {
-    const v: Viaggio = JSON.parse(localStorage.getItem(chiave) || 'null');
-    const a = v?.attiva;
-    if (v && Number.isSafeInteger(v.tappe) && v.tappe >= 0 && [0,1,2].includes(v.vela) &&
-      (!a || (Number.isInteger(a.tema) && temi[a.tema] && [0,1,2].includes(a.taglia) &&
-      Number.isFinite(a.inizio) &&
-      (!a.temi || (Array.isArray(a.temi) && a.temi.length && a.temi.length <= 6 && a.temi.every((t,i) => Number.isInteger(t) && temi[t] && (!i || t > a.temi![i-1])))) &&
-      (!a.ruoli || (Array.isArray(a.ruoli) && a.ruoli.length && a.ruoli.length <= maxCasa &&
-        a.ruoli.every(i => Number.isInteger(i) && ruoliCasa[i]) && /^[0-9A-Z]{6}$/.test(a.serie ?? ''))) &&
-      [a.prima,a.segni].every(r => !r || (Array.isArray(r) && (a.ruoli ? r.length === a.ruoli.length*numeroMissioni : [6,temi.length].includes(r.length)) && r.every(n => Number.isInteger(n) && n >= -1 && n <= 127))) && (!a.esito || ['facile','cosi','difficile'].includes(a.esito))))) return v;
-  } catch { /* Non leggere altri dati del sito se la memoria locale è indisponibile. */ }
-  return {tappe:0, vela:0};
-}
-
 @Component({
   selector: 'app-home',
   imports: [RouterLink],
@@ -196,7 +180,7 @@ export class Home {
   }
   readonly colori = ['#e95a36','#187d77','#60469d'];
   readonly vele = ['Corallo','Smeraldo','Viola'];
-  viaggio = riprendi();
+  viaggio: Viaggio = {tappe:0,vela:0};
   fase: Fase = this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : 'scelta';
   private readonly vista = inject(ChangeDetectorRef);
   readonly ruoliCasa = ruoliCasa;
@@ -222,7 +206,7 @@ export class Home {
   bozza: Missione = {tema:0, temi:[], medie:false, taglia:0, inizio:0};
   attesa = false;
   avviso = '';
-  volatile = false;
+  formato: 'word'|'pdf' = 'pdf';
   conferma = false;
   private readonly sicurezza = this.core.carica().catch(() => null);
 
@@ -321,18 +305,11 @@ export class Home {
     }
     else this.avviso = 'Non ho trovato una corrispondenza. Scegli il tema più vicino o prova il questionario facoltativo.';
   }
-  proponi(taglia: number) {
-    this.bozza.taglia = taglia;
-    this.vai('proposta');
-  }
   private salva(viaggio: Viaggio) {
+    // Solo RAM: chiudere o ricaricare la pagina termina la sessione.
     this.viaggio = viaggio;
-    try {
-      localStorage.setItem(chiave, JSON.stringify(viaggio));
-      this.volatile = false;
-    } catch { this.volatile = true; }
   }
-  accetta() {
+  accetta(formato:'pdf'|'word') {
     if (!this.selezione.length) return;
     const m = this.viaggio.attiva;
     const ruoli = [...this.gruppo];
@@ -343,25 +320,29 @@ export class Home {
     const prossima = new Date(m?.inizio ?? oggi);
     if (m?.esito) prossima.setDate(prossima.getDate()+7);
     const inizio = m ? (m.esito ? Math.max(oggi,prossima.setHours(0,0,0,0)) : m.inizio) : oggi;
-    this.salva({...this.viaggio, attiva:{...this.bozza, ruoli, serie, prima, inizio, esito:undefined, segni:undefined}});
+    this.salva({...this.viaggio, attiva:{...this.bozza, ruoli, serie, prima, inizio, taglia:0, esito:undefined, segni:undefined}});
     this.vai('attiva');
-    this.stampa();
+    this.stampa(formato);
   }
   get foglio(): FoglioSemplice {
     const m = this.viaggio.attiva!;
     return {ruoli:m.ruoli, serie:m.serie, temi:m.temi ?? [m.tema], medie:m.medie, taglia:m.taglia, inizio:m.inizio,
-      prima:m.prima ?? senzaRegistro(), tappe:this.viaggio.tappe, vela:this.viaggio.vela};
+      prima:m.prima ?? senzaRegistro(), tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela};
   }
-  async stampa() {
+  async stampa(formato:'pdf'|'word'='pdf') {
+    if (this.attesa) return;
+    this.formato = formato;
     this.avviso = '';
     this.attesa = true;
     const foglio = this.foglio;
     const schede = this.schede;
     try {
-      const { stampaMissioni } = await import('../../rotta/stampe');
-      stampaMissioni(foglio, schede);
+      const segni = this.viaggio.attiva?.segni;
+      const { stampaMissioni,salvaWord } = await import('../../rotta/stampe');
+      if (formato === 'word') await salvaWord(foglio,schede,segni);
+      else stampaMissioni(foglio,schede,segni);
     } catch {
-      this.avviso = 'Non riesco a creare il PDF. Riprova o compila la settimana a mano.';
+      this.avviso = 'Non riesco a creare il documento. Riprova o compila la settimana a mano.';
     } finally {
       this.attesa = false;
       this.vista.markForCheck();
@@ -380,42 +361,66 @@ export class Home {
     this.avviso = '';
     this.attesa = true;
     try {
-      const { leggiFotoDiario, chiaveCerchio } = await import('../../rotta/omr');
-      const lettura = await leggiFotoDiario(file, qr => {
-        const f = leggiSemplice(qr ?? '');
-        if (!f) throw new Error();
-        return schemaCasa(f);
-      },qrMissioni);
-      if (this.fase !== 'scansione') return;
-      const f = leggiSemplice(lettura.qr ?? '');
-      if (!f) throw new Error();
-      if (this.lettura && codiceSemplice({...this.lettura,pagina:0}) !== codiceSemplice({...f,pagina:0})) {
-        this.avviso = 'Questo foglio appartiene a un altro PDF. Scegli una pagina dello stesso documento o ricomincia.';
+      if (file.size > 25000000) {
+        this.avviso = 'Il file supera 25 MB. Usa le foto delle singole pagine.';
         return;
       }
-      if (!this.lettura) {
-        this.lettura = f;
-        this.segni = senzaRegistro(f.ruoli?.length);
+      const { leggiWord, paginePdf } = await import('../../rotta/omr');
+      if (/\.docx$/i.test(file.name)) {
+        const {f,segni} = await leggiWord(file);
+        if (this.fase !== 'scansione') return;
+        this.azzeraFoto();
+        this.segni = segni;
+        this.verifica(f,true);
+        return;
       }
-      const ids = f.ruoli ? geometriaCasa(f).ids : f.temi;
-      ids.forEach((id,r) => etichetteCasa(f.ruoli).forEach((_,p) => {
-        const indice = rigaCasa(id,p);
-        this.segni[indice] = 0;
-        for (let g = 0; g < 7; g++) {
-          if (lettura.pieni.has(chiaveCerchio(String(f.ruoli ? id : r),p,g))) this.cambia(indice,g);
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        this.azzeraFoto();
+        for await (const pagina of paginePdf(file)) {
+          if (this.fase !== 'scansione') return;
+          await this.leggiPagina(pagina);
         }
-      }));
-      this.lette.add(f.pagina ?? 0);
-      if (this.lette.size === this.totali) this.verifica(f,true);
-      else {
-        const mancanti = Array.from({length:this.totali},(_,p) => p).filter(p => !this.lette.has(p));
-        this.avviso = 'Pagine lette: '+this.lette.size+' su '+this.totali+'. Da fotografare: '+mancanti.map(p => p+1).join(', ')+'.';
-      }
+      } else await this.leggiPagina(file);
+      if (this.fase === 'scansione' && this.lettura && this.lette.size === this.totali) this.verifica(this.lettura,true);
     } catch {
-      if (this.fase === 'scansione') this.avviso = 'Non leggo il foglio. Riprova in buona luce, con il QR in alto a destra e i quattro quadrati visibili, oppure usa il codice in basso.';
+      if (this.fase !== 'scansione') return;
+      if (/\.docx$/i.test(file.name)) this.avviso = 'Controlla che sia il Word di Rotta Digitale, con codice e tabelle originali. Usa solo X o celle vuote.';
+      else if (/\.pdf$/i.test(file.name)) this.avviso = 'Non leggo il PDF. Usa il PDF di Rotta Digitale o una scansione nitida, con tutti e quattro gli angoli. Per Google Docs scegli il formato Word.';
+      else this.avviso = 'Non leggo il foglio. Riprova in buona luce, con il QR in alto a destra e i quattro quadrati visibili, oppure usa il codice in basso.';
     } finally {
       this.attesa = false;
       this.vista.markForCheck();
+    }
+  }
+  private async leggiPagina(pagina:Blob) {
+    const { leggiFotoDiario, chiaveCerchio } = await import('../../rotta/omr');
+    const lettura = await leggiFotoDiario(pagina, qr => {
+      const f = leggiSemplice(qr ?? '');
+      if (!f) throw new Error();
+      return schemaCasa(f);
+    },qrMissioni);
+    if (this.fase !== 'scansione') return;
+    const f = leggiSemplice(lettura.qr ?? '');
+    if (!f) throw new Error();
+    if (this.lettura && codiceSemplice({...this.lettura,pagina:0}) !== codiceSemplice({...f,pagina:0})) {
+      throw new Error('Documento diverso');
+    }
+    if (!this.lettura) {
+      this.lettura = f;
+      this.segni = senzaRegistro(f.ruoli?.length);
+    }
+    const ids = f.ruoli ? geometriaCasa(f).ids : f.temi;
+    ids.forEach((id,r) => etichetteCasa(f.ruoli).forEach((_,p) => {
+      const indice = rigaCasa(id,p);
+      this.segni[indice] = 0;
+      for (let g = 0; g < 7; g++) {
+        if (lettura.pieni.has(chiaveCerchio(String(f.ruoli ? id : r),p,g))) this.cambia(indice,g);
+      }
+    }));
+    this.lette.add(f.pagina ?? 0);
+    if (this.lette.size < this.totali) {
+      const mancanti = Array.from({length:this.totali},(_,p) => p).filter(p => !this.lette.has(p));
+      this.avviso = 'Pagine lette: '+this.lette.size+' su '+this.totali+'. Da fotografare: '+mancanti.map(p => p+1).join(', ')+'.';
     }
   }
   daCodice(codice:string) {
@@ -458,9 +463,9 @@ export class Home {
     this.salva({...this.viaggio, tappe:this.viaggio.tappe + 1, attiva:{...attiva, esito}});
     this.vai('esito');
   }
-  riprova(riduci: boolean) {
+  riprova() {
     const attiva = this.viaggio.attiva!;
-    this.bozza = {...attiva, taglia: Math.min(2,attiva.taglia + Number(riduci)), esito:undefined};
+    this.bozza = {...attiva, taglia:0, esito:undefined};
     this.vai('proposta');
   }
   torna() {
@@ -468,7 +473,6 @@ export class Home {
   }
   colora(vela: number) { this.salva({...this.viaggio,vela}); }
   cancella() {
-    try { localStorage.removeItem(chiave); } catch { this.volatile = true; }
     this.bozza = {tema:0,temi:[],medie:false,taglia:0,inizio:0};
     this.ambiti = [];
     this.filtro = -1;

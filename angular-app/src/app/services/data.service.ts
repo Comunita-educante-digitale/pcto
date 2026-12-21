@@ -75,7 +75,6 @@ export interface RisultatoRicerca {
 }
 
 const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby8sbnSgjsMjMordElsny_cHxe9ZcO_8h4WNGFAJlLMuwWpU-nb-9LaaB9HBfJ138AA/exec';
-const CACHE_KEY = 'appData_cache_rotta_semplice_v1';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function normalizeText(value: unknown): string {
@@ -355,27 +354,20 @@ export class DataService {
     return null;
   }
 
+  private catalogoInMemoria?: {data: AppData; timestamp: number};
   async getAppData(forceRefresh = false): Promise<{ data: AppData; source: 'cache' | 'google' | 'fallback' }> {
-    if (!forceRefresh) {
-      try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        if (cached) {
-          const { data, timestamp } = JSON.parse(cached);
-          if (Date.now() - timestamp < CACHE_TTL_MS) return { data, source: 'cache' };
-        }
-      } catch (e) { /* cache illeggibile: si prosegue col fetch */ }
+    const cached = this.catalogoInMemoria;
+    if (!forceRefresh && cached && Date.now()-cached.timestamp < CACHE_TTL_MS) {
+      return {data:cached.data,source:'cache'};
     }
     const [payload, core] = await Promise.all([this.caricaGoogleAppScriptData(), caricaCore()]);
     if (payload) {
       const comunita = mapRemoteData(payload);
       const data = core ? applicaCore(comunita, core) : comunita;
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data, timestamp: Date.now() })); } catch (e) { /* storage pieno o negato */ }
+      this.catalogoInMemoria = {data, timestamp:Date.now()};
       return { data, source: 'google' };
     }
-    try {
-      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-      if (cached?.data?.rules) return { data: cached.data, source: 'cache' };
-    } catch { /* Nessuna copia locale utilizzabile. */ }
+    if (cached) return { data:cached.data, source:'cache' };
     return { data: EMPTY_DATA, source: 'fallback' };
   }
 

@@ -291,14 +291,14 @@ export function paginaPlancia(doc: jsPDF, core: RottaCore, rotta: Rotta | null):
   });
 }
 
-import { FoglioSemplice, codiceSemplice, etichetteCasa } from './codici';
+import { FoglioSemplice, codiceSemplice, etichetteCasa, rigaCasa } from './codici';
 import { giorniMissioni, quotaMissione, qrMissioni, colonneCasa, geometriaCasa } from './diario-layout';
 
 /** Il PDF e il lettore condividono coordinate e ordine delle righe. */
-export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string; gesto:string}[]): void {
+export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string; gesto:string}[], segni?:number[]): void {
   const doc = new jsPDF({unit:'mm',format:'a4',compress:true});
   if (foglio.ruoli) {
-    stampaCasa(doc,foglio,missioni);
+    stampaCasa(doc,foglio,missioni,segni);
     return;
   }
   const codice = codiceSemplice(foglio);
@@ -332,7 +332,8 @@ export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string;
     testo(doc,m.gesto,20,y+5,{size:8.5,maxW:71});
     doc.setDrawColor(...petrolio);
     doc.setLineWidth(0.4);
-    for (const x of giorniMissioni) doc.circle(x,y+4,3.55,'S');
+    doc.setFillColor(...petrolio);
+    giorniMissioni.forEach((x,g) => doc.circle(x,y+4,3.55,((segni?.[foglio.temi[i]] ?? 0) & (1<<g)) ? 'FD':'S'));
     doc.setDrawColor(205,220,218);
     doc.line(18,y+22,192,y+22);
   }
@@ -352,7 +353,7 @@ export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string;
   doc.save(`Rotta-Digitale-settimana-${foglio.tappe+1}.pdf`);
 }
 
-function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:string}[]) {
+function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:string}[],segni?:number[]) {
   const scuro:RGB = [16,62,73];
   const mare:RGB = [8,105,97];
   const persone = etichetteCasa(f.ruoli);
@@ -398,7 +399,9 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
         testo(doc,nome,83,centro+1.1,{size:9,bold:true,color:scuro});
         doc.setDrawColor(...scuro);
         doc.setLineWidth(0.32);
-        for (const x of colonneCasa) doc.circle(x,centro,geo.raggio,'S');
+        const giorniPieni = segni?.[rigaCasa(geo.ids[r],p)] ?? 0;
+        doc.setFillColor(...scuro);
+        colonneCasa.forEach((x,g) => doc.circle(x,centro,geo.raggio,(giorniPieni & (1<<g)) ? 'FD':'S'));
       });
       doc.setDrawColor(187,207,201);
       doc.line(17,y+geo.altezza,193,y+geo.altezza);
@@ -417,5 +420,72 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
     const breve = codiceSemplice({...foglio,prima:[]});
     testo(doc,'Inserimento manuale (senza storico): '+breve,105,284,{size:8,bold:true,align:'center'});
   }
-  doc.save(`Rotta-Digitale-settimana-${f.tappe+1}.pdf`);
+  doc.save(`Rotta-Digitale-settimana-${f.tappe+1}${segni ? '-compilata' : ''}.pdf`);
+}
+
+/** Documento modificabile: il codice rimane testo normale anche dopo il passaggio da Docs.
+ * Le etichette delle righe permettono di rifiutare tabelle spostate o incomplete. */
+export async function salvaWord(f:FoglioSemplice, missioni:{titolo:string;gesto:string}[], segni?:number[]) {
+  const {Document,Packer,Paragraph,TextRun,Table,TableCell,TableRow,WidthType,AlignmentType,
+    BorderStyle,TableLayoutType,ImageRun} = await import('docx');
+  const codice = codiceSemplice({...f,pagina:0});
+  const matrice = matriceQr(codice);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = (matrice.length+8)*6;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#000000';
+  matrice.forEach((linea,r) => linea.forEach((nero,c) => {
+    if (nero) ctx.fillRect((c+4)*6,(r+4)*6,6,6);
+  }));
+  const png = Uint8Array.from(atob(canvas.toDataURL().split(',')[1]), s => s.charCodeAt(0));
+  const qr = new ImageRun({type:'png',data:png,transformation:{width:132,height:132}});
+  const scuro = '103E49', verde = '086961';
+  const riga = (text:string,size=21,bold=false,color=scuro,before=60,keepNext=false) => new Paragraph({
+    spacing:{before,after:70},keepNext,children:[new TextRun({text,font:'Calibri',size,bold,color})]
+  });
+  const date = Array.from({length:7},(_,g) => {
+    const d = new Date(f.inizio);
+    d.setDate(d.getDate()+g);
+    return d;
+  });
+  const intestazioni = date.map(d => d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'}));
+  const nomi = etichetteCasa(f.ruoli);
+  const parti:(InstanceType<typeof Paragraph>|InstanceType<typeof Table>)[] = [
+    riga('ROTTA DIGITALE    /    SETTIMANA '+(f.tappe+1),19,true,verde),
+    riga('Le missioni di famiglia',40,true),
+    riga(date[0].toLocaleDateString('it-IT')+'  –  '+date[6].toLocaleDateString('it-IT'),23,true,verde),
+    riga('Scrivete una X nelle celle dei giorni in cui avete rispettato l’impegno. Lasciate vuote le altre. Non cambiate titoli, righe e codice.'),
+    riga('Ricaricate il file Word in Rotta Digitale. Da Documenti Google: File → Scarica → Microsoft Word (.docx).',19,false,verde)
+  ];
+  const bordo = {style:BorderStyle.SINGLE,size:5,color:'A6C4BE'};
+  const larghezze = [2200,...date.map(() => 1060)];
+  missioni.forEach((m,r) => {
+    parti.push(riga(m.titolo,26,true,scuro,235,true),riga(m.gesto,20,false,scuro,0,true));
+    const valori = [[`M${f.temi[r]+1} · Chi`,...intestazioni],...nomi.map((nome,p) => {
+      const mask = segni?.[rigaCasa(f.temi[r],p)] ?? 0;
+      return [nome,...date.map((_,g) => mask & (1<<g) ? 'X':'')];
+    })];
+    const righe = valori.map((valori,i) => new TableRow({
+      cantSplit:true,tableHeader:i===0,children:valori.map((text,j) => new TableCell({
+        width:{size:larghezze[j],type:WidthType.DXA},shading:{fill:!i ? verde : i%2 ? 'FFFFFF':'EAF5F2'},
+        children:[new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:65,after:65},
+          children:[new TextRun({text,size:19,bold:!j||!i,color:i?scuro:'FFFFFF',font:'Calibri'})]})]
+      }))
+    }));
+    parti.push(new Table({rows:righe,columnWidths:larghezze,layout:TableLayoutType.FIXED,
+      width:{size:9620,type:WidthType.DXA},borders:{top:bordo,bottom:bordo,left:bordo,right:bordo,insideHorizontal:bordo,insideVertical:bordo}}));
+  });
+  parti.push(riga('Codice per riprendere la settimana · non modificare',18,true,verde,210,true),
+    new Paragraph({children:[qr],keepNext:true}),riga(codice,15,false,scuro));
+  const doc = new Document({creator:'Rotta Digitale',title:'Le missioni di famiglia',sections:[{
+    properties:{page:{size:{width:11906,height:16838},margin:{top:900,bottom:900,left:1100,right:1100}}},children:parti
+  }]});
+  const url = URL.createObjectURL(await Packer.toBlob(doc));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Rotta-Digitale-settimana-${f.tappe+1}${segni ? '-compilata' : ''}.docx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
 }

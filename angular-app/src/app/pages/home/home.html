@@ -10,8 +10,12 @@
     </button>
     <a class="aiuto" routerLink="/rotta/pilota">Hai bisogno di aiuto?</a>
   </header>
+  <input hidden #documento type="file" accept=".docx,.pdf" (change)="vai('scansione'); leggiFoto(documento)"/>
   @if (fase === 'scelta' || fase === 'esito') {
-    <button class="riprendi" (click)="vai('scansione')">Hai già iniziato? <strong>Scansiona il foglio →</strong></button>
+    <div class="gia"><strong>Hai già iniziato?</strong><div class="affiancati">
+      <button class="riprendi" [disabled]="attesa" (click)="vai('scansione')">Scansiona il foglio</button>
+      <button [disabled]="attesa" (click)="documento.click()">Carica Word o PDF</button>
+    </div></div>
   }
   <main [class.elenco]="fase === 'missioni'">
     <div class="paesaggio" aria-hidden="true">
@@ -64,7 +68,7 @@
         @case ('scelta') {
           <p class="sopra">Le missioni della settimana</p>
           <h1 tabindex="-1">Cosa vorreste migliorare <em>in famiglia?</em></h1>
-          <p class="intro">Scegliete una o più aree, poi le missioni da provare insieme. Stampate il foglio e fotografatelo a fine settimana.</p>
+          <p class="intro">Scegliete una o più aree, poi le missioni da provare insieme. Compilate il foglio su carta o in Word e ricaricatelo dopo sette giorni.</p>
           <div class="griglia">
             @for (t of aree; track t.titolo; let i = $index) {
               <button class="tema" [attr.aria-pressed]="ambiti.includes(i)" (click)="alternaArea(i)">
@@ -131,36 +135,31 @@
           <button class="link" (click)="torna()">Torna all’inizio</button>
         }
         @case ('eta') {
-          <p class="sopra">Prima di due domande</p>
+          <p class="sopra">Una settimana insieme</p>
           <h1 tabindex="-1">Che classe frequenta?</h1>
           <p class="intro">Ci aiuta a scegliere un’attività adatta. Se ci sono più figli, pensate al più piccolo.</p>
-          <button class="opzione" (click)="bozza.medie=false; vai('ritmo')">4ª o 5ª primaria</button>
-          <button class="opzione" (click)="bozza.medie=true; vai('ritmo')">Scuola media</button>
+          <button class="opzione" (click)="bozza.medie=false; vai('proposta')">4ª o 5ª primaria</button>
+          <button class="opzione" (click)="bozza.medie=true; vai('proposta')">Scuola media</button>
           <button class="link" (click)="vai('missioni')">Cambia la selezione</button>
-        }
-        @case ('ritmo') {
-          <p class="sopra">Seconda di due domande</p>
-          <h1 tabindex="-1">Quanto spazio avete questa settimana?</h1>
-          <p class="intro">Scegliete quello che vi sembra fattibile, anche se è poco.</p>
-          <button class="opzione" (click)="proponi(0)">Proviamo come proposto</button>
-          <button class="opzione" (click)="proponi(1)">Proviamo una volta</button>
-          <button class="opzione" (click)="proponi(2)">Solo un gesto piccolo</button>
-          <button class="link" (click)="vai('eta')">Indietro</button>
         }
         @case ('scansione') {
           <p class="sopra">Dal foglio alla barca</p>
-          <h1 tabindex="-1">Scansiona il foglio</h1>
-          <p class="intro">Appoggia il foglio su un piano scuro. Fotografa tutta la pagina dall’alto, con i quattro quadrati neri visibili e il QR in alto a destra.</p>
+          <h1 tabindex="-1">Riprendi la settimana</h1>
+          <p class="intro">Fotografa il foglio dall’alto su un piano scuro, con i quattro quadrati visibili e il QR in alto a destra. Oppure carica il file compilato.</p>
           <input hidden #camera type="file" accept="image/*" capture="environment" (change)="leggiFoto(camera)"/>
           <input hidden #album type="file" accept="image/*" (change)="leggiFoto(album)"/>
-          <button class="primario" [disabled]="attesa" (click)="camera.click()">Scatta una foto</button>
+          <div class="affiancati">
+            <button [disabled]="attesa" (click)="camera.click()">Scatta una foto</button>
+            <button [disabled]="attesa" (click)="documento.click()">Carica Word o PDF</button>
+          </div>
           <button class="link" [disabled]="attesa" (click)="album.click()">Scegli dalla galleria</button>
+          <p>Da Documenti Google: File → Scarica → Microsoft Word (.docx).</p>
           <p role="status">{{attesa ? 'Lettura in corso…' : avviso}}</p>
           @if (lette.size && lettura) {
             <button class="link" [disabled]="attesa" (click)="verifica(lettura,true)">Completa a mano le altre pagine</button>
             <button class="link" [disabled]="attesa" (click)="azzeraFoto()">Ricomincia</button>
           }
-          <small>La foto viene letta qui, senza inviarla o salvarla nell’app. Il QR ricorda le scelte e i cerchi della settimana precedente, senza nomi né cookie.</small>
+          <small>L’app legge i file qui, senza inviarli a un server. Il QR ricorda le scelte e i cerchi della settimana precedente, senza nomi né cookie.</small>
           @if (viaggio.attiva && !viaggio.attiva.esito) {
             <button class="opzione" [disabled]="attesa" (click)="verifica(foglio)">Compila a mano la settimana in corso</button>
           }
@@ -191,7 +190,7 @@
                 }
               </article>
             }
-            @if (viaggio.attiva) { <p>Confermando, questa settimana sostituirà quella salvata nel browser.</p> }
+            @if (viaggio.attiva) { <p>Confermando, questa settimana sostituirà quella aperta in questa scheda.</p> }
             <button class="primario" (click)="confermaFoglio()">Conferma e guarda la settimana</button>
             <button class="link" (click)="vai('scansione')">Torna alla scansione</button>
           }
@@ -249,10 +248,7 @@
               <button [style.background]="c" [attr.aria-label]="vele[i]" [attr.aria-pressed]="viaggio.vela===i" (click)="colora(i)">{{viaggio.vela===i?'✓':''}}</button>
             }
           </div>
-          @if (corrente.esito !== 'facile' && corrente.taglia < 2) {
-            <button class="primario" (click)="riprova(true)">Proviamo una versione più breve</button>
-          }
-          <button [class]="corrente.esito==='facile' ? 'primario' : 'link'" (click)="riprova(false)">Ripetiamo le stesse scelte</button>
+          <button [class]="corrente.esito==='facile' ? 'primario' : 'link'" (click)="riprova()">Ripetiamo le stesse scelte</button>
           <button [class]="corrente.esito==='difficile' ? 'primario' : 'link'" (click)="modifica()">Scegliamo le prossime missioni</button>
         }
         @default {
@@ -280,17 +276,30 @@
               @if (viaggio.attiva?.ruoli && !stessaCasa) { <small>Se cambiate i partecipanti o il loro ordine il confronto con la settimana precedente riparte da zero.</small> }
             </article>
             @if (viaggio.attiva && !viaggio.attiva.esito) { <p>La nuova selezione sostituirà quella in corso.</p> }
-            <button class="primario" (click)="accetta()">Scarica il PDF da stampare</button>
+            <p>Conserva il documento: è la memoria della settimana. Chiudendo la pagina perderai le modifiche non scaricate.</p>
+            <div class="affiancati">
+              <button (click)="accetta('pdf')">Scarica PDF<br>da stampare</button>
+              <button (click)="accetta('word')">Scarica Word<br>anche per Google Docs</button>
+            </div>
             <button class="link" (click)="rivedi()">Cambia missioni</button>
-            <button class="link" (click)="vai('ritmo')">Cambia il ritmo</button>
+            <button class="link" (click)="vai('eta')">Cambia classe</button>
           } @else {
-            <p class="intro">Stampate il PDF. Ognuno riempie con una penna scura il proprio cerchio nei giorni in cui rispetta l’impegno. {{pronta ? 'È il momento di parlarne.' : 'Ne riparliamo ' + scadenza + '.'}}</p>
-            <button class="primario" [disabled]="attesa" (click)="vai('scansione')">Scansiona il foglio</button>
-            <button class="link" [disabled]="attesa" (click)="stampa()">Scarica di nuovo il PDF</button>
+            <p class="intro">Nel PDF riempite i cerchi a penna, in Word scrivete una X nelle celle. Conservate il documento compilato. {{pronta ? 'È il momento di parlarne.' : 'Ne riparliamo ' + scadenza + '.'}}</p>
+            <div class="affiancati">
+      <button class="riprendi" [disabled]="attesa" (click)="vai('scansione')">Scansiona il foglio</button>
+      <button [disabled]="attesa" (click)="documento.click()">Carica Word o PDF</button>
+    </div>
+            <button class="link" [disabled]="attesa" (click)="stampa()">Scarica PDF</button>
+            <button class="link" [disabled]="attesa" (click)="stampa('word')">Scarica Word</button>
+            <details>
+              <summary>Preferisci Documenti Google?</summary>
+              <p>Carica il Word nel tuo Drive e aprilo con Documenti Google. Inserisci le X senza modificare le intestazioni. Scarica come Microsoft Word e ricarica qui il documento. Solo tu scegli se inviarlo a Google.</p>
+              <a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/">Apri Google Drive</a>
+            </details>
             <button class="link" (click)="verifica(foglio)">Compila a mano</button>
             <button class="link" (click)="cambiaGruppo()">Cambia partecipanti</button>
             <button class="link" (click)="modifica()">Cambia missioni</button>
-            @if (attesa || avviso) { <p role="status">{{attesa ? 'Prepariamo il PDF…' : avviso}}</p> }
+            @if (attesa || avviso) { <p role="status">{{attesa ? 'Prepariamo il documento…' : avviso}}</p> }
           }
           @for (m of schede; track m.i) {
             <article>
@@ -307,10 +316,18 @@
           }
         }
       }
-      @if (viaggio.attiva && ['scelta','missioni','eta','ritmo','proposta','altro'].includes(fase)) {
+      @if (viaggio.attiva && ['scelta','missioni','eta','proposta','altro'].includes(fase)) {
         <button class="link" (click)="torna()">{{viaggio.attiva.esito ? 'Torna alla sorpresa' : 'Torna alla missione in corso'}}</button>
       }
-      @if (volatile) { <p role="status">Il browser non permette di salvare. Conservate il foglio per riprendere anche da un altro telefono.</p> }
+      @if (fase==='bilancio' || fase==='esito') {
+        <article>
+          <h2>Conserva la settimana compilata</h2>
+          <p>Per ritrovare le correzioni dopo aver chiuso la pagina, scarica una copia aggiornata.</p>
+          <button class="link" [disabled]="attesa" (click)="stampa()">Salva PDF compilato</button>
+          <button class="link" [disabled]="attesa" (click)="stampa('word')">Salva Word compilato</button>
+          <p role="status">{{attesa ? 'Prepariamo il documento…' : avviso}}</p>
+        </article>
+      }
     </section>
   </main>
   <footer>
@@ -328,8 +345,8 @@
     <a routerLink="/rotta/dotazioni">Sicurezza e Raccomandazioni di Milano</a>
     <small>Comunità Educante Digitale · Anteprima per la scuola. Le indicazioni di aiuto sono in revisione, non una valutazione clinica.</small>
     @if (viaggio.attiva) {
-      <small>Conservate i fogli per lo storico. Il browser ricorda solo l’ultima settimana e il confronto con la precedente.
-        @if (!conferma) { <button class="link" (click)="conferma=true">Cancella i dati della missione</button> }
+      <small>I progressi non vengono salvati nel browser. Per riprendere, conserva e ricarica il documento.
+        @if (!conferma) { <button class="link" (click)="conferma=true">Chiudi la sessione</button> }
         @else {
           <button class="link" (click)="cancella()">Conferma cancellazione</button>
           <button class="link" (click)="conferma=false">Annulla</button>

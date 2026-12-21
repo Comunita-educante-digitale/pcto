@@ -1,3 +1,4 @@
+import { etichetteCasa, leggiSemplice, rigaCasa, senzaRegistro } from './codici';
 import { CENTRI_MARCATORI, LayoutDiario, QR } from './diario-layout';
 
 /**
@@ -248,4 +249,67 @@ export async function leggiFotoDiario(file: Blob, modello: LayoutDiario | ((qr:s
   }
 
   return { pieni, caselle, qr, incerti };
+}
+
+/** Lettura solo del testo del corpo Word. Nessuna risorsa esterna o macro viene eseguita. */
+export async function leggiWord(file:File) {
+  const {unzipSync,strFromU8} = await import('fflate');
+  const files = unzipSync(new Uint8Array(await file.arrayBuffer()),{
+    filter: f => f.name === 'word/document.xml' && f.originalSize <= 3000000
+  });
+  const xml = strFromU8(files['word/document.xml']);
+  if (/<!DOCTYPE/i.test(xml)) throw new Error();
+  const doc = new DOMParser().parseFromString(xml,'application/xml');
+  const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const nodes = (e:Element|Document, name:string) => Array.from(e.getElementsByTagNameNS(ns,name));
+  const text = (e:Element) => nodes(e,'t').map(t => t.textContent).join('').trim();
+  const codici = nodes(doc,'p').map(p => text(p).replace(/[\s\u200b\u00ad]/g,'')).filter(t => /^RS[123]-/.test(t));
+  const f = leggiSemplice(codici[0] ?? '');
+  const tabelle = nodes(doc,'tbl');
+  if (!f || codici.length!==1 || tabelle.length!==f.temi.length) throw new Error();
+  const nomi = etichetteCasa(f.ruoli);
+  const segni = senzaRegistro(nomi.length);
+  tabelle.forEach((table,i) => {
+    const rows = nodes(table,'tr').map(row => nodes(row,'tc').map(text));
+    const id = f.temi[i];
+    if (rows.length !== nomi.length+1 || rows.some(row => row.length !== 8) || rows[0][0] !== `M${id+1} · Chi`) throw new Error();
+    nomi.forEach((nome,p) => {
+      const [persona,...giorni] = rows[p+1];
+      if (persona !== nome) throw new Error();
+      let maschera = 0;
+      giorni.forEach((valore,g) => {
+        if (/^[xX×✓✔☑●1]$/.test(valore)) maschera |= 1<<g;
+        else if (!/^(0|–|-|○|☐)?$/.test(valore)) throw new Error();
+      });
+      segni[rigaCasa(id,p)] = maschera;
+    });
+  });
+  return {f,segni};
+}
+
+export async function* paginePdf(file:File) {
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs',document.baseURI).href;
+  const task = pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),maxImageSize:24000000,
+    useSystemFonts:true,enableXfa:false});
+  task.onPassword = () => { void task.destroy(); };
+  try {
+    const pdf = await task.promise;
+    if (pdf.numPages>6) throw new Error();
+    for (let i=1; i<=pdf.numPages; i++) {
+      const pg = await pdf.getPage(i);
+      const size = pg.getViewport({scale:1});
+      const viewport = pg.getViewport({scale:1750/Math.max(size.width,size.height)});
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await pg.render({canvas, viewport}).promise;
+      const blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(b => b ? resolve(b) : reject()));
+      pg.cleanup();
+      canvas.width = 0;
+      yield blob;
+    }
+  } finally {
+    await task.destroy();
+  }
 }
