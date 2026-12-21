@@ -86,8 +86,11 @@ export interface FoglioSemplice {
   regali?: number;
 }
 
-export const regaliBarca = ['Bandierina di famiglia','Vela a righe','Lanterna di prua','Gabbiano a bordo',
-  'Cannocchiale','Campana di bordo','Salvagente colorato','Timone dorato'];
+/** Regali per la barca. Gli indici 0-7 sono quelli dei fogli RS5 e non cambiano significato. */
+export const regaliBarca = ['Bandierina di famiglia','Vela a righe','Lanterna della buonanotte','Gabbiano a bordo',
+  'Cannocchiale','Campana dei turni','Salvagente colorato','Timone dorato',
+  'Clessidra di bordo','Amache per l’equipaggio','Forziere dei tesori','Biblioteca di bordo',
+  'Delfini amici','Vele mimetiche','Tavola di famiglia','Bussola d’oro'];
 export const contaRegali = (r = 0) => r.toString(2).split('1').length - 1;
 
 /** Una settimana conclusa: missioni scelte e giorni segnati (0-7) per ciascuna persona. */
@@ -135,8 +138,8 @@ export function codiceSemplice(f: FoglioSemplice): string {
     // Identificativo casuale del foglio, non della famiglia. Nessun nome libero nel QR.
     const ruoli = f.ruoli.map(base36).join('');
     const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,f.ruoli.length);
-    const dati = ['RS5',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
-      f.serie,base36(f.pagina ?? 0),base36(f.regali ?? 0).padStart(2,'0'),scriviStorico(storico,totale) || '0'].join('-');
+    const dati = ['RS6',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
+      f.serie,base36(f.pagina ?? 0),base36(f.regali ?? 0).padStart(4,'0'),scriviStorico(storico,totale) || '0'].join('-');
     return dati+'-'+controlloFoglio(dati);
   }
   const settimana = f.prima.map((x,i) => x < 0 ? '' : base36(i*128+x).padStart(3,'0')).join('') || '0';
@@ -204,11 +207,11 @@ function daMaschere(prima:number[], temi:number[], persone:number): SettimanaPas
 
 export function leggiSemplice(codice: string): FoglioSemplice | null {
   const s = codice.trim().toUpperCase();
-  if (s.startsWith('RS4-') || s.startsWith('RS5-')) {
-    const nuovo = s.startsWith('RS5-');
-    const forma = nuovo
-      ? /^RS5-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[0-9A-Z]{2}-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/
-      : /^RS4-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/;
+  if (s.startsWith('RS4-') || s.startsWith('RS5-') || s.startsWith('RS6-')) {
+    const nuovo = !s.startsWith('RS4-');
+    const cifre = s.startsWith('RS6-') ? 4 : 2;
+    const forma = new RegExp('^RS[456]-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-'
+      + (nuovo ? `[0-9A-Z]{${cifre}}-` : '') + '[A-Z0-9]{1,400}-[A-Z0-9]{2}$');
     if (!forma.test(s)) return null;
     if (controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
     const parti = s.split('-');
@@ -223,7 +226,7 @@ export function leggiSemplice(codice: string): FoglioSemplice | null {
     if (!f || !passato || pagina*perPagina(ruoli.length) >= f.temi.length) return null;
     if (passato.storico.length + (passato.totale?.settimane ?? 0) > f.tappe) return null;
     // Un regalo per settimana conclusa; il foglio compilato può già contenere quello della settimana stessa.
-    if (!(regali < 256) || contaRegali(regali) > f.tappe+1) return null;
+    if (!(regali < 1 << regaliBarca.length) || contaRegali(regali) > f.tappe+1) return null;
     return {...f,ruoli,pagina,serie:parti[6],prima:senzaRegistro(ruoli.length),regali,...passato};
   }
   if (s.startsWith('RS3-')) {

@@ -319,3 +319,12 @@ summary h2 { display:inline; }
 .regali h2 { margin-bottom:6px; }
 .regali p { margin:0 0 10px; }
 .regalo-scelto { background:#f8edca; border-radius:14px; padding:12px 16px; }
+
+/* Esito della settimana scorsa sulle missioni: medaglia o teschio (riprovare). */
+.segno { display:inline-block; font-size:13px; font-weight:700; border-radius:12px; padding:2px 9px; margin:0 0 6px; background:#f8edca; color:#7a5310; }
+h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
+.proposte article.teschio .segno { background:#fde9e2; color:#b4472c; }
+.proposte article.teschio:not(.scelta) { border-color:#f0b5a3; }
+.legenda-segni { font-size:14px; color:#385960; margin:0 0 10px; }
+.crescita { font-size:15px; color:#385960; margin:8px 0; }
+.chips button small { display:block; font-size:12px; opacity:.75; font-weight:400; }

@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { RdBarca } from '../../rotta/barca';
+import { RdBarca, livelloBarca } from '../../rotta/barca';
 import { RdNavigazione, ScoglioSettimana, statoMare } from '../../rotta/navigazione';
 import { DataService, AppData } from '../../services/data.service';
 import { RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
@@ -129,7 +129,22 @@ const aree = [
   { titolo:"Autonomia e competenze", cerca:/notizi|fake|fonti|crea|autonom|impar|video|online|rete|contenut|competenz|applicaz/, proposte:[35, 36, 31, 37, 38, 12, 28, 33], simbolo:icone[7] },
 ];
 
-const isole = ['Porto delle vele', 'Baia dei delfini', 'Isola dei pini', 'Cala delle stelle', 'Faro delle storie'];
+/**
+ * Un'isola per area: la barca arriva all'isola dell'area più presente tra le missioni
+ * della settimana. Ogni isola regala due oggetti legati al tema (indici di `regaliBarca`).
+ */
+const isole = [
+  { nome:'Isola delle Clessidre', regali:[5, 8] },
+  { nome:'Baia del Sonno', regali:[2, 9] },
+  { nome:'Porto dei Giochi', regali:[1, 10] },
+  { nome:'Isola dei Libri', regali:[4, 11] },
+  { nome:'Baia dei Delfini', regali:[0, 12] },
+  { nome:'Isola della Nebbia', regali:[6, 13] },
+  { nome:'Isola dei Falò', regali:[3, 14] },
+  { nome:'Faro delle Scoperte', regali:[7, 15] },
+];
+/** Area principale di una missione: la prima area che la propone. */
+const areaDi = (id:number) => Math.max(0, aree.findIndex(a => a.proposte.includes(id)));
 const sorprese = [
   'Piegate una barchetta di carta e datele un nome insieme.',
   'Inventate un saluto segreto che solo la vostra famiglia conosce.',
@@ -255,7 +270,22 @@ export class Home {
     const m = this.corrente;
     return (m.temi ?? [m.tema]).map(i => this.scheda(i,m));
   }
-  get isola() { return isole[this.viaggio.tappe % isole.length]; }
+  /** Missioni della settimana in corso o, se non c'è, quelle che si stanno scegliendo. */
+  private get missioniRotta() {
+    const m = this.viaggio.attiva;
+    return m ? (m.temi ?? [m.tema]) : this.selezione;
+  }
+  /** Area più rappresentata tra le missioni (a parità vince la prima scelta). */
+  get areaIsola() {
+    const conteggi = new Map<number,number>();
+    for (const id of this.missioniRotta) conteggi.set(areaDi(id), (conteggi.get(areaDi(id)) ?? 0) + 1);
+    let migliore = -1;
+    for (const [area,n] of conteggi) if (migliore < 0 || n > conteggi.get(migliore)!) migliore = area;
+    return migliore < 0 ? this.viaggio.tappe % isole.length : migliore;
+  }
+  get isola() { return isole[this.areaIsola].nome; }
+  /** La barca cresce con le settimane: barchetta, poi veliero a due e a tre alberi. */
+  get livello() { return livelloBarca(this.viaggio.tappe); }
   get sorpresa() { return sorprese[(this.viaggio.tappe - 1 + sorprese.length) % sorprese.length]; }
   get data() {
     const giorno = new Date(this.corrente.inizio);
@@ -555,8 +585,16 @@ export class Home {
   /** Un regalo per ogni settimana conclusa: si sceglie all'arrivo sull'isola e finisce nel QR. */
   get puoiScegliereRegalo() {
     const r = this.viaggio.regali ?? 0;
-    return !!this.viaggio.attiva?.esito && contaRegali(r) < this.viaggio.tappe && r !== 255;
+    return !!this.viaggio.attiva?.esito && contaRegali(r) < this.viaggio.tappe && contaRegali(r) < regaliBarca.length;
   }
+  /** Regali delle isole legate alle aree delle missioni; se li avete già tutti, ogni regalo rimasto. */
+  get regaliOfferti() {
+    const areeMissioni = [...new Set([this.areaIsola, ...this.missioniRotta.map(areaDi)])];
+    const vicini = areeMissioni.flatMap(a => isole[a].regali).filter(i => !this.haRegalo(i));
+    return vicini.length ? vicini : regaliBarca.map((_,i) => i).filter(i => !this.haRegalo(i));
+  }
+  /** Isola che offre un regalo, per spiegare da dove arriva. */
+  isolaDelRegalo(i:number) { return isole.find(x => x.regali.includes(i))?.nome ?? ''; }
   scegliRegalo(i:number) {
     if (!this.puoiScegliereRegalo) return;
     this.regaloSettimana = i;
@@ -572,6 +610,13 @@ export class Home {
     for (let p = 0; p < n; p++) giorni += this.conta(Math.max(0,m.segni[rigaCasa(id,p)] ?? 0));
     return giorni / (7*n);
   }
+  /** Esito della missione nella settimana registrata: medaglia (mare calmo o mosso) o teschio (agitato). */
+  segnoMissione(id:number): '' | 'medaglia' | 'teschio' {
+    const m = this.viaggio.attiva;
+    if (!m?.segni || !(m.temi ?? [m.tema]).includes(id)) return '';
+    return statoMare(this.quota(id)) === 2 ? 'teschio' : 'medaglia';
+  }
+  get haScogliAgitati() { return this.missioniMare.some(s => statoMare(s.quota) === 2); }
   get missioniMare(): ScoglioSettimana[] {
     return this.schede.map(s => ({titolo:s.titolo, quota:Math.max(0,this.quota(s.i))}));
   }

@@ -208,7 +208,15 @@ describe('Regali per la barca nel QR', () => {
     expect(letto.regali).toBe(0b10100101);
     expect(letto.vela).toBe(1);
     expect(letto.storico).toEqual(base.storico);
-    expect(regaliBarca.length).toBe(8);
+    expect(regaliBarca.length).toBe(16);
+  });
+  it('conserva i regali delle nuove isole e legge i QR RS5', () => {
+    const f = {...base, tappe:12, regali:0b1010000000000101};
+    expect(leggiSemplice(codiceSemplice(f))!.regali).toBe(0b1010000000000101);
+    // Foglio RS5 stampato prima di questa versione: otto regali, indici invariati.
+    const rs5 = leggiSemplice('RS5-G20-8-000409-2-01-TUTT1X-0-73-0-A1')!;
+    expect(rs5.regali).toBe(255);
+    expect(rs5.tappe).toBe(8);
   });
   it('non accetta più regali delle settimane navigate', () => {
     expect(leggiSemplice(codiceSemplice({...base, tappe:1, regali:0b111}))).toBeNull();

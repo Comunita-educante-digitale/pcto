@@ -17,7 +17,8 @@ export function statoMare(quota: number): 0 | 1 | 2 {
 
 /**
  * Animazione della settimana: la barca parte dal porto, supera uno scoglio per missione
- * (mare intorno calmo, mosso o agitato) e arriva all'isola. Si apre in un <dialog> modale.
+ * (mare intorno calmo, mosso o agitato) e arriva all'isola. Gli scogli agitati sono per ultimi:
+ * la barca li prova, torna all'ultimo scoglio superato e getta l'ancora. Si apre in un <dialog> modale.
  */
 @Component({
   selector: 'rd-navigazione',
@@ -65,16 +66,26 @@ export function statoMare(quota: number): 0 | 1 | 2 {
           }
           <!-- Barca: scala ridotta sul percorso -->
           <g [attr.transform]="'translate(' + barca().x + ' ' + barca().y + ') rotate(' + barca().r + ') scale(' + (barca().verso * .56) + ' .56) translate(-122 -228)'">
-            <g rdBarca [vela]="vela()" [regali]="regali()"/>
+            <g rdBarca [vela]="vela()" [regali]="regali()" [livello]="livello()"/>
           </g>
+          @if (barca().ancora > 0) {
+            <!-- Ancora gettata: catena dalla prua al fondale, lontano dallo scoglio -->
+            <g class="ancora" [attr.transform]="'translate(' + (barca().x + 34) + ' ' + (barca().y + 4) + ')'">
+              <path [attr.d]="'M0 0v' + barca().ancora * 46" stroke="#3a3f45" stroke-width="2" stroke-dasharray="4 2"/>
+              <g [attr.transform]="'translate(0 ' + barca().ancora * 46 + ')'">
+                <circle cx="0" cy="0" r="4" fill="none" stroke="#2b2f33" stroke-width="2.5"/>
+                <path d="M0 4v18M-8 10h16M-12 14q2 10 12 10 10 0 12-10" stroke="#2b2f33" stroke-width="3" fill="none" stroke-linecap="round"/>
+              </g>
+            </g>
+          }
           @if (arrivati()) {
             <g class="arrivo">
               @if (blocco() < 0) {
                 <rect x="170" y="16" width="300" height="44" rx="22" fill="#ffffff" opacity=".92"/>
                 <text x="320" y="44" text-anchor="middle">Arrivati a {{ isola() }}!</text>
               } @else {
-                <rect x="70" y="16" width="500" height="44" rx="22" fill="#ffffff" opacity=".92"/>
-                <text x="320" y="44" text-anchor="middle" class="rientro">Torniamo in porto: lo scoglio {{ blocco() + 1 }} era troppo agitato</text>
+                <rect x="50" y="16" width="540" height="44" rx="22" fill="#ffffff" opacity=".92"/>
+                <text x="320" y="44" text-anchor="middle" class="rientro">⚓ Gettiamo l’ancora {{ blocco() ? 'dopo lo scoglio ' + blocco() : 'vicino al porto' }}: {{ daRifare() === 1 ? 'uno scoglio da rifare' : daRifare() + ' scogli da rifare' }}</text>
               }
             </g>
           }
@@ -84,8 +95,7 @@ export function statoMare(quota: number): 0 | 1 | 2 {
             <li [class]="'m' + s.mare">
               <span class="pallino">{{ i + 1 }}</span>
               <span><strong>{{ s.titolo }}</strong> · mare {{ nomiMare[s.mare] }}
-                @if (blocco() >= 0 && i === blocco()) { · <em>la barca è tornata indietro</em> }
-                @if (blocco() >= 0 && i > blocco()) { · <em>non raggiunto</em> }
+                @if (s.mare === 2) { · <em>da rifare</em> } @else { · superato }
               </span>
             </li>
           }
@@ -94,9 +104,9 @@ export function statoMare(quota: number): 0 | 1 | 2 {
           <p class="regalo">🎁 Nuovo a bordo: <strong>{{ regalo() }}</strong></p>
         }
         @if (arrivati() && blocco() >= 0) {
-          <p class="riprova">Questa volta il mare era troppo agitato per passare. Non è una sconfitta: la prossima settimana potete riprovare la stessa missione, magari in una versione più semplice, con gli adulti che danno l’esempio.</p>
+          <p class="riprova">⚓ La barca ha superato {{ blocco() === 1 ? 'uno scoglio' : blocco() + ' scogli' }} e ha gettato l’ancora: {{ daRifare() === 1 ? 'resta da rifare solo lo scoglio con il mare agitato' : 'restano da rifare solo gli scogli con il mare agitato' }}. Non è una sconfitta: la prossima settimana potete riprovarci, magari in una versione più semplice, con gli adulti che danno l’esempio.</p>
         }
-        <p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati da tutta la famiglia. Con mare agitato la barca non riesce a passare e torna in porto. Non è un voto: è la rotta di questa settimana.</p>
+        <p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati da tutta la famiglia. Gli scogli con mare agitato sono messi per ultimi: la barca prova a passarli e, se non ce la fa, torna all’ultimo scoglio superato e getta l’ancora. Non è un voto: è la rotta di questa settimana.</p>
         <div class="azioni">
           <button class="riavvia" (click)="avvia()">↻ Rivedi la navigazione</button>
           <button class="fine" (click)="finestra.close()">Chiudi</button>
@@ -145,6 +155,8 @@ export class RdNavigazione implements OnDestroy {
   readonly regalo = input('');
   readonly isola = input('');
   readonly settimana = input(1);
+  /** Livello della barca (0 barchetta, 1 due alberi, 2 tre alberi), vedi `livelloBarca`. */
+  readonly livello = input(0);
 
   private readonly finestra = viewChild.required<ElementRef<HTMLDialogElement>>('finestra');
   private readonly t = signal(1);
@@ -155,18 +167,22 @@ export class RdNavigazione implements OnDestroy {
   readonly rotta = 'M50 210 C 150 170, 220 250, 320 210 S 480 170, 560 220';
 
   readonly scogli = computed(() => {
-    const m = this.missioni();
+    // Prima gli scogli superabili, per ultimi quelli con mare agitato (ordine stabile).
+    const conMare = this.missioni().map(s => ({ ...s, mare: statoMare(s.quota) }));
+    const m = [...conMare.filter(s => s.mare < 2), ...conMare.filter(s => s.mare === 2)];
     return m.map((s, i) => {
       const x = m.length === 1 ? 320 : 130 + (i * 390) / (m.length - 1);
       return { ...s, x, y: this.yRotta(x) + (i % 2 ? 46 : -42), mare: statoMare(s.quota) };
     });
   });
-  /** Primo scoglio con mare agitato: lì la barca non passa e torna in porto (-1 se nessuno). */
+  /** Primo scoglio con mare agitato (= scogli superati): lì la barca non passa (-1 se nessuno). */
   readonly blocco = computed(() => this.scogli().findIndex(s => s.mare === 2));
+  readonly daRifare = computed(() => this.scogli().filter(s => s.mare === 2).length);
   readonly arrivati = computed(() => this.t() >= 1);
   readonly descrizione = computed(() =>
     'Navigazione della settimana: ' + this.scogli().map((s, i) => `scoglio ${i + 1}, ${s.titolo}, mare ${NOMI_MARE[s.mare]}`).join('; ') + '. '
-    + (this.blocco() < 0 ? `La barca arriva a ${this.isola()}.` : `Allo scoglio ${this.blocco() + 1} il mare è troppo agitato: la barca torna in porto.`));
+    + (this.blocco() < 0 ? `La barca arriva a ${this.isola()}.`
+      : `Allo scoglio ${this.blocco() + 1} il mare è troppo agitato: la barca torna ${this.blocco() ? 'allo scoglio ' + this.blocco() : 'vicino al porto'} e getta l'ancora.`));
 
   readonly barca = computed(() => {
     const t = this.t();
@@ -174,26 +190,36 @@ export class RdNavigazione implements OnDestroy {
     let x: number;
     let verso = 1;
     let urto = 0;
+    let ancora = 0;
     if (b < 0) {
       x = 50 + t * 500;
     } else {
-      // Avvicinamento, sbattuta contro le onde, inversione e rientro in porto.
-      const fermo = this.scogli()[b].x - 52;
-      if (t < 0.55) x = 50 + (t / 0.55) * (fermo - 50);
-      else if (t < 0.72) {
-        const k = (t - 0.55) / 0.17;
+      // Supera gli scogli calmi o mossi, prova quello agitato, viene respinta,
+      // torna all'ultimo scoglio superato (o vicino al porto) e getta l'ancora.
+      const s = this.scogli();
+      const fermo = s[b].x - 30;
+      const sosta = b > 0 ? s[b - 1].x + 2 : 96;
+      if (t < 0.5) x = 50 + (t / 0.5) * (fermo - 50);
+      else if (t < 0.66) {
+        const k = (t - 0.5) / 0.16;
         x = fermo - Math.sin(k * Math.PI * 3) * 10 * (1 - k);
         urto = 1 - k;
         if (k > 0.6) verso = -1;
-      } else {
-        x = fermo - ((t - 0.72) / 0.28) * (fermo - 50);
+      } else if (t < 0.84) {
+        x = fermo - ((t - 0.66) / 0.18) * (fermo - sosta);
         verso = -1;
+      } else {
+        // Ferma: si gira verso la rotta e cala l'ancora.
+        x = sosta;
+        ancora = Math.min(1, (t - 0.86) / 0.12);
+        verso = t < 0.86 ? -1 : 1;
       }
     }
-    // La barca oscilla di più vicino agli scogli con mare mosso o agitato.
-    const agitazione = this.scogli().reduce((a, s) => a + Math.exp(-(((x - s.x) / 55) ** 2)) * [1, 5, 11][s.mare], 0) + urto * 14;
+    // La barca oscilla di più vicino agli scogli con mare mosso o agitato; all'ancora si calma.
+    const agitazione = ancora > 0 ? 1.5
+      : this.scogli().reduce((a, s) => a + Math.exp(-(((x - s.x) / 55) ** 2)) * [1, 5, 11][s.mare], 0) + urto * 14;
     const onda = Math.sin(t * 60);
-    return { x, y: this.yRotta(x) + onda * agitazione * 0.25, r: onda * Math.min(18, agitazione), verso };
+    return { x, y: this.yRotta(x) + onda * agitazione * 0.25, r: onda * Math.min(18, agitazione), verso, ancora: Math.max(0, ancora) };
   });
 
   /** Ordinata del percorso tratteggiato (curva morbida che passa tra gli scogli). */

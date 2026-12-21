@@ -1,23 +1,46 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 /**
- * La barca della famiglia, con gli accessori vinti (un bit per regalo, vedi `regaliBarca`).
- * Coordinate nel sistema dell'illustrazione: albero a x=122, scafo tra y=214 e y=237.
- * Si usa dentro un <svg> come <g rdBarca [vela]="…" [regali]="…" />.
+ * La barca della famiglia. Cresce con le settimane navigate (livello 0: barchetta,
+ * 1: veliero a due alberi, 2: veliero a tre alberi) e mostra i regali vinti
+ * (un bit per regalo, vedi `regaliBarca`). Coordinate dell'illustrazione: albero
+ * maestro a x=122, ponte a y=214. Uso: <g rdBarca [vela]="…" [regali]="…" [livello]="…" />.
  */
 @Component({
   selector: 'g[rdBarca]',
   template: `
+    @if (ha(12)) {
+      <svg:path d="M206 246q10-16 22-4M212 240l-4-5M226 254q10-14 20-2" stroke="#2f7f9a" stroke-width="5" fill="none" stroke-linecap="round"/>
+    }
+    @if (livello() >= 1) {
+      <svg:path d="M58 214v-86" stroke="#163d48" stroke-width="3.5"/>
+      <svg:path d="M54 134Q38 172 30 206l24-2Z" [attr.fill]="ha(13) ? '#5f9a7c' : '#fffdf0'"/>
+    }
+    @if (livello() >= 2) {
+      <svg:path d="M232 214l26-14" stroke="#163d48" stroke-width="3"/>
+      <svg:path d="M204 214v-92" stroke="#163d48" stroke-width="3.5"/>
+      <svg:path d="M208 128q24 30 28 78l-28-2Z" [attr.fill]="vela()"/>
+    }
     <svg:path d="M122 98v123" stroke="#163d48" stroke-width="4"/>
     <svg:path d="M123 96l-22 6 22 8" fill="#df5939"/>
     @if (ha(0)) {
       <svg:path d="M124 96l38 6-38 7Z" fill="#ffd063"/>
       <svg:path d="M124 100l26 3-26 3Z" fill="#2f8f83"/>
     }
-    <svg:path d="M116 112Q86 173 54 205l62-4Z" fill="#fffdf0"/>
-    <svg:path d="M128 117q44 32 54 89l-54-5Z" [attr.fill]="vela()"/>
+    <svg:path d="M116 112Q86 173 54 205l62-4Z" [attr.fill]="ha(13) ? '#7fb79a' : '#fffdf0'"/>
+    <svg:path d="M128 117q44 32 54 89l-54-5Z" [attr.fill]="ha(13) ? '#3f7d6a' : vela()"/>
+    @if (ha(13)) {
+      <svg:circle cx="92" cy="170" r="7" fill="#2f6a55" opacity=".7"/>
+      <svg:circle cx="106" cy="146" r="5" fill="#a3c9a8" opacity=".8"/>
+      <svg:circle cx="146" cy="150" r="8" fill="#9cc7b0" opacity=".7"/>
+      <svg:circle cx="160" cy="184" r="6" fill="#244f45" opacity=".7"/>
+    }
     @if (ha(1)) {
       <svg:path d="M130 140h19M130 160h33M130 180h42M130 196h47" stroke="#fffdf0" stroke-width="4" opacity=".75"/>
+    }
+    @if (ha(15)) {
+      <svg:circle cx="146" cy="168" r="9" fill="#ffe08a" stroke="#c48d1c" stroke-width="2"/>
+      <svg:path d="M146 158l3 10-3 10-3-10ZM136 168l10-3 10 3-10 3Z" fill="#c48d1c"/>
     }
     @if (ha(3)) {
       <svg:path d="M146 82q7-7 13 0 6-7 13 0" stroke="#193f49" stroke-width="2.5" fill="none" stroke-linecap="round"/>
@@ -27,16 +50,38 @@ import { Component, input } from '@angular/core';
       <svg:path d="M104 166q0-12 6-12t6 12Z" fill="#e8b23a" stroke="#8a5a14" stroke-width="1"/>
       <svg:circle cx="110" cy="168" r="1.8" fill="#8a5a14"/>
     }
-    <svg:path d="M59 214h131l-22 23H82Z" fill="#133b47"/>
-    <svg:path d="M65 220h120l-4 4H69Z" fill="#ffcf68"/>
+    @if (ha(9)) {
+      <svg:path d="M96 214v-40" stroke="#8a5a2b" stroke-width="2.5"/>
+      <svg:path d="M96 178q13 14 26 0" stroke="#e46b52" stroke-width="4" fill="none"/>
+      <svg:path d="M96 178q13 14 26 0" stroke="#ffd063" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>
+    }
+    <svg:path [attr.d]="scafo()" fill="#133b47"/>
+    <svg:path [attr.d]="fascia()" fill="#ffcf68"/>
     @if (ha(2)) {
       <svg:path d="M186 214v-16" stroke="#163d48" stroke-width="2.5"/>
       <svg:circle cx="186" cy="192" r="10" fill="#ffe27a" opacity=".35"/>
       <svg:rect x="181" y="187" width="10" height="11" rx="2" fill="#ffd063" stroke="#163d48" stroke-width="1.5"/>
     }
     @if (ha(4)) {
-      <svg:path d="M90 212l20-10" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
-      <svg:circle cx="111" cy="201" r="3.2" fill="#bfe6f0" stroke="#163d48" stroke-width="1.2"/>
+      <svg:path d="M100 212l16-9" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
+      <svg:circle cx="117" cy="202" r="3.2" fill="#bfe6f0" stroke="#163d48" stroke-width="1.2"/>
+    }
+    @if (ha(10)) {
+      <svg:rect x="132" y="203" width="15" height="11" rx="2" fill="#8a5a2b"/>
+      <svg:path d="M132 207h15M139 203v11" stroke="#e8b23a" stroke-width="1.6"/>
+    }
+    @if (ha(11)) {
+      <svg:rect x="150" y="209" width="13" height="5" fill="#2f8f83"/>
+      <svg:rect x="151" y="204" width="11" height="5" fill="#e46b52"/>
+      <svg:rect x="152" y="199" width="10" height="5" fill="#ffd063"/>
+    }
+    @if (ha(8)) {
+      <svg:path d="M166 199h10l-5 7 5 7h-10l5-7Z" fill="#f4d58d" stroke="#8a5a14" stroke-width="1.2"/>
+    }
+    @if (ha(14)) {
+      <svg:path d="M76 205h16M79 205v9M89 205v9" stroke="#8a5a2b" stroke-width="2"/>
+      <svg:circle cx="81" cy="203" r="2" fill="#ffffff"/>
+      <svg:circle cx="87" cy="203" r="2" fill="#ffffff"/>
     }
     @if (ha(6)) {
       <svg:circle cx="104" cy="228" r="6" fill="none" stroke="#e44d3a" stroke-width="4" stroke-dasharray="4.7 4.7"/>
@@ -46,14 +91,24 @@ import { Component, input } from '@angular/core';
       <svg:circle cx="70" cy="203" r="8" fill="none" stroke="#e0a72d" stroke-width="2.5"/>
       <svg:path d="M70 193v20M60 203h20M63 196l14 14M77 196l-14 14" stroke="#e0a72d" stroke-width="1.6"/>
     }
-    <svg:path d="M65 238q22-5 49 0t71 0" stroke="#eaf7dd" stroke-width="3" stroke-linecap="round"/>
+    <svg:path [attr.d]="scia()" stroke="#eaf7dd" stroke-width="3" stroke-linecap="round"/>
   `,
 })
 export class RdBarca {
   readonly vela = input('#e95a36');
   readonly regali = input(0);
+  readonly livello = input(0);
+
+  readonly scafo = computed(() => ['M59 214h131l-22 23H82Z', 'M30 214h160l-22 23H52Z', 'M30 214h206l-26 23H52Z'][this.livello()]);
+  readonly fascia = computed(() => ['M65 220h120l-4 4H69Z', 'M36 220h149l-4 4H40Z', 'M36 220h194l-4 4H40Z'][this.livello()]);
+  readonly scia = computed(() => ['M65 238q22-5 49 0t71 0', 'M36 238q36-5 75 0t75 0', 'M36 238q48-5 96 0t96 0'][this.livello()]);
 
   ha(i: number): boolean {
     return !!(this.regali() & (1 << i));
   }
+}
+
+/** La barchetta diventa veliero a due alberi dalla 4ª settimana e a tre dalla 8ª. */
+export function livelloBarca(settimane: number): number {
+  return settimane >= 8 ? 2 : settimane >= 4 ? 1 : 0;
 }

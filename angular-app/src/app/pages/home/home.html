@@ -60,8 +60,8 @@
           </g>
         }
         <g stroke="#193f49" stroke-width="2.5" stroke-linecap="round"><path d="M143 62q11-2 16 6 4-11 17-12M67 63q8 0 11 4 1-6 8-8M193 83q7 0 9 5 3-8 10-8"/></g>
-        <g [attr.transform]="'translate(' + (viaggio.tappe % 5 * 34) + ' 0)'">
-          <g class="barca" rdBarca [vela]="colori[viaggio.vela]" [regali]="viaggio.regali ?? 0"></g>
+        <g [attr.transform]="'translate(' + (viaggio.tappe % 3 * 20) + ' 0)'">
+          <g class="barca" rdBarca [vela]="colori[viaggio.vela]" [regali]="viaggio.regali ?? 0" [livello]="livello"></g>
         </g>
       </svg>
     </div>
@@ -87,6 +87,9 @@
           <p class="sopra">Le vostre proposte</p>
           <h1 tabindex="-1">Cosa proviamo <em>questa settimana?</em></h1>
           <p class="intro">Scegliete da una a sei missioni per il vostro foglio. Anche una sola va bene.</p>
+          @if (viaggio.attiva?.segni) {
+            <p class="legenda-segni">🏅 missione riuscita la settimana scorsa · ☠️ mare agitato: vale la pena riprovarla</p>
+          }
           <button class="link indietro" (click)="vai('scelta')">← Cambia aree</button>
           @if (ambiti.length > 1) {
             <div class="filtri" aria-label="Filtra per area">
@@ -99,9 +102,15 @@
           <div class="proposte">
             @for (i of proposte; track i) {
               @let m = scheda(i);
-              <article [class.scelta]="selezione.includes(i)">
+              @let segno = segnoMissione(i);
+              <article [class.scelta]="selezione.includes(i)" [class]="segno">
                 <button class="missione" [attr.aria-pressed]="selezione.includes(i)" (click)="scegli(i)"
                   [disabled]="selezione.length >= 6 && !selezione.includes(i)">
+                  @if (segno === 'medaglia') {
+                    <span class="segno" title="Missione riuscita">🏅 Riuscita!</span>
+                  } @else if (segno === 'teschio') {
+                    <span class="segno" title="Mare agitato">☠️ Riproviamoci</span>
+                  }
                   <strong>{{m.titolo}}</strong>
                   <span>{{m.gesto}}</span>
                 </button>
@@ -252,8 +261,12 @@
           <button class="naviga" (click)="nav.apri()">⛵ Vedi com’è andata la navigazione</button>
           @if (corrente.segni; as registro) {
             @for (m of schede; track m.i) {
+              @let segno = segnoMissione(m.i);
               <article>
-                <h2>{{m.titolo}}</h2>
+                <h2>{{m.titolo}}
+                  @if (segno === 'medaglia') { <span class="segno">🏅</span> }
+                  @else if (segno === 'teschio') { <span class="segno">☠️ da riprovare</span> }
+                </h2>
                 @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
                   @let k = rigaCasa(m.i,p);
                   <div class="conteggio">
@@ -298,13 +311,17 @@
           <button class="link" (click)="torna()">Torna alla settimana</button>
         }
         @case ('esito') {
-          <p class="sopra">Siete arrivati a {{isola}}</p>
+          <p class="sopra">{{haScogliAgitati ? 'Ancora gettata sulla rotta per ' : 'Siete arrivati a '}}{{isola}}</p>
           <h1 tabindex="-1">{{corrente.esito === 'facile' ? 'Teniamo la buona abitudine?' : corrente.esito === 'cosi' ? 'Facciamola più semplice.' : 'Proviamo un’altra strada.'}}</h1>
           <p class="intro">{{corrente.esito === 'facile' ? 'Tenete le missioni che vi piacciono o sceglietene altre per la prossima settimana.' : 'Non è una pagella. Capire cosa non fa per voi è già un passo avanti.'}}</p>
           @if (corrente.segni; as registro) {
             @for (m of schede; track m.i) {
+              @let segno = segnoMissione(m.i);
               <article>
-                <h2>{{m.titolo}}</h2>
+                <h2>{{m.titolo}}
+                  @if (segno === 'medaglia') { <span class="segno">🏅</span> }
+                  @else if (segno === 'teschio') { <span class="segno">☠️ da riprovare</span> }
+                </h2>
                 @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
                   @let k = rigaCasa(m.i,p);
                   <div class="conteggio">
@@ -344,13 +361,18 @@
             </article>
           }
           <button class="naviga" (click)="nav.apri()">⛵ Vedi com’è andata la navigazione</button>
+          @if (livello > 0) {
+            <p class="crescita">{{livello === 1 ? 'Dopo 4 settimane la vostra barchetta è diventata un veliero a due alberi!' : 'Dopo 8 settimane navigate avete un veliero a tre alberi!'}}</p>
+          } @else {
+            <p class="crescita">Continuate a navigare: dopo 4 settimane la barchetta diventa un veliero a due alberi, dopo 8 a tre alberi.</p>
+          }
           @if (puoiScegliereRegalo) {
             <article class="regali">
               <h2>🎁 Un regalo per la barca</h2>
-              <p>Ogni settimana di navigazione vale un regalo, comunque sia andata. Sceglietelo insieme: resterà sulla barca e nel QR del prossimo foglio.</p>
+              <p>Ogni settimana di navigazione vale un regalo, comunque sia andata. Le isole delle vostre missioni ne offrono uno a testa: sceglietelo insieme, resterà sulla barca e nel QR del prossimo foglio.</p>
               <div class="chips">
-                @for (r of regaliBarca; track r; let i = $index) {
-                  @if (!haRegalo(i)) { <button (click)="scegliRegalo(i)">{{r}}</button> }
+                @for (i of regaliOfferti; track i) {
+                  <button (click)="scegliRegalo(i)">{{regaliBarca[i]}}<small>{{isolaDelRegalo(i)}}</small></button>
                 }
               </div>
             </article>
@@ -443,7 +465,7 @@
           <p role="status">{{attesa ? 'Prepariamo il documento…' : avviso}}</p>
         </article>
       }
-      <rd-navigazione #nav [missioni]="missioniMare" [vela]="colori[viaggio.vela]" [regali]="viaggio.regali ?? 0"
+      <rd-navigazione #nav [missioni]="missioniMare" [vela]="colori[viaggio.vela]" [regali]="viaggio.regali ?? 0" [livello]="livello"
         [regalo]="regaloSettimana >= 0 ? regaliBarca[regaloSettimana] : ''" [isola]="isola"
         [settimana]="viaggio.tappe + (viaggio.attiva?.esito ? 0 : 1)"/>
     </section>
