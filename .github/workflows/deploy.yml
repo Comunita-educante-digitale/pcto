@@ -6,6 +6,7 @@ on:
       - main
       - esperimento-grafico
       - rotta-digitale
+      - rotta-digitale-app
 
 jobs:
   deploy:
@@ -29,6 +30,12 @@ jobs:
           ref: rotta-digitale
           path: rotta
 
+      - name: Checkout Rotta Digitale app (anteprima)
+        uses: actions/checkout@v4
+        with:
+          ref: rotta-digitale-app
+          path: rotta-app
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -49,13 +56,21 @@ jobs:
           npx ng build --base-href /pcto/esperimento-grafico/
           cp dist/angular-app/browser/index.html dist/angular-app/browser/404.html
 
-      - name: Assembla output (principale alla radice + esperimento e Rotta Digitale in sottocartelle)
+      - name: Build Rotta Digitale app (base-href /pcto/rotta-digitale-app/)
+        working-directory: rotta-app/angular-app
+        run: |
+          npm ci
+          npx ng build --base-href /pcto/rotta-digitale-app/
+          cp dist/angular-app/browser/index.html dist/angular-app/browser/404.html
+
+      - name: Assembla output (principale alla radice + esperimento, Rotta Digitale e anteprima app in sottocartelle)
         run: |
           rm -rf public
-          mkdir -p public/esperimento-grafico public/rotta-digitale
+          mkdir -p public/esperimento-grafico public/rotta-digitale public/rotta-digitale-app
           cp -r main/angular-app/dist/angular-app/browser/. public/
           cp -r esperimento/angular-app/dist/angular-app/browser/. public/esperimento-grafico/
           cp -r rotta/rotta-digitale/. public/rotta-digitale/
+          cp -r rotta-app/angular-app/dist/angular-app/browser/. public/rotta-digitale-app/
 
       - name: Deploy su gh-pages
         uses: peaceiris/actions-gh-pages@v4
