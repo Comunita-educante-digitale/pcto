@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, OnInit, afterNextRender, inject, s
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DataService, Categoria } from '../../services/data.service';
+import { RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
 
 const MAX_CAMPI = 3;
 
@@ -15,6 +16,7 @@ export class Home implements OnInit {
   private data = inject(DataService);
   private router = inject(Router);
   private host = inject(ElementRef) as ElementRef<HTMLElement>;
+  private rottaCore = inject(RottaCoreService);
   categories = signal<Categoria[]>([]);
 
   campi = signal<string[]>(['']);
@@ -27,11 +29,11 @@ export class Home implements OnInit {
 
   // ── Le 5 tappe del percorso (testi invariati) ──
   readonly steps = [
-    { n: 1, icon: '🧭', title: 'Esprimi le tue preoccupazioni', desc: 'Cerca tra i temi che ti preoccupano di più riguardo all\'uso della tecnologia da parte di tuo figlio.' },
-    { n: 2, icon: '📝', title: 'Test di valutazione', desc: 'Rispondi a poche domande mirate per capire quali aree richiedono maggiore attenzione.' },
-    { n: 3, icon: '🧩', title: 'Regole e attività personalizzate', desc: 'Ricevi regole concrete e attività pratiche da svolgere insieme ai tuoi figli, calibrate sulla vostra situazione.' },
-    { n: 4, icon: '✍️', title: 'Personalizza i tuoi Accordi e regole digitali', desc: 'Scegli quali regole e attività tenere, elimina quelle che non fanno per voi e adattali alla tua famiglia.' },
-    { n: 5, icon: '📜', title: 'Scarica e appendi i tuoi Accordi e regole digitali', desc: 'Salva il documento PDF con le regole scelte e appendilo in casa come promemoria visibile per tutta la famiglia.' },
+    { n: 1, icon: '🧭', title: 'Preoccupazioni', desc: 'Scrivi con parole tue cosa ti preoccupa dell\'uso della tecnologia da parte di tuo figlio.' },
+    { n: 2, icon: '🪨', title: 'Scogli', desc: 'Rispondi a poche domande mirate per capire quali acque richiedono più attenzione.' },
+    { n: 3, icon: '🛟', title: 'Check', desc: 'Qualche domanda in più per capire se, oltre alle regole, serve un pilota: pediatra, scuola, sportello d\'ascolto.' },
+    { n: 4, icon: '🗺️', title: 'Carta nautica', desc: 'Le dotazioni di bordo valgono per tutti; voi scegliete 3-4 regole digitali di famiglia per una rotta di quattro settimane.' },
+    { n: 5, icon: '📓', title: 'Stampa e diario', desc: 'Stampate la carta nautica e il diario: ognuno segna la propria riga, e ogni settimana c\'è il consiglio di bordo.' },
   ];
 
   // ── Porti della traversata (rail laterale) ──
@@ -191,6 +193,15 @@ export class Home implements OnInit {
     const queries = this.campi().map(v => v.trim()).filter(Boolean);
     if (queries.length === 0) return;
     const data = await this.data.searchCategories(queries);
+    // Rotta Digitale: se la preoccupazione scritta contiene parole-segnale, il pilota viene prima del test.
+    const core = await this.rottaCore.carica().catch(() => null);
+    const areeSegnale = core ? cercaParoleSegnale(core, queries) : [];
+    if (areeSegnale.length) {
+      const queryParams: Record<string, string> = { fonte: 'preoccupazione', aree: areeSegnale.join(',') };
+      if (data.success && data.risultati.length > 0) queryParams['data'] = JSON.stringify(data.risultati);
+      this.router.navigate(['/rotta/pilota'], { queryParams });
+      return;
+    }
     if (data.success && data.risultati.length > 0) {
       this.router.navigate(['/risultati'], { queryParams: { data: JSON.stringify(data.risultati) } });
     } else {

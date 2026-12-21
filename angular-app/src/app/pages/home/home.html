@@ -42,6 +42,7 @@
     <a href="#esperti" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Riferimenti teorici</a>
     <a href="#temi" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Categorie di rischio</a>
     <a href="#chi-siamo" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Chi siamo</a>
+    <a routerLink="/rotta" class="nav-link-custom text-decoration-none" (click)="closeMobileMenu()">Rotta Digitale</a>
     <a routerLink="/test" class="nav-cta text-decoration-none" (click)="closeMobileMenu()">Fai il test</a>
   </div>
 </nav>
@@ -200,6 +201,27 @@
       </li>
     }
   </ol>
+
+  <div class="reveal" style="max-width: 980px; margin: 2rem auto 0">
+    <div class="rd-grid">
+      <a routerLink="/rotta/dotazioni" class="rd-card viola" style="text-decoration: none; color: inherit">
+        <span class="rd-pill viola">🔒 Dotazioni di bordo</span>
+        <p class="mb-0 mt-2">Le regole che valgono per tutte le barche, dalle Raccomandazioni di Milano.</p>
+      </a>
+      <a routerLink="/rotta/carta" class="rd-card blu" style="text-decoration: none; color: inherit">
+        <span class="rd-pill blu">La vostra rotta</span>
+        <p class="mb-0 mt-2">3-4 regole per quattro settimane, diario di carta e consiglio di bordo.</p>
+      </a>
+      <a routerLink="/rotta/pilota" [queryParams]="{ fonte: 'link' }" class="rd-card arancio" style="text-decoration: none; color: inherit">
+        <span class="rd-pill arancio">🛟 Pilota a bordo</span>
+        <p class="mb-0 mt-2">Quando le regole da sole non bastano: con chi parlarne.</p>
+      </a>
+      <a routerLink="/rotta/ragazzi" class="rd-card" style="text-decoration: none; color: inherit">
+        <span class="rd-pill blu">🧒 Rotta dei ragazzi</span>
+        <p class="mb-0 mt-2">Le loro risposte sono loro: le vedete solo se vi mostrano la mappa.</p>
+      </a>
+    </div>
+  </div>
 
   <div class="accordion reveal">
     <div class="acc-item" [class.open]="notesOpen()[0]">

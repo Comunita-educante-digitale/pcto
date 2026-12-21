@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { MotoreRicerca, normalizeText as normalizeTextAvanzata } from './ricerca-avanzata';
+import type { RottaCore } from '../rotta/core';
 
 export interface Categoria {
   id: string;
@@ -39,9 +40,11 @@ export interface Raccomandazione {
   nome: string;
   descrizione: string;
   link: string;
+  numero?: number;
 }
 
 export interface DomandaTest {
+  id?: number;
   domanda: string;
   categoria: string;
   se_si: string;
@@ -70,7 +73,7 @@ const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzm25VHh
 // prima che il campo "raccomandazioni" esistesse nella risposta, quindi è per
 // definizione incompleto.
 const FALLBACK_SNAPSHOT_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AUkAhnTUfZgfHyuJS46VG6WcEUZgQd_JbcTfP_y3pj_WaCGI7S6mplaIB8qRT_b0yRixTBUmmuWMeNzas8pt-G7YRUJUujPcriJepeguQ-8PdmGbRC5jbsH8GnXMD5HRIZ3SL8uFI7s5EffejU_uugUc-26Hi-8TmnAJgzg2dQPi9pvgl9fbxpJ_0yJf7S23Q0mU8z7wHKxbVz6BYiDDUiY9A3PktrZUNjOAkLyyHvUBmSgNtuApVO59G6jEtOxksTO9izjJinHh4TZC-tCDJcpq8T_ywi9pmw&lib=MlRCYSh2pVGq_cqM2lnE5VKR_QGq8bm1S';
-const CACHE_KEY = 'appData_cache';
+const CACHE_KEY = 'appData_cache_rotta';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function normalizeText(value: unknown): string {
@@ -189,7 +192,8 @@ function mapRemoteData(payload: Record<string, unknown>): AppData {
   const testQuestions: DomandaTest[] = getArrayRows(testRaw).map((row: any) => {
     const categoryName = row.categotia || row.categoria || row['categoria di rischio'] || '';
     const categoryId = Object.values(categories).find(c => normalizeText(c.categoria) === normalizeText(categoryName) || normalizeText(c.nome) === normalizeText(categoryName) || normalizeText(c.slug) === normalizeText(categoryName))?.id || slugify(categoryName);
-    return { domanda: row.domande || row.domanda || '', categoria: categoryId, se_si: row['se SI'] || row['se SI '] || row.se_si || '', se_no: row['se NO'] || row['se NO '] || row.se_no || '' };
+    const id = Number(row.id);
+    return { id: Number.isFinite(id) ? id : undefined, domanda: row.domande || row.domanda || '', categoria: categoryId, se_si: row['se SI'] || row['se SI '] || row.se_si || '', se_no: row['se NO'] || row['se NO '] || row.se_no || '' };
   });
 
   return { categories, keywords, testQuestions, rules, activities, recommendations };
@@ -220,6 +224,72 @@ function findMatchingCategoriesForQuery(query: string, data: AppData, motore: Mo
     }
   }
   return out;
+}
+
+/**
+ * Applica il foglio core (Rotta Digitale) ai dati della comunità:
+ * nomi ufficiali delle otto Raccomandazioni di Milano, regola→raccomandazione
+ * rimappata, correzioni test→regola e riformulazioni delle regole di controllo.
+ * Il foglio della comunità può aggiungere, non togliere: le regole sconosciute
+ * al core restano come sono.
+ */
+export function applicaCore(data: AppData, core: RottaCore): AppData {
+  const recommendations: Record<string, Raccomandazione> = {};
+  const perNumero = new Map<number, Raccomandazione>();
+  for (const r of core.raccomandazioni) {
+    const voce: Raccomandazione = { nome: `${r.numero}. ${r.nome}`, descrizione: r.descrizione, link: r.link, numero: r.numero };
+    recommendations[voce.nome] = voce;
+    perNumero.set(r.numero, voce);
+  }
+
+  const rinomina = new Map<string, string>();
+  for (const [vecchio, nuovo] of Object.entries(core.riformulazioni)) rinomina.set(vecchio, nuovo.titolo);
+  const esclusi = new Set(Object.entries(core.riformulazioni).filter(([, r]) => r.escludi_dalle_proposte).map(([nome]) => nome));
+  const nuovoNome = (nome: string) => rinomina.get(nome) || nome;
+
+  const rules: Record<string, Regola> = {};
+  for (const [nome, regola] of Object.entries(data.rules)) {
+    if (esclusi.has(nome)) continue;
+    const numero = core.regole_raccomandazione[nome];
+    const racc = numero ? perNumero.get(numero) : undefined;
+    const riformulata = core.riformulazioni[nome];
+    rules[nuovoNome(nome)] = {
+      ...regola,
+      nome: nuovoNome(nome),
+      descrizione: riformulata?.descrizione || regola.descrizione,
+      raccomandazione: racc?.nome || regola.raccomandazione,
+      linkRaccomandazione: racc?.link || regola.linkRaccomandazione,
+    };
+  }
+
+  const correzioni = new Map(core.correzioni_test.map(c => [c.domanda_id, c]));
+  const sistema = (nome: string) => (esclusi.has(nome) ? '' : nuovoNome(nome));
+  const testQuestions = data.testQuestions.map(domanda => {
+    const correzione = domanda.id !== undefined ? correzioni.get(domanda.id) : undefined;
+    const copia = { ...domanda, se_si: sistema(domanda.se_si), se_no: sistema(domanda.se_no) };
+    if (correzione) {
+      if (normalizeText(domanda.se_no) === normalizeText(correzione.prima)) copia.se_no = sistema(correzione.regola);
+      if (normalizeText(domanda.se_si) === normalizeText(correzione.prima)) copia.se_si = sistema(correzione.regola);
+    }
+    return copia;
+  });
+
+  const activities: Record<string, Attivita> = {};
+  for (const [chiave, attivita] of Object.entries(data.activities)) {
+    if (esclusi.has(attivita.regola)) continue;
+    activities[chiave] = { ...attivita, regola: nuovoNome(attivita.regola) };
+  }
+
+  return { ...data, recommendations, rules, testQuestions, activities };
+}
+
+async function caricaCore(): Promise<RottaCore | null> {
+  try {
+    const risposta = await fetch(new URL('rotta-core.json', document.baseURI).toString(), { cache: 'no-cache' });
+    return risposta.ok ? await risposta.json() : null;
+  } catch {
+    return null;
+  }
 }
 
 const EMPTY_DATA: AppData = { categories: {}, keywords: [], testQuestions: [], rules: {}, activities: {}, recommendations: {} };
@@ -289,9 +359,10 @@ export class DataService {
         }
       } catch (e) { /* cache illeggibile: si prosegue col fetch */ }
     }
-    const payload = await this.caricaGoogleAppScriptData();
+    const [payload, core] = await Promise.all([this.caricaGoogleAppScriptData(), caricaCore()]);
     if (payload) {
-      const data = mapRemoteData(payload);
+      const comunita = mapRemoteData(payload);
+      const data = core ? applicaCore(comunita, core) : comunita;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data, timestamp: Date.now() })); } catch (e) { /* storage pieno o negato */ }
       return { data, source: 'google' };
     }

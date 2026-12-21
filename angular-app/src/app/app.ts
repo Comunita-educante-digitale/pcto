@@ -1,13 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { DataService } from './services/data.service';
+import { RdAiutoFisso } from './rotta/ui';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RdAiutoFisso],
   template: `
     @if (ready()) {
       <router-outlet />
+      <rd-aiuto-fisso />
     } @else {
       <div class="app-loading-screen">
         <div class="app-loading-card">

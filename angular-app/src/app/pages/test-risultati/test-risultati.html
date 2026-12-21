@@ -8,19 +8,48 @@
 <main class="results-main">
 
   <section class="results-hero">
-    <span class="results-eyebrow">I tuoi Accordi e regole digitali di famiglia</span>
+    <span class="results-eyebrow">Le vostre regole digitali di famiglia</span>
     <h1 class="results-title">Regole e attività per la tua famiglia</h1>
-    <p class="results-sub">Queste sono le regole e le attività consigliate in base alle tue risposte. Rimuovi quelle che non fanno per voi e scarica i tuoi Accordi e regole digitali da appendere in casa.</p>
+    <p class="results-sub">Queste sono le regole e le attività consigliate in base alle tue risposte. Rimuovi quelle che non fanno per voi e scaricate le regole digitali di famiglia da appendere in casa.</p>
   </section>
+
+  @if (pilotaAttivo()) {
+    <div class="rd-card arancio" style="margin-bottom: 1.2rem">
+      <span class="rd-pill arancio">🛟 Pilota a bordo</span>
+      <p class="mb-1 mt-2">Avete indicato segnali per cui le regole da sole non bastano. Il primo passo resta parlarne con il pediatra o con la scuola.</p>
+      <a routerLink="/rotta/pilota" [queryParams]="{ fonte: 'risultati' }">Rivedi con chi parlarne</a>
+    </div>
+  }
+
+  @if (dotazioni().length) {
+    <section class="rd-card viola" style="margin-bottom: 1.4rem">
+      <span class="rd-pill viola">🔒 Dotazioni di bordo</span>
+      <p class="mt-2 mb-2">Valgono per tutte le barche: vengono dalle Raccomandazioni di Milano e non si tolgono. Si controllano prima di salpare.</p>
+      <div class="d-flex gap-2 mb-2">
+        <button class="rd-btn piccolo" [class.ghost]="fascia() !== 'primaria'" (click)="fascia.set('primaria')">4ª-5ª primaria</button>
+        <button class="rd-btn piccolo" [class.ghost]="fascia() !== 'medie'" (click)="fascia.set('medie')">Medie</button>
+      </div>
+      @for (d of dotazioni(); track d.id) {
+        <div class="rd-card" style="margin: 0.5rem 0">
+          <div class="d-flex justify-content-between gap-2">
+            <h3>{{ d.icona }} {{ d.nome }}</h3>
+            <span class="rd-lucchetto" title="Non si può togliere">🔒</span>
+          </div>
+          <p class="mb-1">{{ testoDotazione(d) }}</p>
+          <p class="rd-muted mb-0"><strong>Perché:</strong> {{ d.perche_genitori }} (Racc. {{ d.fonti.join(', ') }})</p>
+        </div>
+      }
+    </section>
+  }
 
   @if (loading()) {
     <p class="state-message">Caricamento...</p>
   } @else if (errore()) {
-    <p class="state-message state-error">Errore nel caricamento degli Accordi e regole digitali.</p>
+    <p class="state-message state-error">Errore nel caricamento delle regole digitali di famiglia.</p>
   } @else if (patto().length === 0) {
     <div class="empty-box">
       <span class="empty-box-icon">✅</span>
-      <p>Complimenti non riusciamo a trovare nessuna attività utile nella tua situazione, se riscontri dubbi ti consigliamo di rivolgerti al tuo pediatra.</p>
+      <p>Dalle vostre risposte non emergono regole da aggiungere. Potete comunque scegliere una rotta per la famiglia nella carta nautica.</p>
     </div>
   } @else {
     <div class="categories-list">
@@ -38,7 +67,7 @@
           @if (conteggioAttivita(categoria) === 0) {
             <div class="empty-box">
               <span class="empty-box-icon">✅</span>
-              <p>Complimenti non riusciamo a trovare nessuna attività utile nella tua situazione, se riscontri dubbi ti consigliamo di rivolgerti al tuo pediatra.</p>
+              <p>Per quest'area non ci sono ancora attività nel database.</p>
             </div>
           } @else {
             @for (regola of categoria.regole; track regola.nome; let regolaIndex = $index) {
@@ -95,7 +124,11 @@
   <section class="cta-cluster">
     <button class="cta-card cta-card-primary" [disabled]="!pdfAbilitato()" (click)="downloadPDF()">
       <span class="cta-card-label">Esporta</span>
-      <span class="cta-card-title">Salva in PDF gli Accordi e regole digitali</span>
+      <span class="cta-card-title">Salva in PDF le regole digitali di famiglia</span>
+    </button>
+    <button class="cta-card cta-card-primary" style="background: #1f5fd6" (click)="vaiAllaCarta()">
+      <span class="cta-card-label">Rotta Digitale</span>
+      <span class="cta-card-title">Scegli 3-4 regole per la carta nautica</span>
     </button>
     <a routerLink="/test" [queryParams]="rifaiQueryParams" class="cta-card cta-card-outline">
       <span class="cta-card-label">Aggiorna</span>

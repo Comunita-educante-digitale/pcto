@@ -1,8 +1,10 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Attivita, Categoria, DataService, Raccomandazione, Regola, normalizeText } from '../../services/data.service';
+import { Dotazione, Fascia, RottaCoreService } from '../../rotta/core';
+import { StatoFamigliaService } from '../../rotta/stato';
 
 interface RegolaPatto {
   nome: string;
@@ -27,8 +29,15 @@ type RGB = [number, number, number];
 export class TestRisultati implements OnInit {
   private data = inject(DataService);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private rottaCore = inject(RottaCoreService);
+  private statoFamiglia = inject(StatoFamigliaService);
 
   loading = signal(true);
+  /** Rotta Digitale: dotazioni di bordo (bloccate) e stato del pilota. */
+  dotazioni = signal<Dotazione[]>([]);
+  fascia = signal<Fascia>(this.statoFamiglia.stato()?.fascia || 'primaria');
+  pilotaAttivo = signal(this.route.snapshot.queryParamMap.get('pilota') === '1' || (this.statoFamiglia.stato()?.pilotaABordo.length || 0) > 0);
   errore = signal(false);
   patto = signal<CategoriaPatto[]>([]);
   pdfAbilitato = signal(false);
@@ -43,6 +52,18 @@ export class TestRisultati implements OnInit {
     const cat = this.route.snapshot.queryParamMap.get('categorie');
     if (cat) this.rifaiQueryParams = { categorie: cat };
     this.carica();
+    this.rottaCore.carica().then(core => this.dotazioni.set(core.dotazioni)).catch(() => this.dotazioni.set([]));
+  }
+
+  testoDotazione(d: Dotazione): string {
+    return this.fascia() === 'medie' ? d.medie : d.primaria;
+  }
+
+  /** Porta le regole rimaste alla carta nautica, dove se ne scelgono 3-4 per la prima rotta. */
+  vaiAllaCarta(): void {
+    const nomi = this.patto().flatMap(categoria => categoria.regole.map(regola => regola.nome));
+    try { sessionStorage.setItem('rotta-proposte', JSON.stringify(nomi)); } catch { /* sessione non disponibile */ }
+    this.router.navigate(['/rotta/carta']);
   }
 
   conteggioAttivita(categoria: CategoriaPatto): number {
@@ -523,6 +544,41 @@ export class TestRisultati implements OnInit {
   footer();
 
   // =====================================================================
+  // DOTAZIONI DI BORDO — blocco viola: valgono per tutte le barche
+  // =====================================================================
+  const dotazioni = this.dotazioni();
+  if (dotazioni.length) {
+    const VIOLA: RGB = [109, 63, 209];
+    let yD = nuovaPagina('DOTAZIONI DI BORDO', 'Valgono per tutte le barche: vengono dalle Raccomandazioni di Milano e non si tolgono dalla carta.', VIOLA);
+    for (const d of dotazioni) {
+      doc.setFontSize(9.5);
+      doc.setFont('helvetica', 'normal');
+      const righeTesto: string[] = doc.splitTextToSize(this.testoDotazione(d), CONTENT_W - 14);
+      doc.setFontSize(8.5);
+      const righePerche: string[] = doc.splitTextToSize('Perché: ' + d.perche_genitori, CONTENT_W - 14);
+      const h = 15 + righeTesto.length * 4.4 + righePerche.length * 4 + 3;
+      card(MARGIN, yD, CONTENT_W, h, VIOLA);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(...VIOLA);
+      doc.text(d.nome.toUpperCase(), MARGIN + 7, yD + 8);
+      doc.setFontSize(7.5);
+      doc.setTextColor(...GRIGIO);
+      doc.text('Raccomandazioni ' + d.fonti.join(' e ') + ' · bloccata', PAGE_W - MARGIN - 4, yD + 8, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(...NERO);
+      doc.text(righeTesto, MARGIN + 7, yD + 14);
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...GRIGIO);
+      doc.text(righePerche, MARGIN + 7, yD + 14 + righeTesto.length * 4.4 + 1);
+      yD += h + 4;
+    }
+    footer();
+  }
+
+  // =====================================================================
   // PAGINA 2 — Tutte le regole consigliate (tabella)
   // =====================================================================
   nuovaPagina('TUTTE LE REGOLE CHE TI ABBIAMO CONSIGLIATO', 'Qui trovi tutte le regole che potresti applicare, anche quelle che non hai selezionato, in caso volessi ripescarle ', ACCENTO.consigliate);
@@ -716,4 +772,4 @@ export class TestRisultati implements OnInit {
     });
   }
 
-  doc.save('accordi_regole_digitali.pdf');}}
+  doc.save('regole_digitali_di_famiglia.pdf');}}

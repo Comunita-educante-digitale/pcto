@@ -53,6 +53,9 @@ export class Test implements OnInit {
   });
 
   private risposteRegole: string[] = [];
+  /** Risposte-segnale del test (domande 19, 23, 31, 33): vanno al check dei genitori, mai in un punteggio. */
+  private segnaliNotati = new Set<string>();
+  private static readonly DOMANDE_SEGNALE: Record<number, string> = { 19: 'T19', 23: 'T23', 31: 'T31', 33: 'T33' };
   private followUps = new Map<DomandaTest, DomandaTest[]>(); // sentinella → approfondimenti della sua area
   private step = 10;
 
@@ -147,6 +150,9 @@ export class Test implements OnInit {
     if (buona) this.serene.update(n => n + 1);
     this.locked.set(true);
 
+    const segnale = q?.id !== undefined ? Test.DOMANDE_SEGNALE[q.id] : undefined;
+    if (segnale && regola && regola === q?.se_si) this.segnaliNotati.add(segnale);
+
     setTimeout(() => {
       if (regola) this.risposteRegole.push(regola);
 
@@ -174,6 +180,8 @@ export class Test implements OnInit {
     const queryParams: Record<string, string> = { regole: JSON.stringify(this.risposteRegole) };
     const categorieParam = this.route.snapshot.queryParamMap.get('categorie');
     if (categorieParam) queryParams['categorie'] = categorieParam;
-    this.router.navigate(['/test-risultati'], { queryParams });
+    if (this.segnaliNotati.size) queryParams['segnali'] = [...this.segnaliNotati].join(',');
+    // Rotta Digitale: dopo il test viene il check dei genitori (domande-segnale), poi pilota o regole.
+    this.router.navigate(['/rotta/check'], { queryParams });
   }
 }
