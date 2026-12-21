@@ -1,3 +1,4 @@
+import { FoglioSemplice, perPagina } from './codici';
 import { Membro, Riga, membriDellaRiga } from './stato';
 
 /** Geometria del diario A4 (mm). Condivisa da stampa (jsPDF) e lettura della foto (OMR). */
@@ -89,4 +90,28 @@ export function schemaMissioni(): LayoutDiario {
     });
   }
   return {cerchi, righe:[], caselle:[], altezzaLinea:30};
+}
+
+// RS3: colonne e righe sono identiche per il disegno e per il riconoscimento ottico.
+export const colonneCasa = giorniMissioni.map((_,g) => 112+12.4*g);
+export function geometriaCasa(f:FoglioSemplice) {
+  const n = f.ruoli!.length;
+  const capienza = perPagina(n);
+  const primo = (f.pagina ?? 0)*capienza;
+  const ids = f.temi.slice(primo,primo+capienza);
+  const altezza = Math.min(180/ids.length,Math.max(44,n*11+4));
+  const passo = Math.min(11,(altezza-2)/n);
+  const raggio = Math.min(3.3,passo*0.37);
+  const cima = (r:number) => 74+r*altezza;
+  const quota = (r:number,p:number) => cima(r)+altezza/2+(p-(n-1)/2)*passo;
+  return {primo,ids,altezza,passo,raggio,cima,quota,pagine:Math.ceil(f.temi.length/capienza)};
+}
+export function schemaCasa(f:FoglioSemplice):LayoutDiario {
+  if (!f.ruoli) return schemaMissioni();
+  const geo = geometriaCasa(f);
+  const cerchi:CerchioDiario[] = [];
+  geo.ids.forEach((id,r) => f.ruoli!.forEach((_,membro) => {
+    colonneCasa.forEach((x,giorno) => cerchi.push({rigaId:String(id),membro,giorno,x,y:geo.quota(r,membro),r:geo.raggio}));
+  }));
+  return {cerchi,righe:[],caselle:[],altezzaLinea:geo.passo};
 }

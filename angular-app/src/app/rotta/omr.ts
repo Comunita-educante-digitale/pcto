@@ -173,7 +173,7 @@ async function caricaImmagine(file: Blob, latoMax: number): Promise<{ dati: Imag
   return { dati: ctx.getImageData(0, 0, w, h), w, h };
 }
 
-export async function leggiFotoDiario(file: Blob, layout: LayoutDiario, posizione = QR): Promise<LetturaDiario> {
+export async function leggiFotoDiario(file: Blob, modello: LayoutDiario | ((qr:string|null) => LayoutDiario), posizione = QR): Promise<LetturaDiario> {
   const { dati, w, h } = await caricaImmagine(file, 1600);
   const grigi = new Uint8Array(w * h);
   for (let i = 0, p = 0; i < grigi.length; i++, p += 4) {
@@ -183,27 +183,6 @@ export async function leggiFotoDiario(file: Blob, layout: LayoutDiario, posizion
   const marcatori = trovaMarcatori(grigi, w, h);
   const proietta = omografia(CENTRI_MARCATORI, marcatori);
   const pxPerMm = Math.hypot(marcatori[1][0] - marcatori[0][0], marcatori[1][1] - marcatori[0][1]) / (CENTRI_MARCATORI[1][0] - CENTRI_MARCATORI[0][0]);
-
-  const pieni = new Set<string>();
-  let incerti = 0;
-  for (const c of layout.cerchi) {
-    const [x, y] = proietta([c.x, c.y]);
-    const r = c.r * pxPerMm;
-    const dentro = mediaCerchio(grigi, w, h, x, y, 0, r * 0.55);
-    const fuori = mediaCerchio(grigi, w, h, x, y, r * 1.35, r * 1.8);
-    const rapporto = dentro / Math.max(1, fuori);
-    if (rapporto < 0.72) pieni.add(chiaveCerchio(c.rigaId, c.membro, c.giorno));
-    else if (rapporto < 0.85) incerti++;
-  }
-
-  const caselle = new Set<string>();
-  for (const k of layout.caselle) {
-    const [x, y] = proietta([k.x + k.lato / 2, k.y + k.lato / 2]);
-    const lato = k.lato * pxPerMm;
-    const dentro = mediaCerchio(grigi, w, h, x, y, 0, lato * 0.3);
-    const fuori = mediaCerchio(grigi, w, h, x, y, lato * 0.85, lato * 1.2);
-    if (dentro / Math.max(1, fuori) < 0.8) caselle.add(k.controllo);
-  }
 
   // QR: si raddrizza solo la sua zona con la stessa omografia (robusto alla prospettiva),
   // e solo se non basta si prova sulla foto intera.
@@ -225,9 +204,48 @@ export async function leggiFotoDiario(file: Blob, layout: LayoutDiario, posizion
         raddrizzata[o + 3] = 255;
       }
     }
-    qr = jsQR(raddrizzata, lato, lato)?.data ?? (posizione === QR ? jsQR(dati.data, w, h)?.data : null) ?? null;
+    qr = jsQR(raddrizzata, lato, lato)?.data ?? null;
+    if (!qr) {
+      // Una seconda scala evita che il ricampionamento nasconda i moduli del codice.
+      const intera = jsQR(dati.data, w, h);
+      if (intera) {
+        const [x,y] = proietta([posizione.x+posizione.lato/2,posizione.y+posizione.lato/2]);
+        const {topLeftCorner:a,bottomRightCorner:b} = intera.location;
+        const distanza = Math.hypot((a.x+b.x)/2-x,(a.y+b.y)/2-y);
+        if (posizione === QR || distanza < posizione.lato*pxPerMm/2) qr = intera.data;
+      }
+    }
+    if (!qr) {
+      for (let p=0; p<raddrizzata.length; p+=4) {
+        const v = raddrizzata[p] < 145 ? 0 : 255;
+        raddrizzata[p] = raddrizzata[p+1] = raddrizzata[p+2] = v;
+      }
+      qr = jsQR(raddrizzata,lato,lato)?.data ?? null;
+    }
   } catch {
     qr = null;
   }
+  const layout = typeof modello === 'function' ? modello(qr) : modello;
+  const pieni = new Set<string>();
+  let incerti = 0;
+  for (const c of layout.cerchi) {
+    const [x, y] = proietta([c.x, c.y]);
+    const r = c.r * pxPerMm;
+    const dentro = mediaCerchio(grigi, w, h, x, y, 0, r * 0.55);
+    const fuori = mediaCerchio(grigi, w, h, x, y, r * 1.35, r * 1.8);
+    const rapporto = dentro / Math.max(1, fuori);
+    if (rapporto < 0.72) pieni.add(chiaveCerchio(c.rigaId, c.membro, c.giorno));
+    else if (rapporto < 0.85) incerti++;
+  }
+
+  const caselle = new Set<string>();
+  for (const k of layout.caselle) {
+    const [x, y] = proietta([k.x + k.lato / 2, k.y + k.lato / 2]);
+    const lato = k.lato * pxPerMm;
+    const dentro = mediaCerchio(grigi, w, h, x, y, 0, lato * 0.3);
+    const fuori = mediaCerchio(grigi, w, h, x, y, lato * 0.85, lato * 1.2);
+    if (dentro / Math.max(1, fuori) < 0.8) caselle.add(k.controllo);
+  }
+
   return { pieni, caselle, qr, incerti };
 }

@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { DataService, AppData } from '../../services/data.service';
 import { RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
 
-import { FoglioSemplice, leggiSemplice, senzaRegistro } from '../../rotta/codici';
-import { qrMissioni, schemaMissioni } from '../../rotta/diario-layout';
+import { FoglioSemplice, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, perPagina, numeroMissioni, codiceSemplice } from '../../rotta/codici';
+import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
 
 const classiche = [
   {
@@ -138,6 +138,8 @@ interface Missione {
   temi?: number[];
   prima?: number[];
   segni?: number[];
+  ruoli?: number[];
+  serie?: string;
   medie: boolean;
   taglia: number;
   inizio: number;
@@ -156,7 +158,9 @@ function riprendi(): Viaggio {
       (!a || (Number.isInteger(a.tema) && temi[a.tema] && [0,1,2].includes(a.taglia) &&
       Number.isFinite(a.inizio) &&
       (!a.temi || (Array.isArray(a.temi) && a.temi.length && a.temi.length <= 6 && a.temi.every((t,i) => Number.isInteger(t) && temi[t] && (!i || t > a.temi![i-1])))) &&
-      [a.prima,a.segni].every(r => !r || (Array.isArray(r) && [6,temi.length].includes(r.length) && r.every(n => Number.isInteger(n) && n >= -1 && n <= 127))) && (!a.esito || ['facile','cosi','difficile'].includes(a.esito))))) return v;
+      (!a.ruoli || (Array.isArray(a.ruoli) && a.ruoli.length && a.ruoli.length <= maxCasa &&
+        a.ruoli.every(i => Number.isInteger(i) && ruoliCasa[i]) && /^[0-9A-Z]{6}$/.test(a.serie ?? ''))) &&
+      [a.prima,a.segni].every(r => !r || (Array.isArray(r) && (a.ruoli ? r.length === a.ruoli.length*numeroMissioni : [6,temi.length].includes(r.length)) && r.every(n => Number.isInteger(n) && n >= -1 && n <= 127))) && (!a.esito || ['facile','cosi','difficile'].includes(a.esito))))) return v;
   } catch { /* Non leggere altri dati del sito se la memoria locale è indisponibile. */ }
   return {tappe:0, vela:0};
 }
@@ -195,6 +199,22 @@ export class Home {
   viaggio = riprendi();
   fase: Fase = this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : 'scelta';
   private readonly vista = inject(ChangeDetectorRef);
+  readonly ruoliCasa = ruoliCasa;
+  readonly limiteCasa = maxCasa;
+  readonly rigaCasa = rigaCasa;
+  readonly etichette = etichetteCasa;
+  gruppo = [...(this.viaggio.attiva?.ruoli ?? [0,1,3])];
+  lette = new Set<number>();
+  get pagine() { return Math.ceil(this.selezione.length/perPagina(this.gruppo.length)); }
+  get totali() { return this.lettura?.ruoli ? geometriaCasa(this.lettura).pagine : 1; }
+  get stessaCasa() {
+    return this.gruppo.join(',') === this.viaggio.attiva?.ruoli?.join(',');
+  }
+  cambiaGruppo() {
+    const m = this.viaggio.attiva!;
+    this.bozza = {...m,temi:m.temi ?? [m.tema]};
+    this.vai('proposta');
+  }
   lettura?: FoglioSemplice;
   segni = senzaRegistro();
   giorni: string[] = [];
@@ -252,6 +272,7 @@ export class Home {
   }
   get pronta() { return Date.now() >= this.data.getTime(); }
   vai(fase: Fase) {
+    if (fase === 'scansione' && this.fase !== 'scansione') this.azzeraFoto();
     this.fase = fase;
     this.vista.markForCheck();
     this.avviso = '';
@@ -314,18 +335,21 @@ export class Home {
   accetta() {
     if (!this.selezione.length) return;
     const m = this.viaggio.attiva;
-    const prima = (m?.esito ? m.segni : m?.prima) ?? senzaRegistro();
+    const ruoli = [...this.gruppo];
+    const precedente = this.stessaCasa ? (m?.esito ? m.segni : m?.prima) : undefined;
+    const prima = precedente ?? senzaRegistro(ruoli.length);
+    const serie = Math.floor(Math.random()*36**6).toString(36).toUpperCase().padStart(6,'0');
     const oggi = new Date().setHours(0,0,0,0);
     const prossima = new Date(m?.inizio ?? oggi);
     if (m?.esito) prossima.setDate(prossima.getDate()+7);
     const inizio = m ? (m.esito ? Math.max(oggi,prossima.setHours(0,0,0,0)) : m.inizio) : oggi;
-    this.salva({...this.viaggio, attiva:{...this.bozza, prima, inizio, esito:undefined, segni:undefined}});
+    this.salva({...this.viaggio, attiva:{...this.bozza, ruoli, serie, prima, inizio, esito:undefined, segni:undefined}});
     this.vai('attiva');
     this.stampa();
   }
   get foglio(): FoglioSemplice {
     const m = this.viaggio.attiva!;
-    return {temi:m.temi ?? [m.tema], medie:m.medie, taglia:m.taglia, inizio:m.inizio,
+    return {ruoli:m.ruoli, serie:m.serie, temi:m.temi ?? [m.tema], medie:m.medie, taglia:m.taglia, inizio:m.inizio,
       prima:m.prima ?? senzaRegistro(), tappe:this.viaggio.tappe, vela:this.viaggio.vela};
   }
   async stampa() {
@@ -343,6 +367,12 @@ export class Home {
       this.vista.markForCheck();
     }
   }
+  azzeraFoto() {
+    this.lette.clear();
+    this.lettura = undefined;
+    this.segni = senzaRegistro();
+    this.avviso = '';
+  }
   async leggiFoto(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
@@ -351,16 +381,36 @@ export class Home {
     this.attesa = true;
     try {
       const { leggiFotoDiario, chiaveCerchio } = await import('../../rotta/omr');
-      const lettura = await leggiFotoDiario(file,schemaMissioni(),qrMissioni);
+      const lettura = await leggiFotoDiario(file, qr => {
+        const f = leggiSemplice(qr ?? '');
+        if (!f) throw new Error();
+        return schemaCasa(f);
+      },qrMissioni);
       if (this.fase !== 'scansione') return;
       const f = leggiSemplice(lettura.qr ?? '');
       if (!f) throw new Error();
-      this.verifica(f,true);
-      f.temi.forEach((i,riga) => {
+      if (this.lettura && codiceSemplice({...this.lettura,pagina:0}) !== codiceSemplice({...f,pagina:0})) {
+        this.avviso = 'Questo foglio appartiene a un altro PDF. Scegli una pagina dello stesso documento o ricomincia.';
+        return;
+      }
+      if (!this.lettura) {
+        this.lettura = f;
+        this.segni = senzaRegistro(f.ruoli?.length);
+      }
+      const ids = f.ruoli ? geometriaCasa(f).ids : f.temi;
+      ids.forEach((id,r) => etichetteCasa(f.ruoli).forEach((_,p) => {
+        const indice = rigaCasa(id,p);
+        this.segni[indice] = 0;
         for (let g = 0; g < 7; g++) {
-          if (lettura.pieni.has(chiaveCerchio(String(riga),0,g))) this.cambia(i,g);
+          if (lettura.pieni.has(chiaveCerchio(String(f.ruoli ? id : r),p,g))) this.cambia(indice,g);
         }
-      });
+      }));
+      this.lette.add(f.pagina ?? 0);
+      if (this.lette.size === this.totali) this.verifica(f,true);
+      else {
+        const mancanti = Array.from({length:this.totali},(_,p) => p).filter(p => !this.lette.has(p));
+        this.avviso = 'Pagine lette: '+this.lette.size+' su '+this.totali+'. Da fotografare: '+mancanti.map(p => p+1).join(', ')+'.';
+      }
     } catch {
       if (this.fase === 'scansione') this.avviso = 'Non leggo il foglio. Riprova in buona luce, con il QR in alto a destra e i quattro quadrati visibili, oppure usa il codice in basso.';
     } finally {
@@ -376,8 +426,13 @@ export class Home {
   verifica(f:FoglioSemplice, foto = false) {
     this.lettura = f;
     this.daFoto = foto;
-    this.segni = senzaRegistro();
-    for (const i of f.temi) this.segni[i] = !foto && f.inizio === this.viaggio.attiva?.inizio ? Math.max(0,this.viaggio.attiva.segni?.[i] ?? 0) : 0;
+    if (!foto) this.segni = senzaRegistro(f.ruoli?.length);
+    const attiva = this.viaggio.attiva;
+    const stessa = attiva && f.serie === attiva.serie && f.inizio === attiva.inizio;
+    f.temi.forEach(id => etichetteCasa(f.ruoli).forEach((_,p) => {
+      const k = rigaCasa(id,p);
+      if (this.segni[k] < 0) this.segni[k] = stessa ? Math.max(0,attiva.segni?.[k] ?? 0) : 0;
+    }));
     this.giorni = Array.from({length:7}, (_,i) => {
       const d = new Date(f.inizio);
       d.setDate(d.getDate()+i);
@@ -392,7 +447,8 @@ export class Home {
   cambia(i:number,g:number) { this.segni[i] ^= 1 << g; }
   conta(n:number) { return n.toString(2).split('1').length - 1; }
   confermaFoglio() {
-    const {tappe,vela,...m} = this.lettura!;
+    const {tappe,vela,pagina,...m} = this.lettura!;
+    this.gruppo = [...(m.ruoli ?? [0,1,3])];
     this.salva({tappe,vela,attiva:{...m,tema:m.temi[0],segni:[...this.segni]}});
     this.vai('bilancio');
   }
@@ -418,6 +474,8 @@ export class Home {
     this.filtro = -1;
     this.lettura = undefined;
     this.segni = senzaRegistro();
+    this.gruppo = [0,1,3];
+    this.azzeraFoto();
     this.viaggio = {tappe:0,vela:0};
     this.vai('scelta');
   }

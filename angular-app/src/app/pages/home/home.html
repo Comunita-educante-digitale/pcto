@@ -156,6 +156,10 @@
           <button class="primario" [disabled]="attesa" (click)="camera.click()">Scatta una foto</button>
           <button class="link" [disabled]="attesa" (click)="album.click()">Scegli dalla galleria</button>
           <p role="status">{{attesa ? 'Lettura in corso…' : avviso}}</p>
+          @if (lette.size && lettura) {
+            <button class="link" [disabled]="attesa" (click)="verifica(lettura,true)">Completa a mano le altre pagine</button>
+            <button class="link" [disabled]="attesa" (click)="azzeraFoto()">Ricomincia</button>
+          }
           <small>La foto viene letta qui, senza inviarla o salvarla nell’app. Il QR ricorda le scelte e i cerchi della settimana precedente, senza nomi né cookie.</small>
           @if (viaggio.attiva && !viaggio.attiva.esito) {
             <button class="opzione" [disabled]="attesa" (click)="verifica(foglio)">Compila a mano la settimana in corso</button>
@@ -163,7 +167,7 @@
           <details>
             <summary>Inserisci il codice del foglio a mano</summary>
             <p>Copialo dal fondo della pagina, poi tocca i cerchi che avete riempito.</p>
-            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="64" placeholder="RS2-…"/>
+            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="64" placeholder="RS3-…"/>
             <button class="opzione" [disabled]="attesa" (click)="daCodice(codice.value)">Apri il foglio</button>
           </details>
           <button class="link" (click)="torna()">Indietro</button>
@@ -176,11 +180,15 @@
             @for (i of f.temi; track i) {
               <article>
                 <h2>{{temi[i].missione}}</h2>
-                <div class="giorni">
-                  @for (giorno of giorni; track giorno; let g = $index) {
-                    <button [attr.aria-label]="temi[i].missione+' '+giorno" [attr.aria-pressed]="pieno(i,g)" (click)="cambia(i,g)">{{giorno}}</button>
-                  }
-                </div>
+                @for (nome of etichette(f.ruoli); track $index; let p = $index) {
+                  @let k = rigaCasa(i,p);
+                  <strong>{{nome}}</strong>
+                  <div class="giorni">
+                    @for (giorno of giorni; track giorno; let g = $index) {
+                      <button [attr.aria-label]="temi[i].missione+' '+nome+' '+giorno" [attr.aria-pressed]="pieno(k,g)" (click)="cambia(k,g)">{{giorno}}</button>
+                    }
+                  </div>
+                }
               </article>
             }
             @if (viaggio.attiva) { <p>Confermando, questa settimana sostituirà quella salvata nel browser.</p> }
@@ -191,14 +199,20 @@
         @case ('bilancio') {
           <p class="sopra">Settimana {{viaggio.tappe+1}}</p>
           <h1 tabindex="-1">Com’è andata?</h1>
-          <p class="intro">Prendetevi cinque minuti. Che cosa ha funzionato per ciascuno di voi? Cosa cambiereste?</p>
+          <p class="intro">Partiamo da noi adulti: quando è stato difficile? Un cerchio vuoto può anche essere una dimenticanza. Parliamone insieme.</p>
           @if (corrente.segni; as registro) {
             @for (m of schede; track m.i) {
               <article>
                 <h2>{{m.titolo}}</h2>
-                Giorni in cui ci abbiamo provato: <strong>{{conta(registro[m.i])}}</strong>
-                @if (corrente.prima; as prima) {
-                  @if (prima[m.i] >= 0) { · Settimana scorsa: {{conta(prima[m.i])}} }
+                @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
+                  @let k = rigaCasa(m.i,p);
+                  <div class="conteggio">
+                    <strong>{{nome}}</strong>
+                    <span>{{conta(registro[k])}} {{conta(registro[k])===1?'giorno segnato':'giorni segnati'}}</span>
+                    @if (corrente.prima; as prima) {
+                      @if (prima[k] >= 0) { <small>Settimana scorsa: {{conta(prima[k])}}</small> }
+                    }
+                  </div>
                 }
               </article>
             }
@@ -216,9 +230,15 @@
             @for (m of schede; track m.i) {
               <article>
                 <h2>{{m.titolo}}</h2>
-                Giorni in cui ci abbiamo provato: <strong>{{conta(registro[m.i])}}</strong>
-                @if (corrente.prima; as prima) {
-                  @if (prima[m.i] >= 0) { · Settimana scorsa: {{conta(prima[m.i])}} }
+                @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
+                  @let k = rigaCasa(m.i,p);
+                  <div class="conteggio">
+                    <strong>{{nome}}</strong>
+                    <span>{{conta(registro[k])}} {{conta(registro[k])===1?'giorno segnato':'giorni segnati'}}</span>
+                    @if (corrente.prima; as prima) {
+                      @if (prima[k] >= 0) { <small>Settimana scorsa: {{conta(prima[k])}}</small> }
+                    }
+                  </div>
                 }
               </article>
             }
@@ -239,16 +259,36 @@
           <p class="sopra">Settimana {{viaggio.tappe+1}} · {{isola}}</p>
           <h1 tabindex="-1">{{fase === 'proposta' ? 'Il nostro foglio' : 'La nostra settimana'}}</h1>
           @if (fase === 'proposta') {
-            <p class="intro">Un solo A4 per tutti. Il QR conserva le scelte e, dalla seconda settimana, i cerchi della precedente. Nessun nome.</p>
+            <p class="intro">Chi partecipa? Per ogni missione, ognuno avrà la sua riga. Adulti compresi.</p>
+            <article>
+              <h2>La nostra famiglia</h2>
+              @for (nome of etichette(gruppo); track $index; let p = $index) {
+                <div class="persona">
+                  <span>{{p+1}}.</span>
+                  <select #scelta [attr.aria-label]="'Ruolo '+(p+1)" (change)="gruppo[p]=scelta.selectedIndex">
+                    @for (ruolo of ruoliCasa; track ruolo; let r = $index) {
+                      <option [selected]="gruppo[p] === r">{{gruppo[p] === r ? nome : ruolo}}</option>
+                    }
+                  </select>
+                  <button [disabled]="gruppo.length===1" [attr.aria-label]="'Rimuovi '+nome" (click)="gruppo.splice(p,1)">Rimuovi</button>
+                </div>
+              }
+              @if (gruppo.length < limiteCasa) {
+                <button class="link" (click)="gruppo.push(10)">+ Aggiungi una persona</button>
+              }
+              <p>{{pagine}} {{pagine===1?'pagina':'pagine'}} A4 · Il QR usa ruoli e numeri, senza nomi.</p>
+              @if (viaggio.attiva?.ruoli && !stessaCasa) { <small>Se cambiate i partecipanti o il loro ordine il confronto con la settimana precedente riparte da zero.</small> }
+            </article>
             @if (viaggio.attiva && !viaggio.attiva.esito) { <p>La nuova selezione sostituirà quella in corso.</p> }
             <button class="primario" (click)="accetta()">Scarica il PDF da stampare</button>
             <button class="link" (click)="rivedi()">Cambia missioni</button>
             <button class="link" (click)="vai('ritmo')">Cambia il ritmo</button>
           } @else {
-            <p class="intro">Stampate il PDF e riempite con una penna scura un cerchio per ogni giorno in cui provate la missione. {{pronta ? 'È il momento di parlarne.' : 'Ne riparliamo ' + scadenza + '.'}}</p>
+            <p class="intro">Stampate il PDF. Ognuno riempie con una penna scura il proprio cerchio nei giorni in cui rispetta l’impegno. {{pronta ? 'È il momento di parlarne.' : 'Ne riparliamo ' + scadenza + '.'}}</p>
             <button class="primario" [disabled]="attesa" (click)="vai('scansione')">Scansiona il foglio</button>
             <button class="link" [disabled]="attesa" (click)="stampa()">Scarica di nuovo il PDF</button>
             <button class="link" (click)="verifica(foglio)">Compila a mano</button>
+            <button class="link" (click)="cambiaGruppo()">Cambia partecipanti</button>
             <button class="link" (click)="modifica()">Cambia missioni</button>
             @if (attesa || avviso) { <p role="status">{{attesa ? 'Prepariamo il PDF…' : avviso}}</p> }
           }

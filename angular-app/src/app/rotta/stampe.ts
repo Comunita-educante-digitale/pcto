@@ -291,12 +291,16 @@ export function paginaPlancia(doc: jsPDF, core: RottaCore, rotta: Rotta | null):
   });
 }
 
-import { FoglioSemplice, codiceSemplice } from './codici';
-import { giorniMissioni, quotaMissione, qrMissioni } from './diario-layout';
+import { FoglioSemplice, codiceSemplice, etichetteCasa } from './codici';
+import { giorniMissioni, quotaMissione, qrMissioni, colonneCasa, geometriaCasa } from './diario-layout';
 
 /** Il PDF e il lettore condividono coordinate e ordine delle righe. */
 export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string; gesto:string}[]): void {
   const doc = new jsPDF({unit:'mm',format:'a4',compress:true});
+  if (foglio.ruoli) {
+    stampaCasa(doc,foglio,missioni);
+    return;
+  }
   const codice = codiceSemplice(foglio);
   const petrolio: RGB = [16,62,73];
   const acqua: RGB = [8,105,97];
@@ -346,4 +350,72 @@ export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string;
   doc.link(19,269,145,5,{url});
   testo(doc,'Codice per inserimento manuale: '+codice,105,284,{size:9,bold:true,align:'center'});
   doc.save(`Rotta-Digitale-settimana-${foglio.tappe+1}.pdf`);
+}
+
+function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:string}[]) {
+  const scuro:RGB = [16,62,73];
+  const mare:RGB = [8,105,97];
+  const persone = etichetteCasa(f.ruoli);
+  const giorni = colonneCasa.map((_,i) => {
+    const d = new Date(f.inizio);
+    d.setDate(d.getDate()+i);
+    return d;
+  });
+  const data = (d:Date) => d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+  const totale = geometriaCasa(f).pagine;
+  doc.setProperties({title:'Rotta Digitale | Una riga per ciascuno'});
+  for (let pagina=0; pagina<totale; pagina++) {
+    if (pagina) doc.addPage();
+    const foglio = {...f,pagina};
+    const geo = geometriaCasa(foglio);
+    doc.setFillColor(0,0,0);
+    for (const [x,y] of CENTRI_MARCATORI) doc.rect(x-4,y-4,8,8,'F');
+    testo(doc,`ROTTA DIGITALE    /    SETTIMANA ${f.tappe+1}    /    PAGINA ${pagina+1} DI ${totale}`,21,20,{bold:true,color:mare,size:9});
+    testo(doc,'Le missioni di famiglia',20,31,{bold:true,color:scuro,size:22});
+    testo(doc,`${data(giorni[0])} - ${data(giorni[6])}   |   Una riga per ciascuno`,21,39,{bold:true,color:mare,size:11});
+    testo(doc,'Anche gli adulti partecipano. Ogni giorno, sulla vostra riga, riempite con una penna scura il cerchio se avete rispettato l’impegno.',21,47,{size:10,maxW:122});
+    disegnaQr(doc,codiceSemplice(foglio),qrMissioni.x,qrMissioni.y,qrMissioni.lato);
+    doc.setFillColor(223,241,235);
+    doc.roundedRect(16,59,178,14,2,2,'F');
+    testo(doc,'MISSIONE',20,67.5,{size:9,bold:true,color:mare});
+    testo(doc,'CHI',83,67.5,{size:9,bold:true,color:mare});
+    giorni.forEach((d,i) => {
+      const x = colonneCasa[i];
+      testo(doc,d.toLocaleDateString('it-IT',{weekday:'short'}).toUpperCase(),x,65,{color:mare,size:8,bold:true,align:'center'});
+      testo(doc,String(d.getDate()),x,70,{size:9,align:'center'});
+    });
+    geo.ids.forEach((_,r) => {
+      const m = missioni[geo.primo+r];
+      const y = geo.cima(r);
+      const h = testo(doc,m.titolo,20,y+6,{bold:true,color:scuro,size:10,maxW:60});
+      testo(doc,m.gesto,20,y+7+h,{size:8.5,maxW:59});
+      persone.forEach((nome,p) => {
+        const centro = geo.quota(r,p);
+        if (p%2) {
+          doc.setFillColor(242,248,246);
+          doc.rect(81,centro-geo.passo/2,112,geo.passo,'F');
+        }
+        testo(doc,nome,83,centro+1.1,{size:9,bold:true,color:scuro});
+        doc.setDrawColor(...scuro);
+        doc.setLineWidth(0.32);
+        for (const x of colonneCasa) doc.circle(x,centro,geo.raggio,'S');
+      });
+      doc.setDrawColor(187,207,201);
+      doc.line(17,y+geo.altezza,193,y+geo.altezza);
+    });
+    const note = geo.cima(geo.ids.length)+11;
+    if (note < 235) {
+      testo(doc,'Cosa ci ha aiutato? Cosa possiamo fare noi adulti?',20,note,{size:11,bold:true,color:mare});
+      doc.setDrawColor(195,209,206);
+      for (let r=note+11; r<253; r+=10) doc.line(20,r,190,r);
+    }
+    testo(doc,'A fine settimana scegliete «Scansiona il foglio». Fotografate una pagina alla volta.',19,261,{size:10,bold:true,color:mare});
+    testo(doc,'Inquadrate i quattro quadrati e il QR in alto a destra. Controllate i cerchi insieme prima di confermare.',19,267,{size:9});
+    const url = 'https://comunita-educante-digitale.github.io/pcto/rotta-digitale-semplice/';
+    testo(doc,url,19,273,{size:9,color:mare});
+    doc.link(19,269,145,5,{url});
+    const breve = codiceSemplice({...foglio,prima:[]});
+    testo(doc,'Inserimento manuale (senza storico): '+breve,105,284,{size:8,bold:true,align:'center'});
+  }
+  doc.save(`Rotta-Digitale-settimana-${f.tappe+1}.pdf`);
 }

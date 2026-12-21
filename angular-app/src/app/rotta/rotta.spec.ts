@@ -1,7 +1,7 @@
 import { RottaCore, cercaParoleSegnale, valutaSegnali } from './core';
-import { codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
+import { etichetteCasa, rigaCasa, perPagina, codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
 import { Membro, Riga, Rotta, Settimana, areePersistenti, calcolaMare, membriDellaRiga, settimanaVuota } from './stato';
-import { CENTRI_MARCATORI, layoutDiario } from './diario-layout';
+import { schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
 declare const CORE: RottaCore;
@@ -133,5 +133,34 @@ describe('Foglio delle missioni di famiglia', () => {
   it('rifiuta errori di trascrizione e codici di altre attività', () => {
     expect(leggiSemplice(codiceSemplice(base).replace('-8-', '-7-'))).toBeNull();
     expect(leggiSemplice('RD1.kitcar.1.1.4.4.1111')).toBeNull();
+  });
+});
+
+describe('Una riga per ogni partecipante', () => {
+  const base = {inizio:new Date(2026,11,21).getTime(), tappe:1, temi:[0,3,5,11,24,38],
+    medie:true, taglia:0, vela:1, serie:'A18Q96'};
+  it('distingue anche due adulti e due figli con lo stesso ruolo', () => {
+    expect(etichetteCasa([4,4,3,3])).toEqual(['Genitore 1','Genitore 2','Figlio 1','Figlio 2']);
+    expect(etichetteCasa()).toEqual(['Famiglia']);
+  });
+  it('separa giorni, persone e missioni fra le pagine e nel QR', () => {
+    for (let n = 1; n <= 10; n++) {
+      const ruoli = Array.from({length:n},(_,p) => p);
+      const prima = senzaRegistro(n);
+      base.temi.forEach(id => ruoli.forEach((_,p) => prima[rigaCasa(id,p)] = (id+p*7)%128));
+      const chiavi = new Set<string>();
+      for (let pagina=0; pagina<Math.ceil(6/perPagina(n)); pagina++) {
+        const foglio = {...base,ruoli,pagina,prima};
+        const letto = leggiSemplice(codiceSemplice(foglio))!;
+        expect(letto.prima).toEqual(prima);
+        expect(letto.ruoli).toEqual(ruoli);
+        expect(letto.pagina).toBe(pagina);
+        for (const c of schemaCasa(letto).cerchi) {
+          expect(c.y-c.r>73 && c.y+c.r<255).toBe(true);
+          chiavi.add(chiaveCerchio(c.rigaId,c.membro,c.giorno));
+        }
+      }
+      expect(chiavi.size).toBe(6*n*7);
+    }
   });
 });

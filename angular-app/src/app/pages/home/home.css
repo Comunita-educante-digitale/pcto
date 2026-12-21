@@ -268,3 +268,10 @@ main.elenco { display: block; max-width: 900px; margin-inline: auto; }
   .griglia { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .tema { overflow-wrap: anywhere; }
 }
+
+.persona, .conteggio { display:flex; align-items:center; gap:10px; margin-top:10px; }
+.persona select { flex:1; min-width:0; font:inherit; color:inherit; padding:10px; background:white; border:1px solid #a3c9bf; border-radius:10px; }
+.persona button { font-size:14px; text-decoration:underline; min-height:44px; }
+.conteggio { justify-content:space-between; flex-wrap:wrap; row-gap:0; border-top:1px solid #dae7e1; padding-top:8px; }
+.conteggio small { text-align:right; }
+.giorni + strong { display:block; padding-top:10px; border-top:1px solid #dae7e1; margin-top:6px; }
