@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - esperimento-grafico
+      - rotta-digitale
 
 jobs:
   deploy:
@@ -21,6 +22,12 @@ jobs:
         with:
           ref: esperimento-grafico
           path: esperimento
+
+      - name: Checkout Rotta Digitale
+        uses: actions/checkout@v4
+        with:
+          ref: rotta-digitale
+          path: rotta
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -42,12 +49,13 @@ jobs:
           npx ng build --base-href /pcto/esperimento-grafico/
           cp dist/angular-app/browser/index.html dist/angular-app/browser/404.html
 
-      - name: Assembla output (principale alla radice + esperimento in sottocartella)
+      - name: Assembla output (principale alla radice + esperimento e Rotta Digitale in sottocartelle)
         run: |
           rm -rf public
-          mkdir -p public/esperimento-grafico
+          mkdir -p public/esperimento-grafico public/rotta-digitale
           cp -r main/angular-app/dist/angular-app/browser/. public/
           cp -r esperimento/angular-app/dist/angular-app/browser/. public/esperimento-grafico/
+          cp -r rotta/rotta-digitale/. public/rotta-digitale/
 
       - name: Deploy su gh-pages
         uses: peaceiris/actions-gh-pages@v4
