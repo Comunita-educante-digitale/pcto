@@ -1,9 +1,11 @@
 import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { RdBarca } from '../../rotta/barca';
+import { RdNavigazione, ScoglioSettimana, statoMare } from '../../rotta/navigazione';
 import { DataService, AppData } from '../../services/data.service';
 import { RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
 
-import { FoglioSemplice, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, perPagina, numeroMissioni, codiceSemplice } from '../../rotta/codici';
+import { FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, perPagina, numeroMissioni, codiceSemplice } from '../../rotta/codici';
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
 
 const classiche = [
@@ -153,11 +155,12 @@ interface Missione {
 interface Viaggio {
   tappe: number;
   vela: number;
+  regali?: number;
   attiva?: Missione;
 }
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, RdBarca, RdNavigazione],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
@@ -186,7 +189,9 @@ export class Home {
   }
   readonly colori = ['#e95a36','#187d77','#60469d'];
   readonly vele = ['Corallo','Smeraldo','Viola'];
-  viaggio: Viaggio = {tappe:0,vela:0};
+  viaggio: Viaggio = {tappe:0,vela:0,regali:0};
+  readonly regaliBarca = regaliBarca;
+  regaloSettimana = -1;
   fase: Fase = this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : 'scelta';
   private readonly vista = inject(ChangeDetectorRef);
   readonly ruoliCasa = ruoliCasa;
@@ -371,7 +376,7 @@ export class Home {
     const m = this.viaggio.attiva!;
     return {ruoli:m.ruoli, serie:m.serie, temi:m.temi ?? [m.tema], medie:m.medie, taglia:m.taglia, inizio:m.inizio,
       prima:senzaRegistro(m.ruoli?.length), storico:m.storico, totale:m.totale,
-      tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela};
+      tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela, regali:this.viaggio.regali ?? 0};
   }
   async stampa(formato:'pdf'|'word'='pdf') {
     if (this.attesa) return;
@@ -527,9 +532,10 @@ export class Home {
   cambia(i:number,g:number) { this.segni[i] ^= 1 << g; }
   conta(n:number) { return n.toString(2).split('1').length - 1; }
   confermaFoglio() {
-    const {tappe,vela,pagina,...m} = this.lettura!;
+    const {tappe,vela,pagina,regali,...m} = this.lettura!;
+    this.regaloSettimana = -1;
     this.gruppo = [...(m.ruoli ?? [0,1,3])];
-    this.salva({tappe,vela,attiva:{...m,tema:m.temi[0],segni:[...this.segni]}});
+    this.salva({tappe,vela,regali:regali ?? 0,attiva:{...m,tema:m.temi[0],segni:[...this.segni]}});
     this.vai('bilancio');
   }
   rispondi(esito: Esito) {
@@ -546,6 +552,39 @@ export class Home {
   torna() {
     this.vai(this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : 'scelta');
   }
+  /** Un regalo per ogni settimana conclusa: si sceglie all'arrivo sull'isola e finisce nel QR. */
+  get puoiScegliereRegalo() {
+    const r = this.viaggio.regali ?? 0;
+    return !!this.viaggio.attiva?.esito && contaRegali(r) < this.viaggio.tappe && r !== 255;
+  }
+  scegliRegalo(i:number) {
+    if (!this.puoiScegliereRegalo) return;
+    this.regaloSettimana = i;
+    this.salva({...this.viaggio,regali:(this.viaggio.regali ?? 0) | (1 << i)});
+  }
+  haRegalo(i:number) { return !!((this.viaggio.regali ?? 0) & (1 << i)); }
+  /** Quota di giorni segnati da tutta la famiglia, per missione della settimana corrente. */
+  quota(id:number) {
+    const m = this.viaggio.attiva;
+    if (!m?.segni) return -1;
+    const n = m.ruoli?.length ?? 1;
+    let giorni = 0;
+    for (let p = 0; p < n; p++) giorni += this.conta(Math.max(0,m.segni[rigaCasa(id,p)] ?? 0));
+    return giorni / (7*n);
+  }
+  get missioniMare(): ScoglioSettimana[] {
+    return this.schede.map(s => ({titolo:s.titolo, quota:Math.max(0,this.quota(s.i))}));
+  }
+  /** Scogli dell'illustrazione: uno per missione (max 4), mare neutro finché la settimana non è registrata. */
+  get scogliPaesaggio() {
+    const posti = [[150,288],[208,286],[262,268],[104,284]];
+    const missioni = this.viaggio.attiva ? (this.viaggio.attiva.temi ?? [this.viaggio.attiva.tema]) : this.selezione;
+    const ids = missioni.length ? missioni.slice(0,4) : [-1,-1,-1];
+    return ids.map((id,k) => {
+      const q = id >= 0 ? this.quota(id) : -1;
+      return {x:posti[k][0], y:posti[k][1], mare:q < 0 ? -1 : statoMare(q)};
+    });
+  }
   colora(vela: number) { this.salva({...this.viaggio,vela}); }
   cancella() {
     this.bozza = {tema:0,temi:[],medie:false,taglia:0,inizio:0};
@@ -557,7 +596,8 @@ export class Home {
     this.segni = senzaRegistro();
     this.gruppo = [0,1,3];
     this.azzeraFoto();
-    this.viaggio = {tappe:0,vela:0};
+    this.regaloSettimana = -1;
+    this.viaggio = {tappe:0,vela:0,regali:0};
     this.vai('scelta');
   }
 }

@@ -1,0 +1,208 @@
+import { Component, ElementRef, OnDestroy, computed, input, signal, viewChild } from '@angular/core';
+import { RdBarca } from './barca';
+
+export interface ScoglioSettimana {
+  titolo: string;
+  /** Quota di giorni segnati da tutta la famiglia per la missione, da 0 a 1. */
+  quota: number;
+}
+
+const NOMI_MARE = ['calmo', 'mosso', 'agitato'];
+const DURATA = 9000;
+
+/** Stessa soglia del diario: niente percentuali, tre stati del mare. */
+export function statoMare(quota: number): 0 | 1 | 2 {
+  return quota >= 0.75 ? 0 : quota >= 0.45 ? 1 : 2;
+}
+
+/**
+ * Animazione della settimana: la barca parte dal porto, supera uno scoglio per missione
+ * (mare intorno calmo, mosso o agitato) e arriva all'isola. Si apre in un <dialog> modale.
+ */
+@Component({
+  selector: 'rd-navigazione',
+  imports: [RdBarca],
+  template: `
+    <dialog #finestra class="navigazione" aria-labelledby="titolo-navigazione" (close)="ferma()" (click)="chiudiFuori($event)">
+      <div class="interno">
+        <header>
+          <h2 id="titolo-navigazione">Settimana {{ settimana() }} · la vostra navigazione</h2>
+          <button class="chiudi" (click)="finestra.close()" aria-label="Chiudi">✕</button>
+        </header>
+        <svg viewBox="0 0 640 330" role="img" [attr.aria-label]="descrizione()">
+          <defs>
+            <linearGradient id="nav-mare" x2="0" y2="1"><stop stop-color="#8ad6c8"/><stop offset="1" stop-color="#2a8f9c"/></linearGradient>
+            <linearGradient id="nav-cielo" x2="0" y2="1"><stop stop-color="#cfeef0"/><stop offset="1" stop-color="#f4fbf7"/></linearGradient>
+          </defs>
+          <rect width="640" height="330" fill="url(#nav-cielo)"/>
+          <circle cx="520" cy="62" r="34" fill="#ffd26a"/>
+          <path d="M0 118h640v212H0Z" fill="url(#nav-mare)"/>
+          <path d="M0 150q80-10 160 0t160 0 160 0 160 0M0 300q80-10 160 0t160 0 160 0 160 0" stroke="#e9fff6" stroke-width="2" opacity=".5" fill="none"/>
+          <!-- Porto di partenza -->
+          <path d="M0 175h46v-14h-46Z" fill="#8a5a2b"/>
+          <path d="M8 161v-26M26 161v-26" stroke="#5b3a1c" stroke-width="4"/>
+          <!-- Isola d'arrivo -->
+          <path d="M560 236q20-58 80-62v100h-96q-8-22 16-38Z" fill="#dfb577"/>
+          <path d="M586 186q10-30 6-56M592 132q-18-6-30 6M592 132q16-12 30-4M592 132q-4-18 12-26" stroke="#2f6a43" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <text x="632" y="318" text-anchor="end" class="isola">{{ isola() }}</text>
+          <!-- Rotta -->
+          <path [attr.d]="rotta" stroke="#f1ffef" stroke-dasharray="3 8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          @for (s of scogli(); track $index; let i = $index) {
+            <g [attr.transform]="'translate(' + s.x + ' ' + s.y + ')'">
+              <g class="onde" [class]="'onde m' + s.mare" [class.ferme]="ridotto">
+                @for (k of [0, 1, 2]; track k) {
+                  <path [attr.d]="onda(k, s.mare)" fill="none" [attr.stroke]="coloriMare[s.mare]" [attr.stroke-width]="2 + s.mare" stroke-linecap="round" [attr.opacity]="1 - k * 0.22"/>
+                }
+                @if (s.mare === 2) {
+                  <path d="M-34 4l5-6 5 6M26 2l5-6 5 6M-6 22l5-6 5 6" stroke="#ffffff" stroke-width="2" fill="none"/>
+                }
+              </g>
+              <path d="M-26 6q4-26 16-34 8-10 20-4 14 8 18 38Z" fill="#5d636b"/>
+              <path d="M-10-28q8-10 20-4 6 4 9 12-12-6-29-8Z" fill="#7e858d"/>
+              <circle cx="0" cy="-40" r="10" fill="#ffffff" [attr.stroke]="coloriMare[s.mare]" stroke-width="3"/>
+              <text x="0" y="-36" text-anchor="middle" class="numero">{{ i + 1 }}</text>
+            </g>
+          }
+          <!-- Barca: scala ridotta sul percorso -->
+          <g [attr.transform]="'translate(' + barca().x + ' ' + barca().y + ') rotate(' + barca().r + ') scale(.56) translate(-122 -228)'">
+            <g rdBarca [vela]="vela()" [regali]="regali()"/>
+          </g>
+          @if (arrivati()) {
+            <g class="arrivo">
+              <rect x="170" y="16" width="300" height="44" rx="22" fill="#ffffff" opacity=".92"/>
+              <text x="320" y="44" text-anchor="middle">Arrivati a {{ isola() }}!</text>
+            </g>
+          }
+        </svg>
+        <ol class="legenda">
+          @for (s of scogli(); track $index; let i = $index) {
+            <li [class]="'m' + s.mare">
+              <span class="pallino">{{ i + 1 }}</span>
+              <span><strong>{{ s.titolo }}</strong> · mare {{ nomiMare[s.mare] }}</span>
+            </li>
+          }
+        </ol>
+        @if (arrivati() && regalo()) {
+          <p class="regalo">🎁 Nuovo a bordo: <strong>{{ regalo() }}</strong></p>
+        }
+        <p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati da tutta la famiglia. Non è un voto: è la rotta di questa settimana.</p>
+        <div class="azioni">
+          <button class="riavvia" (click)="avvia()">↻ Rivedi la navigazione</button>
+          <button class="fine" (click)="finestra.close()">Chiudi</button>
+        </div>
+      </div>
+    </dialog>
+  `,
+  styles: `
+    dialog.navigazione { width: min(760px, 96vw); max-height: 94vh; padding: 0; border: 0; border-radius: 22px; color: #103e49; background: #fbf8ef; }
+    dialog::backdrop { background: rgba(16, 62, 73, .55); }
+    .interno { padding: 16px 18px 18px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    h2 { margin: 0; font: 700 clamp(18px, 3.5vw, 24px) 'Playfair Display', Georgia, serif; }
+    .chiudi { border: 0; background: #e5f5ef; border-radius: 50%; width: 40px; height: 40px; font-size: 18px; cursor: pointer; flex: none; }
+    svg { display: block; width: 100%; height: auto; margin: 12px 0; border-radius: 16px; }
+    .isola { font: 700 15px 'DM Sans', sans-serif; fill: #103e49; }
+    .numero { font: 700 12px 'DM Sans', sans-serif; fill: #103e49; }
+    .arrivo text { font: 700 20px 'DM Sans', sans-serif; fill: #086961; }
+    .onde { animation: onda 2.4s ease-in-out infinite alternate; }
+    .onde.m1 { animation-duration: 1.5s; }
+    .onde.m2 { animation-duration: .8s; }
+    .onde.ferme { animation: none; }
+    @keyframes onda { from { transform: translateX(-4px); } to { transform: translateX(4px); } }
+    .legenda { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .legenda li { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+    .pallino { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: white; flex: none; }
+    .m0 .pallino { background: #2a9d8f; }
+    .m1 .pallino { background: #d99a1e; }
+    .m2 .pallino { background: #d8573c; }
+    .regalo { background: #f8edca; border-radius: 14px; padding: 10px 14px; margin: 12px 0 0; }
+    .nota { font-size: 13px; color: #385960; margin: 10px 0 0; }
+    .azioni { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+    .azioni button { border-radius: 24px; padding: 10px 18px; font: 700 15px 'DM Sans', sans-serif; cursor: pointer; border: 1px solid #086961; }
+    .riavvia { background: #fffefa; color: #086961; }
+    .fine { background: #086961; color: white; }
+    @media (prefers-reduced-motion: reduce) { .onde { animation: none; } }
+  `,
+})
+export class RdNavigazione implements OnDestroy {
+  readonly missioni = input<ScoglioSettimana[]>([]);
+  readonly vela = input('#e95a36');
+  readonly regali = input(0);
+  readonly regalo = input('');
+  readonly isola = input('');
+  readonly settimana = input(1);
+
+  private readonly finestra = viewChild.required<ElementRef<HTMLDialogElement>>('finestra');
+  private readonly t = signal(1);
+  private frame = 0;
+  readonly ridotto = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  readonly nomiMare = NOMI_MARE;
+  readonly coloriMare = ['#e9fffa', '#ffd36b', '#ff7a59'];
+  readonly rotta = 'M50 210 C 150 170, 220 250, 320 210 S 480 170, 560 220';
+
+  readonly scogli = computed(() => {
+    const m = this.missioni();
+    return m.map((s, i) => {
+      const x = m.length === 1 ? 320 : 130 + (i * 390) / (m.length - 1);
+      return { ...s, x, y: this.yRotta(x) + (i % 2 ? 46 : -42), mare: statoMare(s.quota) };
+    });
+  });
+  readonly arrivati = computed(() => this.t() >= 1);
+  readonly descrizione = computed(() =>
+    'Navigazione della settimana: ' + this.scogli().map((s, i) => `scoglio ${i + 1}, ${s.titolo}, mare ${NOMI_MARE[s.mare]}`).join('; ') + '.');
+
+  readonly barca = computed(() => {
+    const t = this.t();
+    const x = 50 + t * 500;
+    // La barca oscilla di più vicino agli scogli con mare mosso o agitato.
+    const agitazione = this.scogli().reduce((a, s) => a + Math.exp(-(((x - s.x) / 55) ** 2)) * [1, 5, 11][s.mare], 0);
+    const onda = Math.sin(t * 60);
+    return { x, y: this.yRotta(x) + onda * agitazione * 0.25, r: onda * Math.min(14, agitazione) };
+  });
+
+  /** Ordinata del percorso tratteggiato (curva morbida che passa tra gli scogli). */
+  private yRotta(x: number): number {
+    return 210 + Math.sin((x - 50) / 85) * 18;
+  }
+
+  onda(k: number, mare: number): string {
+    const a = [2, 5, 9][mare];
+    const r = 34 + k * 12;
+    const y = 8 + k * 7;
+    return `M${-r} ${y} q${r / 4} ${-a} ${r / 2} 0 t${r / 2} 0 t${r / 2} 0 t${r / 2} 0`;
+  }
+
+  apri(): void {
+    const d = this.finestra().nativeElement;
+    if (!d.open) d.showModal();
+    this.avvia();
+  }
+
+  avvia(): void {
+    cancelAnimationFrame(this.frame);
+    if (this.ridotto) {
+      this.t.set(1);
+      return;
+    }
+    const inizio = performance.now();
+    const passo = (ora: number) => {
+      const t = Math.min(1, (ora - inizio) / DURATA);
+      this.t.set(t);
+      if (t < 1) this.frame = requestAnimationFrame(passo);
+    };
+    this.t.set(0);
+    this.frame = requestAnimationFrame(passo);
+  }
+
+  ferma(): void {
+    cancelAnimationFrame(this.frame);
+  }
+
+  chiudiFuori(e: MouseEvent): void {
+    if (e.target === this.finestra().nativeElement) this.finestra().nativeElement.close();
+  }
+
+  ngOnDestroy(): void {
+    this.ferma();
+  }
+}

@@ -263,7 +263,7 @@ export async function leggiWord(file:File) {
   const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const nodes = (e:Element|Document, name:string) => Array.from(e.getElementsByTagNameNS(ns,name));
   const text = (e:Element) => nodes(e,'t').map(t => t.textContent).join('').trim();
-  const codici = nodes(doc,'p').map(p => text(p).replace(/[\s\u200b\u00ad]/g,'')).filter(t => /^RS[1-4]-/.test(t));
+  const codici = nodes(doc,'p').map(p => text(p).replace(/[\s\u200b\u00ad]/g,'')).filter(t => /^RS[1-5]-/.test(t));
   const f = leggiSemplice(codici[0] ?? '');
   const tabelle = nodes(doc,'tbl');
   if (!f || codici.length!==1 || tabelle.length!==f.temi.length) throw new Error();

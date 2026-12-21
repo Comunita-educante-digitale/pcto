@@ -1,5 +1,5 @@
 import { RottaCore, cercaParoleSegnale, valutaSegnali } from './core';
-import { comprimiStorico, budgetStorico, etichetteCasa, rigaCasa, perPagina, codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
+import { regaliBarca, comprimiStorico, budgetStorico, etichetteCasa, rigaCasa, perPagina, codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
 import { Membro, Riga, Rotta, Settimana, areePersistenti, calcolaMare, membriDellaRiga, settimanaVuota } from './stato';
 import { matriceQr } from './qr';
 import { schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
@@ -196,5 +196,22 @@ describe('Storico di più settimane nel QR', () => {
     expect(leggiSemplice(codiceSemplice(f))).toBeNull();
     const g = {...f, tappe:1, storico:[{temi:[1],conteggi:[8]}]};
     expect(leggiSemplice(codiceSemplice(g))).toBeNull();
+  });
+});
+
+describe('Regali per la barca nel QR', () => {
+  const base = {inizio:new Date(2027,1,1).getTime(), medie:true, taglia:0, vela:1, serie:'R3GAL1', pagina:0, temi:[2,7],
+    ruoli:[0,3], prima:senzaRegistro(2), storico:[{temi:[2,7],conteggi:[3,4,5,6]}]};
+  it('conserva regali, vela e storico', () => {
+    const f = {...base, tappe:3, regali:0b10100101};
+    const letto = leggiSemplice(codiceSemplice(f))!;
+    expect(letto.regali).toBe(0b10100101);
+    expect(letto.vela).toBe(1);
+    expect(letto.storico).toEqual(base.storico);
+    expect(regaliBarca.length).toBe(8);
+  });
+  it('non accetta più regali delle settimane navigate', () => {
+    expect(leggiSemplice(codiceSemplice({...base, tappe:1, regali:0b111}))).toBeNull();
+    expect(leggiSemplice(codiceSemplice({...base, tappe:1, regali:0b11}))?.regali).toBe(3);
   });
 });
