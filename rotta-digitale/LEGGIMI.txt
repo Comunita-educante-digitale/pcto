@@ -1,0 +1,24 @@
+Rotta Digitale – revisione del progetto e mockup
+Comunità Educante Digitale · app «Educazione Digitale Familiare» · IIS Galvani, Milano
+Bozza di lavoro del 28 ottobre 2026, preparata con Claude (Anthropic)
+
+Contenuto della cartella
+1. Rotta-Digitale-revisione.docx / .pdf
+   Parte A: giudizio d'insieme, gli undici punti della revisione, prossimi passi per
+   docenti, gruppo tecnico e gruppo divulgativo, cosa validare con gli esperti.
+   (Il .docx è in italiano, modificabile; il .pdf è la stessa versione da leggere.)
+2. rotta-digitale-mockup.pdf
+   Parte B: 27 tavole illustrate (21 pagine A4): i due estremi, schema del percorso,
+   diagramma delle decisioni, dieci schermate su smartphone, procedura dal diario alla
+   traversata, home del sito, diario A4, carte fronte/retro, gioco in quattro momenti,
+   settimana tipo, scatola, plancia, consiglio di bordo, carte per bambini, Bussola di
+   bordo, mappa database→gioco, confronto tra versioni, roadmap.
+3. rotta-digitale-mockup.html
+   La stessa parte B come pagina da aprire nel browser (file unico, nessuna connessione
+   necessaria; i disegni sono vettoriali e si possono ingrandire e stampare).
+4. revisione.md
+   Il testo della parte A in formato Markdown, per chi preferisce lavorarci su.
+
+Le soglie dei segnali e i messaggi di aiuto sono ipotesi da validare con pediatri e
+psicologi prima dello sviluppo. Le linee di aiuto citate: 112, 114 Emergenza Infanzia,
+19696 Telefono Azzurro, Polizia Postale (commissariatodips.it).
