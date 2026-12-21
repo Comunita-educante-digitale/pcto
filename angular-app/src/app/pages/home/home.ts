@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { DataService, AppData } from '../../services/data.service';
 import { RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
 
-import { FoglioSemplice, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, perPagina, numeroMissioni, codiceSemplice } from '../../rotta/codici';
+import { FoglioSemplice, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, perPagina, numeroMissioni, codiceSemplice } from '../../rotta/codici';
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
 
 const classiche = [
@@ -111,6 +111,11 @@ const icone = [
   "M12 2 5 12h3l-5 6h18l-5-6h3L12 2Zm0 16v4",
   "M9 21h6M9 17c0-3-4-3-4-8a7 7 0 1 1 14 0c0 5-4 5-4 8zM12 17v-6l3-3M12 11L9 8"
 ];
+// Categorie del database → aree della versione semplice.
+const areeDaCategoria: Record<string,number[]> = {
+  'dipendenza':[0,2], 'cyberbullismo':[4], 'isolamento':[6,4], 'privacy':[5],
+  'contenuti-inappropriati':[5], 'salute-mentale':[1], 'salute-fisica':[1], 'impatto-cognitivo':[3,7]
+};
 const aree = [
   { titolo:"Tempo e schermi", cerca:/orar|temp[oia]|stacca|spegn|scherm|limit|dipenden|tropp|cellulare|tablet/, proposte:[7, 16, 6, 8, 29, 2], simbolo:icone[0] },
   { titolo:"Sonno e benessere", cerca:/dorm|nott|sonno|lett[o]|sera|sveglia|occhi|movimento|stanc|umore|ansia/, proposte:[1, 14, 22, 24, 10, 29], simbolo:icone[1] },
@@ -130,12 +135,13 @@ const sorprese = [
   'Cercate nel cielo una costellazione e inventatele un nome.',
   'Disegnate una mappa dei vostri posti preferiti e scegliete la prossima gita.'
 ];
-type Fase = 'scelta' | 'missioni' | 'altro' | 'aiuto' | 'eta' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
+type Fase = 'scelta' | 'missioni' | 'altro' | 'trovate' | 'aiuto' | 'eta' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
 type Esito = 'facile' | 'cosi' | 'difficile';
 interface Missione {
   tema: number; // compatibilità con la prima versione
   temi?: number[];
-  prima?: number[];
+  storico?: SettimanaPassata[];
+  totale?: Totale;
   segni?: number[];
   ruoli?: number[];
   serie?: string;
@@ -285,26 +291,59 @@ export class Home {
     this.filtro = -1;
     this.vai('scelta');
   }
-  async cerca(frase: string) {
-    const testo = frase.trim().toLowerCase();
-    if (!testo || this.attesa) return;
-    this.attesa = true;
-    const core = await this.sicurezza;
-    this.attesa = false;
-    if (this.fase !== 'altro') return;
-    if (!core || cercaParoleSegnale(core,[testo]).length || /ricatt|minacc|bullism|suicid|adesc|autoles|morire|foto intim|farmi male|farsi male|fa male|ferirsi/.test(testo)) {
-      this.vai('aiuto');
-      return;
-    }
-    const risultati = aree.map((a,i) => a.cerca.test(testo) ? i : -1).filter(i => i >= 0);
+  frasi: string[] = [];
+  suggerimenti: string[] = [];
+  trovate: {id:string; nome:string; descrizione:string; link:string; frasi:string[]; aree:number[]}[] = [];
+  private richiestaSuggerimenti = 0;
+  caricoElenco = false;
+  async suggerisci(testo:string) {
+    const richiesta = ++this.richiestaSuggerimenti;
+    const parziale = testo.trim();
+    this.caricoElenco = parziale.length >= 3 && !this.catalogo();
+    const elenco = parziale.length < 3 ? [] : await this.dati.suggerisciKeywords(parziale).catch(() => []);
+    if (richiesta !== this.richiestaSuggerimenti) return;
+    this.caricoElenco = false;
+    this.suggerimenti = elenco.filter(f => !this.frasi.includes(f)).slice(0,6);
     this.vista.markForCheck();
-    if (risultati.length) {
-      this.ambiti = [...new Set([...this.ambiti,...risultati])];
-      this.filtro = -1;
-      this.vai('scelta');
-    }
-    else this.avviso = 'Non ho trovato una corrispondenza. Scegli il tema più vicino o prova il questionario facoltativo.';
   }
+  aggiungiFrase(frase:string, campo?:HTMLTextAreaElement) {
+    const testo = frase.trim().slice(0,220);
+    if (!testo || this.frasi.length >= 3 || this.frasi.includes(testo)) return;
+    this.frasi = [...this.frasi,testo];
+    this.suggerimenti = [];
+    if (campo) campo.value = '';
+  }
+  togliFrase(frase:string) { this.frasi = this.frasi.filter(f => f !== frase); }
+  async cerca(testoLibero: string) {
+    const frasi = [...this.frasi, testoLibero.trim()].filter(Boolean);
+    if (!frasi.length || this.attesa) return;
+    this.attesa = true;
+    try {
+      const core = await this.sicurezza;
+      if (this.fase !== 'altro') return;
+      const unite = frasi.join(' ').toLowerCase();
+      if (!core || cercaParoleSegnale(core,frasi).length || /ricatt|minacc|bullism|suicid|adesc|autoles|morire|foto intim|farmi male|farsi male|fa male|ferirsi/.test(unite)) {
+        this.vai('aiuto');
+        return;
+      }
+      const risultati = await this.dati.analizzaPreoccupazioni(frasi);
+      if (this.fase !== 'altro') return;
+      this.trovate = risultati.map(r => ({...r, aree:areeDaCategoria[r.id] ?? []})).filter(r => r.aree.length);
+      if (!this.trovate.length) {
+        this.avviso = 'Non ho trovato preoccupazioni simili. Prova con altre parole, scegli un’area o prova il questionario.';
+        return;
+      }
+      this.ambiti = [...new Set(this.trovate.flatMap(r => r.aree))];
+      this.filtro = -1;
+      this.vai('trovate');
+    } catch {
+      this.avviso = 'L’elenco delle preoccupazioni non è disponibile adesso. Scegli direttamente un’area.';
+    } finally {
+      this.attesa = false;
+      this.vista.markForCheck();
+    }
+  }
+
   private salva(viaggio: Viaggio) {
     // Solo RAM: chiudere o ricaricare la pagina termina la sessione.
     this.viaggio = viaggio;
@@ -313,21 +352,26 @@ export class Home {
     if (!this.selezione.length) return;
     const m = this.viaggio.attiva;
     const ruoli = [...this.gruppo];
-    const precedente = this.stessaCasa ? (m?.esito ? m.segni : m?.prima) : undefined;
-    const prima = precedente ?? senzaRegistro(ruoli.length);
+    // Lo storico cresce di una settimana ogni volta che si chiude un bilancio.
+    let passato = {storico:[] as SettimanaPassata[], totale:undefined as Totale|undefined};
+    if (m && this.stessaCasa) {
+      const storico = m.esito && m.segni ? [...(m.storico ?? []),this.settimanaChiusa(m)] : m.storico ?? [];
+      passato = comprimiStorico(storico,m.totale,ruoli.length);
+    }
     const serie = Math.floor(Math.random()*36**6).toString(36).toUpperCase().padStart(6,'0');
     const oggi = new Date().setHours(0,0,0,0);
     const prossima = new Date(m?.inizio ?? oggi);
     if (m?.esito) prossima.setDate(prossima.getDate()+7);
     const inizio = m ? (m.esito ? Math.max(oggi,prossima.setHours(0,0,0,0)) : m.inizio) : oggi;
-    this.salva({...this.viaggio, attiva:{...this.bozza, ruoli, serie, prima, inizio, taglia:0, esito:undefined, segni:undefined}});
+    this.salva({...this.viaggio, attiva:{...this.bozza, ruoli, serie, ...passato, inizio, taglia:0, esito:undefined, segni:undefined}});
     this.vai('attiva');
     this.stampa(formato);
   }
   get foglio(): FoglioSemplice {
     const m = this.viaggio.attiva!;
     return {ruoli:m.ruoli, serie:m.serie, temi:m.temi ?? [m.tema], medie:m.medie, taglia:m.taglia, inizio:m.inizio,
-      prima:m.prima ?? senzaRegistro(), tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela};
+      prima:senzaRegistro(m.ruoli?.length), storico:m.storico, totale:m.totale,
+      tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela};
   }
   async stampa(formato:'pdf'|'word'='pdf') {
     if (this.attesa) return;
@@ -445,6 +489,37 @@ export class Home {
     });
     this.vai('verifica');
   }
+  settimanaChiusa(m:Missione): SettimanaPassata {
+    const temi = m.temi ?? [m.tema];
+    const n = m.ruoli?.length ?? 1;
+    return {temi,conteggi:temi.flatMap(id => Array.from({length:n},(_,p) => this.conta(Math.max(0,m.segni?.[rigaCasa(id,p)] ?? 0))))};
+  }
+  /** Giorni della settimana precedente per una missione e una persona; -1 se la missione non c’era. */
+  scorsa(m:Missione,id:number,p:number) {
+    const s = m.storico?.at(-1);
+    const i = s ? s.temi.indexOf(id) : -1;
+    return s && i >= 0 ? s.conteggi[i*(m.ruoli?.length ?? 1)+p] : -1;
+  }
+  /** Settimane concluse, la più vecchia per prima, con i giorni segnati da ciascuno. */
+  viaggioFamiglia(m:Missione) {
+    const n = m.ruoli?.length ?? 1;
+    const storico = m.storico ?? [];
+    const settimane = storico.map((s,k) => ({
+      numero:this.viaggio.tappe-Number(!!m.esito)-storico.length+k+1,
+      possibili:7*s.temi.length,
+      titoli:s.temi.map(id => temi[id].missione),
+      giorni:Array.from({length:n},(_,p) => s.temi.reduce((t,_,i) => t+s.conteggi[i*n+p],0))
+    }));
+    if (m.segni) {
+      const chiusa = this.settimanaChiusa(m);
+      settimane.push({numero:this.viaggio.tappe+Number(!m.esito),possibili:7*chiusa.temi.length,
+        titoli:chiusa.temi.map(id => temi[id].missione),
+        giorni:Array.from({length:n},(_,p) => chiusa.temi.reduce((t,_,i) => t+chiusa.conteggi[i*n+p],0))});
+    }
+    const giorni = Array.from({length:n},(_,p) => (m.totale?.giorni[p] ?? 0)+settimane.reduce((t,s) => t+s.giorni[p],0));
+    const possibili = (m.totale?.possibili ?? 0)+settimane.reduce((t,s) => t+s.possibili,0);
+    return {settimane,riassunte:m.totale?.settimane ?? 0,giorni,possibili,nomi:etichetteCasa(m.ruoli)};
+  }
   dataFoglio(f:FoglioSemplice) {
     return new Date(f.inizio).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
   }
@@ -475,6 +550,8 @@ export class Home {
   cancella() {
     this.bozza = {tema:0,temi:[],medie:false,taglia:0,inizio:0};
     this.ambiti = [];
+    this.frasi = [];
+    this.trovate = [];
     this.filtro = -1;
     this.lettura = undefined;
     this.segni = senzaRegistro();

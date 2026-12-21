@@ -355,11 +355,17 @@ export class DataService {
   }
 
   private catalogoInMemoria?: {data: AppData; timestamp: number};
-  async getAppData(forceRefresh = false): Promise<{ data: AppData; source: 'cache' | 'google' | 'fallback' }> {
+  private inCorso?: Promise<{ data: AppData; source: 'cache' | 'google' | 'fallback' }>;
+  getAppData(forceRefresh = false): Promise<{ data: AppData; source: 'cache' | 'google' | 'fallback' }> {
     const cached = this.catalogoInMemoria;
-    if (!forceRefresh && cached && Date.now()-cached.timestamp < CACHE_TTL_MS) {
-      return {data:cached.data,source:'cache'};
-    }
+    if (!forceRefresh && cached && Date.now()-cached.timestamp < CACHE_TTL_MS) return Promise.resolve({data:cached.data,source:'cache'});
+    // Una sola richiesta alla volta: ricerca, missioni e suggerimenti la condividono.
+    this.inCorso ??= this.scaricaCatalogo().finally(() => this.inCorso = undefined);
+    return this.inCorso;
+  }
+
+  private async scaricaCatalogo(): Promise<{ data: AppData; source: 'cache' | 'google' | 'fallback' }> {
+    const cached = this.catalogoInMemoria;
     const [payload, core] = await Promise.all([this.caricaGoogleAppScriptData(), caricaCore()]);
     if (payload) {
       const comunita = mapRemoteData(payload);
@@ -395,6 +401,27 @@ export class DataService {
   async suggerisciKeywords(parziale: string): Promise<string[]> {
     const { data } = await this.getAppData();
     return this.getMotore(data).suggerisci(parziale);
+  }
+
+  /** Tutte le categorie pertinenti per le frasi della famiglia, con le preoccupazioni simili del database. */
+  async analizzaPreoccupazioni(queries: string[]): Promise<{id:string; nome:string; descrizione:string; link:string; frasi:string[]}[]> {
+    const { data } = await this.getAppData();
+    const motore = this.getMotore(data);
+    const trovate = new Map<string,{punteggio:number; frasi:string[]}>();
+    for (const query of queries) {
+      for (const r of motore.cerca(query, 8)) {
+        const id = risolviCategoriaId(r.categoria, data);
+        if (!id) continue;
+        const voce = trovate.get(id) ?? {punteggio:0,frasi:[]};
+        voce.punteggio += r.punteggio;
+        for (const frase of r.frasiSimili) if (!voce.frasi.includes(frase)) voce.frasi.push(frase);
+        trovate.set(id, voce);
+      }
+    }
+    return [...trovate.entries()].sort((a,b) => b[1].punteggio-a[1].punteggio).map(([id,v]) => {
+      const c = data.categories[id];
+      return {id, nome:c?.nome || id, descrizione:c?.descrizione || '', link:c?.link || '', frasi:v.frasi.slice(0,4)};
+    });
   }
 
   async searchCategories(queries: string[]): Promise<{ success: boolean; risultati: RisultatoRicerca[] }> {

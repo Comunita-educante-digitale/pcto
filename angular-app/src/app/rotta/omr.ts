@@ -175,7 +175,7 @@ async function caricaImmagine(file: Blob, latoMax: number): Promise<{ dati: Imag
 }
 
 export async function leggiFotoDiario(file: Blob, modello: LayoutDiario | ((qr:string|null) => LayoutDiario), posizione = QR): Promise<LetturaDiario> {
-  const { dati, w, h } = await caricaImmagine(file, 1600);
+  const { dati, w, h } = await caricaImmagine(file, 2300);
   const grigi = new Uint8Array(w * h);
   for (let i = 0, p = 0; i < grigi.length; i++, p += 4) {
     grigi[i] = (dati.data[p] * 299 + dati.data[p + 1] * 587 + dati.data[p + 2] * 114) / 1000;
@@ -191,7 +191,7 @@ export async function leggiFotoDiario(file: Blob, modello: LayoutDiario | ((qr:s
   try {
     const { default: jsQR } = await import('jsqr');
     const margine = 4;
-    const lato = 320;
+    const lato = 440;
     const raddrizzata = new Uint8ClampedArray(lato * lato * 4);
     const mm = (posizione.lato + margine * 2) / lato;
     for (let py = 0; py < lato; py++) {
@@ -263,7 +263,7 @@ export async function leggiWord(file:File) {
   const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const nodes = (e:Element|Document, name:string) => Array.from(e.getElementsByTagNameNS(ns,name));
   const text = (e:Element) => nodes(e,'t').map(t => t.textContent).join('').trim();
-  const codici = nodes(doc,'p').map(p => text(p).replace(/[\s\u200b\u00ad]/g,'')).filter(t => /^RS[123]-/.test(t));
+  const codici = nodes(doc,'p').map(p => text(p).replace(/[\s\u200b\u00ad]/g,'')).filter(t => /^RS[1-4]-/.test(t));
   const f = leggiSemplice(codici[0] ?? '');
   const tabelle = nodes(doc,'tbl');
   if (!f || codici.length!==1 || tabelle.length!==f.temi.length) throw new Error();
@@ -299,7 +299,7 @@ export async function* paginePdf(file:File) {
     for (let i=1; i<=pdf.numPages; i++) {
       const pg = await pdf.getPage(i);
       const size = pg.getViewport({scale:1});
-      const viewport = pg.getViewport({scale:1750/Math.max(size.width,size.height)});
+      const viewport = pg.getViewport({scale:2300/Math.max(size.width,size.height)});
       const canvas = document.createElement('canvas');
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);

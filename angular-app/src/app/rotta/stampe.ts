@@ -291,7 +291,7 @@ export function paginaPlancia(doc: jsPDF, core: RottaCore, rotta: Rotta | null):
   });
 }
 
-import { FoglioSemplice, codiceSemplice, etichetteCasa, rigaCasa } from './codici';
+import { FoglioSemplice, codiceSemplice, etichetteCasa, rigaCasa, comprimiStorico } from './codici';
 import { giorniMissioni, quotaMissione, qrMissioni, colonneCasa, geometriaCasa } from './diario-layout';
 
 /** Il PDF e il lettore condividono coordinate e ordine delle righe. */
@@ -353,6 +353,20 @@ export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string;
   doc.save(`Rotta-Digitale-settimana-${foglio.tappe+1}.pdf`);
 }
 
+/** Riepilogo leggibile delle settimane registrate nel QR. */
+function righeViaggio(f:FoglioSemplice): string[] {
+  const nomi = etichetteCasa(f.ruoli);
+  const n = nomi.length;
+  const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,n);
+  const righe: string[] = [];
+  if (totale) righe.push(`Settimane 1-${totale.settimane}: `+nomi.map((x,p) => `${x} ${totale.giorni[p]}/${totale.possibili}`).join(' · '));
+  storico.forEach((s,k) => {
+    const numero = f.tappe-storico.length+k+1;
+    righe.push(`Settimana ${numero}: `+nomi.map((x,p) => `${x} ${s.temi.reduce((t,_,i) => t+s.conteggi[i*n+p],0)}/${7*s.temi.length}`).join(' · '));
+  });
+  return righe;
+}
+
 function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:string}[],segni?:number[]) {
   const scuro:RGB = [16,62,73];
   const mare:RGB = [8,105,97];
@@ -406,7 +420,13 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
       doc.setDrawColor(187,207,201);
       doc.line(17,y+geo.altezza,193,y+geo.altezza);
     });
-    const note = geo.cima(geo.ids.length)+11;
+    let note = geo.cima(geo.ids.length)+11;
+    const viaggio = righeViaggio(f);
+    if (viaggio.length && note+10+viaggio.length*5 < 250) {
+      testo(doc,'Il nostro viaggio finora (giorni segnati)',20,note,{size:11,bold:true,color:mare});
+      viaggio.forEach((r,i) => testo(doc,r,20,note+6+i*5,{size:8.5,maxW:170}));
+      note += 16+viaggio.length*5;
+    }
     if (note < 235) {
       testo(doc,'Cosa ci ha aiutato? Cosa possiamo fare noi adulti?',20,note,{size:11,bold:true,color:mare});
       doc.setDrawColor(195,209,206);
@@ -417,8 +437,8 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
     const url = 'https://comunita-educante-digitale.github.io/pcto/rotta-digitale-semplice/';
     testo(doc,url,19,273,{size:9,color:mare});
     doc.link(19,269,145,5,{url});
-    const breve = codiceSemplice({...foglio,prima:[]});
-    testo(doc,'Inserimento manuale (senza storico): '+breve,105,284,{size:8,bold:true,align:'center'});
+    const breve = codiceSemplice({...foglio,storico:[],totale:undefined});
+    testo(doc,'Inserimento manuale (senza storico): '+breve,105,284,{size:8,bold:true,align:'center',maxW:160});
   }
   doc.save(`Rotta-Digitale-settimana-${f.tappe+1}${segni ? '-compilata' : ''}.pdf`);
 }
@@ -477,6 +497,11 @@ export async function salvaWord(f:FoglioSemplice, missioni:{titolo:string;gesto:
     parti.push(new Table({rows:righe,columnWidths:larghezze,layout:TableLayoutType.FIXED,
       width:{size:9620,type:WidthType.DXA},borders:{top:bordo,bottom:bordo,left:bordo,right:bordo,insideHorizontal:bordo,insideVertical:bordo}}));
   });
+  const viaggio = righeViaggio(f);
+  if (viaggio.length) {
+    parti.push(riga('Il nostro viaggio finora (giorni segnati)',22,true,verde,220,true));
+    viaggio.forEach(r => parti.push(riga(r,19)));
+  }
   parti.push(riga('Codice per riprendere la settimana · non modificare',18,true,verde,210,true),
     new Paragraph({children:[qr],keepNext:true}),riga(codice,15,false,scuro));
   const doc = new Document({creator:'Rotta Digitale',title:'Le missioni di famiglia',sections:[{

@@ -79,7 +79,8 @@ export function layoutDiario(righe: Riga[], equipaggio: Membro[], controlli: str
 }
 
 // Un A4, una riga per missione. La geometria non dipende dal telefono o dalla dimensione del testo.
-export const qrMissioni = {x:152, y:19, lato:37};
+// L’area letta copre anche il QR più piccolo (152, 19, 37) dei fogli precedenti.
+export const qrMissioni = {x:150, y:16, lato:42};
 export const giorniMissioni = Array.from({length:7}, (_,i) => 101 + 14*i);
 export function quotaMissione(i: number): number { return 82 + 30*i; }
 export function schemaMissioni(): LayoutDiario {

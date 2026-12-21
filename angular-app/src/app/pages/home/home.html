@@ -121,11 +121,58 @@
         @case ('altro') {
           <p class="sopra">Con parole vostre</p>
           <h1 tabindex="-1">Cosa vi preoccupa?</h1>
-          <p class="intro">Basta una frase, senza nomi. La analizziamo qui, senza salvarla né inviarla.</p>
-          <input #frase placeholder="Ad esempio: fatichiamo a spegnere la sera" aria-label="Preoccupazione" maxlength="220" autocomplete="off" (keydown.enter)="cerca(frase.value)"/>
+          <p class="intro">Scrivete con parole vostre, senza nomi. Cerchiamo tra le preoccupazioni raccolte dalla comunità. Il testo resta su questo dispositivo.</p>
+          <label class="etichetta" for="preoccupazione">La vostra preoccupazione</label>
+          <textarea id="preoccupazione" #frase rows="2" maxlength="220" spellcheck="true"
+            placeholder="Ad esempio: fatichiamo a spegnere la sera"
+            (input)="suggerisci(frase.value)" (keydown.enter)="$event.preventDefault(); cerca(frase.value)"></textarea>
+          @if (caricoElenco) { <p class="etichetta" role="status">Carico l’elenco delle preoccupazioni…</p> }
+          @if (suggerimenti.length && frasi.length < 3) {
+            <p class="etichetta">Preoccupazioni simili: toccate quelle che vi somigliano</p>
+            <div class="chips">
+              @for (s of suggerimenti; track s) {
+                <button (click)="aggiungiFrase(s,frase)">+ {{s}}</button>
+              }
+            </div>
+          }
+          @if (frasi.length) {
+            <p class="etichetta">Le vostre preoccupazioni ({{frasi.length}} su 3)</p>
+            <div class="chips scelte">
+              @for (f of frasi; track f) {
+                <button [attr.aria-label]="'Togli '+f" (click)="togliFrase(f)">{{f}} ✕</button>
+              }
+            </div>
+          }
+          @if (frasi.length < 3) {
+            <button class="link" (click)="aggiungiFrase(frase.value,frase)">+ Aggiungi un’altra preoccupazione</button>
+          }
           @if (avviso) { <p role="status">{{avviso}} <a routerLink="/test">Questionario</a></p> }
-          <button class="primario" [disabled]="attesa" (click)="cerca(frase.value)">Trova un tema</button>
+          <button class="primario" [disabled]="attesa" (click)="cerca(frase.value)">{{attesa ? 'Cerco…' : 'Trova le aree collegate'}}</button>
           <button class="link" (click)="vai('scelta')">Indietro</button>
+        }
+        @case ('trovate') {
+          <p class="sopra">Risultati della ricerca</p>
+          <h1 tabindex="-1">Le aree più rilevanti per voi</h1>
+          <p class="intro">Le abbiamo già selezionate. Toccate una categoria per leggere la spiegazione.</p>
+          @for (c of trovate; track c.id) {
+            <article>
+              <details>
+                <summary><h2>{{c.nome}}</h2></summary>
+                <p>{{c.descrizione}}</p>
+                @if (c.link) { <a [href]="c.link" target="_blank" rel="noopener noreferrer">Approfondisci →</a> }
+              </details>
+              @if (c.frasi.length) {
+                <p class="simili">Simile a: «{{c.frasi.join('», «')}}»</p>
+              }
+              <div class="chips">
+                @for (a of c.aree; track a) {
+                  <button [attr.aria-pressed]="ambiti.includes(a)" (click)="alternaArea(a)">{{aree[a].titolo}}</button>
+                }
+              </div>
+            </article>
+          }
+          <button class="primario" [disabled]="!ambiti.length" (click)="apriMissioni()">Scopri le missioni →</button>
+          <button class="link" (click)="vai('altro')">Modifica la ricerca</button>
         }
         @case ('aiuto') {
           <p class="sopra">Prima di tutto</p>
@@ -159,6 +206,7 @@
             <button class="link" [disabled]="attesa" (click)="verifica(lettura,true)">Completa a mano le altre pagine</button>
             <button class="link" [disabled]="attesa" (click)="azzeraFoto()">Ricomincia</button>
           }
+          <small>Usate la foto originale del telefono, non quella inoltrata in chat: con molte settimane il QR è più fitto.</small>
           <small>L’app legge i file qui, senza inviarli a un server. Il QR ricorda le scelte e i cerchi della settimana precedente, senza nomi né cookie.</small>
           @if (viaggio.attiva && !viaggio.attiva.esito) {
             <button class="opzione" [disabled]="attesa" (click)="verifica(foglio)">Compila a mano la settimana in corso</button>
@@ -166,7 +214,7 @@
           <details>
             <summary>Inserisci il codice del foglio a mano</summary>
             <p>Copialo dal fondo della pagina, poi tocca i cerchi che avete riempito.</p>
-            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="64" placeholder="RS3-…"/>
+            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="420" placeholder="RS4-…"/>
             <button class="opzione" [disabled]="attesa" (click)="daCodice(codice.value)">Apri il foglio</button>
           </details>
           <button class="link" (click)="torna()">Indietro</button>
@@ -208,13 +256,38 @@
                   <div class="conteggio">
                     <strong>{{nome}}</strong>
                     <span>{{conta(registro[k])}} {{conta(registro[k])===1?'giorno segnato':'giorni segnati'}}</span>
-                    @if (corrente.prima; as prima) {
-                      @if (prima[k] >= 0) { <small>Settimana scorsa: {{conta(prima[k])}}</small> }
-                    }
+                    @let prima = scorsa(corrente,m.i,p);
+                    @if (prima >= 0) { <small>Settimana scorsa: {{prima}}</small> }
                   </div>
                 }
               </article>
             }
+          }
+          @let percorso = viaggioFamiglia(corrente);
+          @if (percorso.settimane.length > 1 || percorso.riassunte) {
+            <article class="viaggio">
+              <h2>Il nostro viaggio</h2>
+              <p>Giorni segnati da ciascuno in tutte le settimane registrate nel foglio.</p>
+              <div class="totali">
+                @for (nome of percorso.nomi; track $index; let p = $index) {
+                  <div><strong>{{nome}}</strong><span>{{percorso.giorni[p]}} su {{percorso.possibili}}</span></div>
+                }
+              </div>
+              <table>
+                <caption class="visually-hidden">Giorni segnati settimana per settimana</caption>
+                <thead><tr><th scope="col">Settimana</th>@for (nome of percorso.nomi; track $index) { <th scope="col">{{nome}}</th> }</tr></thead>
+                <tbody>
+                  @if (percorso.riassunte) {
+                    <tr><th scope="row">1-{{percorso.riassunte}} (riassunte)</th><td [attr.colspan]="percorso.nomi.length">nel totale</td></tr>
+                  }
+                  @for (s of percorso.settimane; track s.numero) {
+                    <tr [title]="s.titoli.join(' · ')"><th scope="row">{{s.numero}}</th>
+                      @for (g of s.giorni; track $index) { <td>{{g}}/{{s.possibili}}</td> }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </article>
           }
           <button class="opzione" (click)="rispondi('facile')">È stato facile</button>
           <button class="opzione" (click)="rispondi('cosi')">Qualche difficoltà</button>
@@ -234,13 +307,38 @@
                   <div class="conteggio">
                     <strong>{{nome}}</strong>
                     <span>{{conta(registro[k])}} {{conta(registro[k])===1?'giorno segnato':'giorni segnati'}}</span>
-                    @if (corrente.prima; as prima) {
-                      @if (prima[k] >= 0) { <small>Settimana scorsa: {{conta(prima[k])}}</small> }
-                    }
+                    @let prima = scorsa(corrente,m.i,p);
+                    @if (prima >= 0) { <small>Settimana scorsa: {{prima}}</small> }
                   </div>
                 }
               </article>
             }
+          }
+          @let percorso = viaggioFamiglia(corrente);
+          @if (percorso.settimane.length > 1 || percorso.riassunte) {
+            <article class="viaggio">
+              <h2>Il nostro viaggio</h2>
+              <p>Giorni segnati da ciascuno in tutte le settimane registrate nel foglio.</p>
+              <div class="totali">
+                @for (nome of percorso.nomi; track $index; let p = $index) {
+                  <div><strong>{{nome}}</strong><span>{{percorso.giorni[p]}} su {{percorso.possibili}}</span></div>
+                }
+              </div>
+              <table>
+                <caption class="visually-hidden">Giorni segnati settimana per settimana</caption>
+                <thead><tr><th scope="col">Settimana</th>@for (nome of percorso.nomi; track $index) { <th scope="col">{{nome}}</th> }</tr></thead>
+                <tbody>
+                  @if (percorso.riassunte) {
+                    <tr><th scope="row">1-{{percorso.riassunte}} (riassunte)</th><td [attr.colspan]="percorso.nomi.length">nel totale</td></tr>
+                  }
+                  @for (s of percorso.settimane; track s.numero) {
+                    <tr [title]="s.titoli.join(' · ')"><th scope="row">{{s.numero}}</th>
+                      @for (g of s.giorni; track $index) { <td>{{g}}/{{s.possibili}}</td> }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </article>
           }
           <aside><strong>Una sorpresa per tutti</strong>{{sorpresa}}</aside>
           <div class="vele">Scegliete la vela
@@ -316,7 +414,7 @@
           }
         }
       }
-      @if (viaggio.attiva && ['scelta','missioni','eta','proposta','altro'].includes(fase)) {
+      @if (viaggio.attiva && ['scelta','missioni','eta','proposta','altro','trovate'].includes(fase)) {
         <button class="link" (click)="torna()">{{viaggio.attiva.esito ? 'Torna alla sorpresa' : 'Torna alla missione in corso'}}</button>
       }
       @if (fase==='bilancio' || fase==='esito') {

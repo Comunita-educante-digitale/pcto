@@ -289,3 +289,24 @@ main.elenco { display: block; max-width: 900px; margin-inline: auto; }
   .gia strong { display:block; margin-bottom:6px; }
   .affiancati button { padding:12px 6px; font-size:14px; }
 }
+
+.viaggio p { margin:0 0 10px; }
+.totali { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin-bottom:12px; }
+.totali div { background:#e5f5ef; border-radius:12px; padding:8px 10px; display:flex; flex-direction:column; }
+.viaggio table { width:100%; border-collapse:collapse; font-size:14px; display:block; overflow-x:auto; }
+.viaggio th, .viaggio td { padding:6px 8px; border-bottom:1px solid #dae7e1; text-align:center; white-space:nowrap; }
+.viaggio th[scope=row] { text-align:left; }
+
+textarea {
+  width:100%; padding:14px; font:inherit; color:inherit; border:1px solid #a3c9bf;
+  border-radius:14px; background:#fffefa; resize:vertical;
+}
+.etichetta { display:block; font-size:14px; font-weight:700; margin:14px 0 6px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chips button {
+  border:1px solid #a3c9bf; border-radius:20px; padding:8px 12px; font-size:14px;
+  background:#fffefa; font-weight:500; text-align:left;
+}
+.chips button[aria-pressed=true], .chips.scelte button { background:var(--acqua); color:white; border-color:var(--acqua); }
+summary h2 { display:inline; }
+.simili { font-size:14px; font-style:italic; color:#385960; }

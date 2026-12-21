@@ -80,7 +80,22 @@ export interface FoglioSemplice {
   ruoli?: number[];
   serie?: string;
   pagina?: number;
+  storico?: SettimanaPassata[];
+  totale?: Totale;
 }
+
+/** Una settimana conclusa: missioni scelte e giorni segnati (0-7) per ciascuna persona. */
+export interface SettimanaPassata {
+  temi: number[];
+  conteggi: number[];
+}
+/** Settimane più vecchie, riassunte per non far crescere troppo il QR. */
+export interface Totale {
+  settimane: number;
+  possibili: number;
+  giorni: number[];
+}
+export const budgetStorico = 200;
 
 export const numeroMissioni = 39;
 export const ruoliCasa = ['Mamma','Papà','Figlia','Figlio','Genitore','Adulto','Ragazza','Ragazzo','Nonna','Nonno','Persona'];
@@ -113,10 +128,9 @@ export function codiceSemplice(f: FoglioSemplice): string {
   if (f.ruoli) {
     // Identificativo casuale del foglio, non della famiglia. Nessun nome libero nel QR.
     const ruoli = f.ruoli.map(base36).join('');
-    const valori = f.temi.flatMap(id => f.ruoli!.map((_,p) => f.prima[rigaCasa(id,p)] ?? -1));
-    const storico = valori.every(v => v < 0) ? '0' : valori.map(v => base36(v+1).padStart(2,'0')).join('');
-    const dati = ['RS3',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
-      f.serie,base36(f.pagina ?? 0),storico].join('-');
+    const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,f.ruoli.length);
+    const dati = ['RS4',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
+      f.serie,base36(f.pagina ?? 0),scriviStorico(storico,totale) || '0'].join('-');
     return dati+'-'+controlloFoglio(dati);
   }
   const settimana = f.prima.map((x,i) => x < 0 ? '' : base36(i*128+x).padStart(3,'0')).join('') || '0';
@@ -124,8 +138,79 @@ export function codiceSemplice(f: FoglioSemplice): string {
   return testo+'-'+controlloFoglio(testo);
 }
 
+function scriviStorico(storico:SettimanaPassata[], totale?:Totale): string {
+  const t = totale ? 'T'+base36(totale.settimane).padStart(2,'0')+base36(totale.possibili).padStart(3,'0')
+    +totale.giorni.map(g => base36(g).padStart(3,'0')).join('') : '';
+  return t+storico.map(s => s.temi.length+s.temi.map(i => base36(i).padStart(2,'0')).join('')+s.conteggi.join('')).join('');
+}
+
+/** Riassume le settimane più vecchie in un totale finché lo storico sta nel QR. */
+export function comprimiStorico(storico:SettimanaPassata[], totale:Totale|undefined, persone:number) {
+  let settimane = [...storico];
+  let somma = totale ? {...totale,giorni:[...totale.giorni]} : undefined;
+  while (settimane.length > 1 && scriviStorico(settimane,somma).length > budgetStorico) {
+    const vecchia = settimane[0];
+    settimane = settimane.slice(1);
+    somma ??= {settimane:0,possibili:0,giorni:Array(persone).fill(0)};
+    somma.settimane++;
+    somma.possibili += 7*vecchia.temi.length;
+    vecchia.temi.forEach((_,i) => somma!.giorni.forEach((_,p) => somma!.giorni[p] += vecchia.conteggi[i*persone+p]));
+  }
+  return {storico:settimane,totale:somma};
+}
+
+function leggiStorico(testo:string, persone:number): {storico:SettimanaPassata[]; totale?:Totale} | null {
+  const storico: SettimanaPassata[] = [];
+  let totale: Totale | undefined;
+  let i = 0;
+  if (testo === '0') return {storico};
+  if (testo[0] === 'T') {
+    const lunghezza = 6+persone*3;
+    if (testo.length < lunghezza) return null;
+    const settimane = parseInt(testo.slice(1,3),36);
+    const possibili = parseInt(testo.slice(3,6),36);
+    const giorni = Array.from({length:persone},(_,p) => parseInt(testo.slice(6+p*3,9+p*3),36));
+    if (!settimane || possibili > settimane*42 || giorni.some(g => g > possibili)) return null;
+    totale = {settimane,possibili,giorni};
+    i = lunghezza;
+  }
+  while (i < testo.length) {
+    const n = Number(testo[i]);
+    const fine = i+1+n*2+n*persone;
+    if (!(n >= 1 && n <= 6) || fine > testo.length) return null;
+    const temi = testo.slice(i+1,i+1+n*2).match(/../g)!.map(x => parseInt(x,36));
+    const conteggi = [...testo.slice(i+1+n*2,fine)].map(Number);
+    if (temi.some((id,k) => !(id < numeroMissioni) || (k && id <= temi[k-1])) || conteggi.some(c => !(c >= 0 && c <= 7))) return null;
+    storico.push({temi,conteggi});
+    i = fine;
+  }
+  return {storico,totale};
+}
+
+/** Converte i formati precedenti (maschere di una sola settimana) nello storico. */
+function daMaschere(prima:number[], temi:number[], persone:number): SettimanaPassata[] {
+  const presenti = temi.length ? temi : [];
+  const usate = Array.from({length:numeroMissioni},(_,id) => id).filter(id => prima[rigaCasa(id,0)] >= 0);
+  if (!usate.length) return [];
+  const conta = (n:number) => n.toString(2).split('1').length-1;
+  return [{temi:usate.length ? usate : presenti,conteggi:usate.flatMap(id => Array.from({length:persone},(_,p) => conta(Math.max(0,prima[rigaCasa(id,p)]))))}];
+}
+
 export function leggiSemplice(codice: string): FoglioSemplice | null {
   const s = codice.trim().toUpperCase();
+  if (s.startsWith('RS4-')) {
+    if (!/^RS4-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/.test(s)) return null;
+    if (controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
+    const parti = s.split('-');
+    const base = ['RS2',...parti.slice(1,5),'0'].join('-');
+    const f = leggiSemplice(base+'-'+controlloFoglio(base));
+    const ruoli = [...parti[5]].map(c => parseInt(c,36));
+    const pagina = Number(parti[7]);
+    const passato = leggiStorico(parti[8],ruoli.length);
+    if (!f || !passato || pagina*perPagina(ruoli.length) >= f.temi.length) return null;
+    if (passato.storico.length + (passato.totale?.settimane ?? 0) > f.tappe) return null;
+    return {...f,ruoli,pagina,serie:parti[6],prima:senzaRegistro(ruoli.length),...passato};
+  }
   if (s.startsWith('RS3-')) {
     if (!/^RS3-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[A-Z0-9]{1,120}-[A-Z0-9]{2}$/.test(s)) return null;
     if (controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
@@ -142,7 +227,7 @@ export function leggiSemplice(codice: string): FoglioSemplice | null {
       if (segni.some(x => x > 127)) return null;
       f.temi.forEach((id,i) => ruoli.forEach((_,p) => prima[rigaCasa(id,p)] = segni[i*ruoli.length+p]));
     }
-    return {...f,ruoli,pagina,serie:parti[6],prima};
+    return {...f,ruoli,pagina,serie:parti[6],prima,storico:daMaschere(prima,f.temi,ruoli.length)};
   }
   if (!/^RS[12]-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{1,12}-[A-Z0-9]-[A-Z0-9]{1,18}-[A-Z0-9]{2}$/.test(s)) return null;
   if (controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
@@ -172,5 +257,5 @@ export function leggiSemplice(codice: string): FoglioSemplice | null {
       prima[id] = n % 128;
     }
   }
-  return {inizio,tappe,temi,medie:opzioni >= 9,taglia:Math.floor(opzioni / 3) % 3,vela:opzioni % 3,prima};
+  return {inizio,tappe,temi,medie:opzioni >= 9,taglia:Math.floor(opzioni / 3) % 3,vela:opzioni % 3,prima,storico:daMaschere(prima,temi,1)};
 }

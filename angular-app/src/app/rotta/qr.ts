@@ -3,7 +3,8 @@ import qrcode from 'qrcode-generator';
 /** Matrice di un QR (livello di correzione M): true = modulo scuro. */
 export function matriceQr(testo: string): boolean[][] {
   const qr = qrcode(0, 'M');
-  qr.addData(testo);
+  // Le lettere maiuscole, le cifre e il trattino usano la modalità alfanumerica: QR più piccolo.
+  qr.addData(testo, /^[0-9A-Z $%*+\-./:]*$/.test(testo) ? 'Alphanumeric' : 'Byte');
   qr.make();
   const n = qr.getModuleCount();
   return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => qr.isDark(r, c)));

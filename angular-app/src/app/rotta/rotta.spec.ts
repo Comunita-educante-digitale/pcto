@@ -1,6 +1,7 @@
 import { RottaCore, cercaParoleSegnale, valutaSegnali } from './core';
-import { etichetteCasa, rigaCasa, perPagina, codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
+import { comprimiStorico, budgetStorico, etichetteCasa, rigaCasa, perPagina, codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
 import { Membro, Riga, Rotta, Settimana, areePersistenti, calcolaMare, membriDellaRiga, settimanaVuota } from './stato';
+import { matriceQr } from './qr';
 import { schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
@@ -112,7 +113,8 @@ describe('Foglio delle missioni di famiglia', () => {
     for (let scelta = 1; scelta < 64; scelta++) {
       const temi = [0,1,2,3,4,5].filter(i => scelta & (1 << i));
       const f = {...base, temi};
-      expect(leggiSemplice(codiceSemplice(f))).toEqual(f);
+      const {storico, ...letto} = leggiSemplice(codiceSemplice(f))!;
+      expect(letto).toEqual(f);
     }
   });
   it('distingue la prima settimana da quella senza cerchi pieni', () => {
@@ -126,7 +128,9 @@ describe('Foglio delle missioni di famiglia', () => {
     const temi = [0,8,12,31,34,38];
     temi.forEach((id,i) => prima[id] = i === 5 ? 127 : i);
     const f = {...base,temi,prima};
-    expect(leggiSemplice(codiceSemplice(f))).toEqual(f);
+    const {storico, ...letto} = leggiSemplice(codiceSemplice(f))!;
+    expect(letto).toEqual(f);
+    expect(storico).toEqual([{temi,conteggi:[0,1,1,2,1,7]}]);
     expect(leggiSemplice(codiceSemplice({...f,temi:[2,2]}))).toBeNull();
     expect(leggiSemplice(codiceSemplice({...f,temi:[39]}))).toBeNull();
   });
@@ -146,13 +150,12 @@ describe('Una riga per ogni partecipante', () => {
   it('separa giorni, persone e missioni fra le pagine e nel QR', () => {
     for (let n = 1; n <= 10; n++) {
       const ruoli = Array.from({length:n},(_,p) => p);
-      const prima = senzaRegistro(n);
-      base.temi.forEach(id => ruoli.forEach((_,p) => prima[rigaCasa(id,p)] = (id+p*7)%128));
+      const storico = [{temi:base.temi,conteggi:base.temi.flatMap(id => ruoli.map((_,p) => (id+p)%8))}];
       const chiavi = new Set<string>();
       for (let pagina=0; pagina<Math.ceil(6/perPagina(n)); pagina++) {
-        const foglio = {...base,ruoli,pagina,prima};
+        const foglio = {...base,ruoli,pagina,prima:senzaRegistro(n),storico};
         const letto = leggiSemplice(codiceSemplice(foglio))!;
-        expect(letto.prima).toEqual(prima);
+        expect(letto.storico).toEqual(storico);
         expect(letto.ruoli).toEqual(ruoli);
         expect(letto.pagina).toBe(pagina);
         for (const c of schemaCasa(letto).cerchi) {
@@ -162,5 +165,36 @@ describe('Una riga per ogni partecipante', () => {
       }
       expect(chiavi.size).toBe(6*n*7);
     }
+  });
+});
+
+describe('Storico di più settimane nel QR', () => {
+  const base = {inizio:new Date(2027,0,4).getTime(), medie:false, taglia:0, vela:2, serie:'Q7Z1K2', pagina:0, temi:[1,4,9]};
+  it('accumula le settimane e le rilegge identiche', () => {
+    const ruoli = [0,1,3,2];
+    const storico = Array.from({length:3},(_,w) => ({temi:[w,10+w,20+w], conteggi:Array.from({length:12},(_,k) => (k+w)%8)}));
+    const f = {...base, ruoli, tappe:3, prima:senzaRegistro(4), storico};
+    const letto = leggiSemplice(codiceSemplice(f))!;
+    expect(letto.storico).toEqual(storico);
+    expect(letto.totale).toBe(undefined);
+  });
+  it('oltre il limite riassume le settimane vecchie senza perdere i totali', () => {
+    const ruoli = Array.from({length:10},(_,p) => p);
+    const storico = Array.from({length:30},(_,w) => ({temi:[0,5,11,20,30,38], conteggi:Array.from({length:60},(_,k) => (k*3+w)%8)}));
+    const atteso = Array.from({length:10},(_,p) => storico.reduce((t,s) => t+s.temi.reduce((u,_,i) => u+s.conteggi[i*10+p],0),0));
+    const f = {...base, ruoli, tappe:30, prima:senzaRegistro(10), storico};
+    const codice = codiceSemplice(f);
+    const letto = leggiSemplice(codice)!;
+    const giorni = ruoli.map((_,p) => (letto.totale?.giorni[p] ?? 0) + letto.storico!.reduce((t,s) => t+s.temi.reduce((u,_,i) => u+s.conteggi[i*10+p],0),0));
+    expect(giorni).toEqual(atteso);
+    expect((letto.totale?.settimane ?? 0) + letto.storico!.length).toBe(30);
+    expect(codice.length < budgetStorico+80).toBe(true);
+    expect(matriceQr(codice).length <= 69).toBe(true);
+  });
+  it('rifiuta storici impossibili', () => {
+    const f = {...base, ruoli:[0], tappe:0, prima:senzaRegistro(1), storico:[{temi:[1],conteggi:[3]}]};
+    expect(leggiSemplice(codiceSemplice(f))).toBeNull();
+    const g = {...f, tappe:1, storico:[{temi:[1],conteggi:[8]}]};
+    expect(leggiSemplice(codiceSemplice(g))).toBeNull();
   });
 });
