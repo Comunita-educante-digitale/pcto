@@ -234,3 +234,37 @@ small + .opzione { margin-top: 16px; }
   article { padding: 11px; }
   .riprendi { font-size: 13px; padding-inline: 6px; }
 }
+
+main.elenco { display: block; max-width: 900px; margin-inline: auto; }
+.elenco .paesaggio { display: none; }
+.elenco .intro { margin-bottom: 4px; }
+.indietro { margin: 0 0 12px; }
+.filtri { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+.filtri button { border-radius: 24px; padding: 8px 14px; font-size: 14px; border: 1px solid #a3c9bf; }
+.filtri button[aria-pressed=true] { background: var(--inchiostro); color: white; }
+.proposte { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; }
+.proposte article { margin: 0; padding: 0; overflow-wrap: anywhere; }
+.proposte article.scelta { background: #e5f5ef; border-color: var(--acqua); box-shadow: inset 0 0 0 1px var(--acqua); }
+.missione { position: relative; width: 100%; padding: 16px; font-weight: 400; }
+.missione strong { padding-right: 34px; display: block; margin-bottom: 6px; font-size: 17px; }
+.missione::after {
+  content: '+'; font-size: 20px; text-align: center; line-height: 25px;
+  position: absolute; top: 15px; right: 14px; width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--acqua); color: var(--acqua);
+}
+.missione[aria-pressed=true]::after { content: '✓'; color: white; background: var(--acqua); }
+.proposte article details { margin: 0 16px 14px; font-size: 14px; }
+.domanda { font-style: italic; }
+.passo {
+  position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 12px 0 max(12px,env(safe-area-inset-bottom)); background: #fbf8ef;
+  border-top: 1px solid #daddd3; margin-top: 12px; font-weight: 700;
+}
+.passo .primario { width: auto; margin: 0; }
+@media(max-width:760px) {
+  .proposte { grid-template-columns: minmax(0,1fr); }
+  .passo { font-size: 14px; }
+  .missione { font-size: 15px; }
+  .griglia { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tema { overflow-wrap: anywhere; }
+}

@@ -107,7 +107,7 @@ describe('lettura della foto', () => {
 
 describe('Foglio delle missioni di famiglia', () => {
   const base = {inizio:new Date(2026,2,29).getTime(), tappe:8, temi:[0,2,5],
-    medie:true, taglia:2, vela:1, prima:[127,-1,0,-1,7,65]};
+    medie:true, taglia:2, vela:1, prima:[127,-1,0,-1,7,65,...senzaRegistro().slice(6)]};
   it('ricostruisce le selezioni e i giorni anche senza dati del browser', () => {
     for (let scelta = 1; scelta < 64; scelta++) {
       const temi = [0,1,2,3,4,5].filter(i => scelta & (1 << i));
@@ -118,7 +118,17 @@ describe('Foglio delle missioni di famiglia', () => {
   it('distingue la prima settimana da quella senza cerchi pieni', () => {
     const f = {...base, tappe:0, prima:senzaRegistro()};
     expect(leggiSemplice(codiceSemplice(f))?.prima).toEqual(senzaRegistro());
-    expect(leggiSemplice(codiceSemplice({...base,prima:[0,0,0,0,0,0]}))?.prima).toEqual([0,0,0,0,0,0]);
+    expect(leggiSemplice(codiceSemplice({...base,prima:[0,0,0,0,0,0]}))?.prima.slice(0,6)).toEqual([0,0,0,0,0,0]);
+  });
+  it('recupera fogli precedenti e confronta fino a sei missioni anche oltre il bit 31', () => {
+    expect(leggiSemplice('RS1-G20-0-1R-9-0-HV')?.temi).toEqual([0,1,2,3,4,5]);
+    const prima = senzaRegistro();
+    const temi = [0,8,12,31,34,38];
+    temi.forEach((id,i) => prima[id] = i === 5 ? 127 : i);
+    const f = {...base,temi,prima};
+    expect(leggiSemplice(codiceSemplice(f))).toEqual(f);
+    expect(leggiSemplice(codiceSemplice({...f,temi:[2,2]}))).toBeNull();
+    expect(leggiSemplice(codiceSemplice({...f,temi:[39]}))).toBeNull();
   });
   it('rifiuta errori di trascrizione e codici di altre attività', () => {
     expect(leggiSemplice(codiceSemplice(base).replace('-8-', '-7-'))).toBeNull();

@@ -13,7 +13,7 @@
   @if (fase === 'scelta' || fase === 'esito') {
     <button class="riprendi" (click)="vai('scansione')">Hai già iniziato? <strong>Scansiona il foglio →</strong></button>
   }
-  <main>
+  <main [class.elenco]="fase === 'missioni'">
     <div class="paesaggio" aria-hidden="true">
       <svg viewBox="0 0 420 315" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -64,20 +64,55 @@
         @case ('scelta') {
           <p class="sopra">Le missioni della settimana</p>
           <h1 tabindex="-1">Cosa vorreste migliorare <em>in famiglia?</em></h1>
-          <p class="intro">Scegliete una o più missioni. Stampate il foglio e colorate insieme i cerchi. Fra sette giorni, fotografatelo qui.</p>
+          <p class="intro">Scegliete una o più aree, poi le missioni da provare insieme. Stampate il foglio e fotografatelo a fine settimana.</p>
           <div class="griglia">
-            @for (t of temi; track t.titolo; let i = $index) {
-              <button class="tema" [attr.aria-pressed]="selezione.includes(i)" (click)="scegli(i)">
+            @for (t of aree; track t.titolo; let i = $index) {
+              <button class="tema" [attr.aria-pressed]="ambiti.includes(i)" (click)="alternaArea(i)">
                 <span class="icona"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path [attr.d]="t.simbolo"/></svg></span>
                 {{t.titolo}}
-                @if (selezione.includes(i)) { <span class="spunta" aria-hidden="true">✓</span> }
+                @if (ambiti.includes(i)) { <span class="spunta" aria-hidden="true">✓</span> }
               </button>
             }
           </div>
-          <button class="primario" [disabled]="!selezione.length" (click)="vai('eta')">
-            Continua @if (selezione.length) { con {{selezione.length}} {{selezione.length === 1 ? 'missione' : 'missioni'}} } →
-          </button>
+          <button class="primario" [disabled]="!ambiti.length" (click)="apriMissioni()">Scopri le missioni →</button>
           <button class="link" (click)="vai('altro')">Ho un’altra preoccupazione</button>
+        }
+        @case ('missioni') {
+          <p class="sopra">Le vostre proposte</p>
+          <h1 tabindex="-1">Cosa proviamo <em>questa settimana?</em></h1>
+          <p class="intro">Scegliete da una a sei missioni per il vostro foglio. Anche una sola va bene.</p>
+          <button class="link indietro" (click)="vai('scelta')">← Cambia aree</button>
+          @if (ambiti.length > 1) {
+            <div class="filtri" aria-label="Filtra per area">
+              <button [attr.aria-pressed]="filtro === -1" (click)="filtro=-1">Tutte</button>
+              @for (a of ambiti; track a) {
+                <button [attr.aria-pressed]="filtro === a" (click)="filtro=a">{{aree[a].titolo}}</button>
+              }
+            </div>
+          } @else { <p class="sopra">{{aree[ambiti[0]].titolo}}</p> }
+          <div class="proposte">
+            @for (i of proposte; track i) {
+              @let m = scheda(i);
+              <article [class.scelta]="selezione.includes(i)">
+                <button class="missione" [attr.aria-pressed]="selezione.includes(i)" (click)="scegli(i)"
+                  [disabled]="selezione.length >= 6 && !selezione.includes(i)">
+                  <strong>{{m.titolo}}</strong>
+                  <span>{{m.gesto}}</span>
+                </button>
+                @if (m.domande.length || m.idee.length) {
+                  <details>
+                    <summary>Spunti per parlarne</summary>
+                    @for (q of m.domande; track $index) { <p class="domanda">{{q.domanda}}</p> }
+                    @for (a of m.idee; track $index) { <p class="attivita"><b>{{a.nome}}</b> · {{a.descrizione}}</p> }
+                  </details>
+                }
+              </article>
+            }
+          </div>
+          <div class="passo">
+            <span role="status">{{selezione.length}} su 6 scelte</span>
+            <button class="primario" [disabled]="!selezione.length" (click)="vai('eta')">Continua →</button>
+          </div>
         }
         @case ('altro') {
           <p class="sopra">Con parole vostre</p>
@@ -101,13 +136,13 @@
           <p class="intro">Ci aiuta a scegliere un’attività adatta. Se ci sono più figli, pensate al più piccolo.</p>
           <button class="opzione" (click)="bozza.medie=false; vai('ritmo')">4ª o 5ª primaria</button>
           <button class="opzione" (click)="bozza.medie=true; vai('ritmo')">Scuola media</button>
-          <button class="link" (click)="vai('scelta')">Cambia la selezione</button>
+          <button class="link" (click)="vai('missioni')">Cambia la selezione</button>
         }
         @case ('ritmo') {
           <p class="sopra">Seconda di due domande</p>
           <h1 tabindex="-1">Quanto spazio avete questa settimana?</h1>
           <p class="intro">Scegliete quello che vi sembra fattibile, anche se è poco.</p>
-          <button class="opzione" (click)="proponi(0)">Possiamo provarci ogni giorno</button>
+          <button class="opzione" (click)="proponi(0)">Proviamo come proposto</button>
           <button class="opzione" (click)="proponi(1)">Proviamo una volta</button>
           <button class="opzione" (click)="proponi(2)">Solo un gesto piccolo</button>
           <button class="link" (click)="vai('eta')">Indietro</button>
@@ -128,7 +163,7 @@
           <details>
             <summary>Inserisci il codice del foglio a mano</summary>
             <p>Copialo dal fondo della pagina, poi tocca i cerchi che avete riempito.</p>
-            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="48" placeholder="RS1-…"/>
+            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="64" placeholder="RS2-…"/>
             <button class="opzione" [disabled]="attesa" (click)="daCodice(codice.value)">Apri il foglio</button>
           </details>
           <button class="link" (click)="torna()">Indietro</button>
@@ -207,7 +242,7 @@
             <p class="intro">Un solo A4 per tutti. Il QR conserva le scelte e, dalla seconda settimana, i cerchi della precedente. Nessun nome.</p>
             @if (viaggio.attiva && !viaggio.attiva.esito) { <p>La nuova selezione sostituirà quella in corso.</p> }
             <button class="primario" (click)="accetta()">Scarica il PDF da stampare</button>
-            <button class="link" (click)="vai('scelta')">Cambia missioni</button>
+            <button class="link" (click)="rivedi()">Cambia missioni</button>
             <button class="link" (click)="vai('ritmo')">Cambia il ritmo</button>
           } @else {
             <p class="intro">Stampate il PDF e riempite con una penna scura un cerchio per ogni giorno in cui provate la missione. {{pronta ? 'È il momento di parlarne.' : 'Ne riparliamo ' + scadenza + '.'}}</p>
@@ -224,14 +259,15 @@
               <details>
                 <summary>Idee e fonti</summary>
                 <p>{{m.idea}}</p>
-                @for (a of m.idee; track $index) { <p>{{a.descrizione}}</p> }
+                @for (q of m.domande; track $index) { <p>{{q.domanda}}</p> }
+                @for (a of m.idee; track $index) { <p><b>{{a.nome}}</b> · {{a.descrizione}}</p> }
                 @if (m.fonte; as r) { <a [href]="r.linkRaccomandazione" target="_blank" rel="noopener noreferrer">Milano · {{r.raccomandazione}}</a> }
               </details>
             </article>
           }
         }
       }
-      @if (viaggio.attiva && ['scelta','eta','ritmo','proposta','altro'].includes(fase)) {
+      @if (viaggio.attiva && ['scelta','missioni','eta','ritmo','proposta','altro'].includes(fase)) {
         <button class="link" (click)="torna()">{{viaggio.attiva.esito ? 'Torna alla sorpresa' : 'Torna alla missione in corso'}}</button>
       }
       @if (volatile) { <p role="status">Il browser non permette di salvare. Conservate il foglio per riprendere anche da un altro telefono.</p> }
