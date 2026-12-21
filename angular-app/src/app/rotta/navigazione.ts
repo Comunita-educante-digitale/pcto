@@ -64,13 +64,18 @@ export function statoMare(quota: number): 0 | 1 | 2 {
             </g>
           }
           <!-- Barca: scala ridotta sul percorso -->
-          <g [attr.transform]="'translate(' + barca().x + ' ' + barca().y + ') rotate(' + barca().r + ') scale(.56) translate(-122 -228)'">
+          <g [attr.transform]="'translate(' + barca().x + ' ' + barca().y + ') rotate(' + barca().r + ') scale(' + (barca().verso * .56) + ' .56) translate(-122 -228)'">
             <g rdBarca [vela]="vela()" [regali]="regali()"/>
           </g>
           @if (arrivati()) {
             <g class="arrivo">
-              <rect x="170" y="16" width="300" height="44" rx="22" fill="#ffffff" opacity=".92"/>
-              <text x="320" y="44" text-anchor="middle">Arrivati a {{ isola() }}!</text>
+              @if (blocco() < 0) {
+                <rect x="170" y="16" width="300" height="44" rx="22" fill="#ffffff" opacity=".92"/>
+                <text x="320" y="44" text-anchor="middle">Arrivati a {{ isola() }}!</text>
+              } @else {
+                <rect x="70" y="16" width="500" height="44" rx="22" fill="#ffffff" opacity=".92"/>
+                <text x="320" y="44" text-anchor="middle" class="rientro">Torniamo in porto: lo scoglio {{ blocco() + 1 }} era troppo agitato</text>
+              }
             </g>
           }
         </svg>
@@ -78,14 +83,20 @@ export function statoMare(quota: number): 0 | 1 | 2 {
           @for (s of scogli(); track $index; let i = $index) {
             <li [class]="'m' + s.mare">
               <span class="pallino">{{ i + 1 }}</span>
-              <span><strong>{{ s.titolo }}</strong> · mare {{ nomiMare[s.mare] }}</span>
+              <span><strong>{{ s.titolo }}</strong> · mare {{ nomiMare[s.mare] }}
+                @if (blocco() >= 0 && i === blocco()) { · <em>la barca è tornata indietro</em> }
+                @if (blocco() >= 0 && i > blocco()) { · <em>non raggiunto</em> }
+              </span>
             </li>
           }
         </ol>
         @if (arrivati() && regalo()) {
           <p class="regalo">🎁 Nuovo a bordo: <strong>{{ regalo() }}</strong></p>
         }
-        <p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati da tutta la famiglia. Non è un voto: è la rotta di questa settimana.</p>
+        @if (arrivati() && blocco() >= 0) {
+          <p class="riprova">Questa volta il mare era troppo agitato per passare. Non è una sconfitta: la prossima settimana potete riprovare la stessa missione, magari in una versione più semplice, con gli adulti che danno l’esempio.</p>
+        }
+        <p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati da tutta la famiglia. Con mare agitato la barca non riesce a passare e torna in porto. Non è un voto: è la rotta di questa settimana.</p>
         <div class="azioni">
           <button class="riavvia" (click)="avvia()">↻ Rivedi la navigazione</button>
           <button class="fine" (click)="finestra.close()">Chiudi</button>
@@ -104,6 +115,9 @@ export function statoMare(quota: number): 0 | 1 | 2 {
     .isola { font: 700 15px 'DM Sans', sans-serif; fill: #103e49; }
     .numero { font: 700 12px 'DM Sans', sans-serif; fill: #103e49; }
     .arrivo text { font: 700 20px 'DM Sans', sans-serif; fill: #086961; }
+    .arrivo text.rientro { font-size: 17px; fill: #b4472c; }
+    .riprova { background: #fde9e2; border-radius: 14px; padding: 10px 14px; margin: 12px 0 0; font-size: 15px; }
+    .legenda em { color: #b4472c; font-style: normal; font-weight: 700; }
     .onde { animation: onda 2.4s ease-in-out infinite alternate; }
     .onde.m1 { animation-duration: 1.5s; }
     .onde.m2 { animation-duration: .8s; }
@@ -147,17 +161,39 @@ export class RdNavigazione implements OnDestroy {
       return { ...s, x, y: this.yRotta(x) + (i % 2 ? 46 : -42), mare: statoMare(s.quota) };
     });
   });
+  /** Primo scoglio con mare agitato: lì la barca non passa e torna in porto (-1 se nessuno). */
+  readonly blocco = computed(() => this.scogli().findIndex(s => s.mare === 2));
   readonly arrivati = computed(() => this.t() >= 1);
   readonly descrizione = computed(() =>
-    'Navigazione della settimana: ' + this.scogli().map((s, i) => `scoglio ${i + 1}, ${s.titolo}, mare ${NOMI_MARE[s.mare]}`).join('; ') + '.');
+    'Navigazione della settimana: ' + this.scogli().map((s, i) => `scoglio ${i + 1}, ${s.titolo}, mare ${NOMI_MARE[s.mare]}`).join('; ') + '. '
+    + (this.blocco() < 0 ? `La barca arriva a ${this.isola()}.` : `Allo scoglio ${this.blocco() + 1} il mare è troppo agitato: la barca torna in porto.`));
 
   readonly barca = computed(() => {
     const t = this.t();
-    const x = 50 + t * 500;
+    const b = this.blocco();
+    let x: number;
+    let verso = 1;
+    let urto = 0;
+    if (b < 0) {
+      x = 50 + t * 500;
+    } else {
+      // Avvicinamento, sbattuta contro le onde, inversione e rientro in porto.
+      const fermo = this.scogli()[b].x - 52;
+      if (t < 0.55) x = 50 + (t / 0.55) * (fermo - 50);
+      else if (t < 0.72) {
+        const k = (t - 0.55) / 0.17;
+        x = fermo - Math.sin(k * Math.PI * 3) * 10 * (1 - k);
+        urto = 1 - k;
+        if (k > 0.6) verso = -1;
+      } else {
+        x = fermo - ((t - 0.72) / 0.28) * (fermo - 50);
+        verso = -1;
+      }
+    }
     // La barca oscilla di più vicino agli scogli con mare mosso o agitato.
-    const agitazione = this.scogli().reduce((a, s) => a + Math.exp(-(((x - s.x) / 55) ** 2)) * [1, 5, 11][s.mare], 0);
+    const agitazione = this.scogli().reduce((a, s) => a + Math.exp(-(((x - s.x) / 55) ** 2)) * [1, 5, 11][s.mare], 0) + urto * 14;
     const onda = Math.sin(t * 60);
-    return { x, y: this.yRotta(x) + onda * agitazione * 0.25, r: onda * Math.min(14, agitazione) };
+    return { x, y: this.yRotta(x) + onda * agitazione * 0.25, r: onda * Math.min(18, agitazione), verso };
   });
 
   /** Ordinata del percorso tratteggiato (curva morbida che passa tra gli scogli). */
