@@ -1,0 +1,918 @@
+{
+  "versione": "2026-12-21.1",
+  "stato": "Bozza di lavoro dalla revisione «Rotta Digitale» del 28 ottobre 2026. Soglie, segnali e messaggi sono ipotesi da validare con pediatri e psicologi prima dell'uso con le famiglie.",
+  "nota_core": "Foglio core del progetto: dotazioni, segnali, contatti nazionali e Raccomandazioni non stanno nel foglio che le comunità copiano. Una comunità può aggiungere regole, attività, parole chiave e contatti locali, non togliere gli estremi.",
+  "raccomandazioni": [
+    {
+      "numero": 1,
+      "nome": "Consapevolezza degli adulti",
+      "descrizione": "Gli adulti conoscono i rischi di un uso non equilibrato, guardano il proprio tempo-schermo e rispettano la privacy dei figli.",
+      "link": "https://drive.google.com/file/d/1VWhG3XWYR5RoS4E5aRWHd3ECOrPayu4U/view?usp=drive_link"
+    },
+    {
+      "numero": 2,
+      "nome": "Autonomia digitale crescente e fase specifica",
+      "descrizione": "Sconsigliata l'autonomia completa nella navigazione durante l'infanzia e la pre-adolescenza: filtri, limiti di tempo e autonomia che cresce con l'età.",
+      "link": "https://drive.google.com/file/d/1GBvtBjJIo_6eEfkR2McSR8k1gVHU-qqP/view?usp=drive_link"
+    },
+    {
+      "numero": 3,
+      "nome": "Osservanza delle indicazioni delle fonti istituzionali già esistenti",
+      "descrizione": "Età minime, PEGI, sonno e tempo-schermo secondo pediatri e fonti istituzionali; contratto telefonico intestato al minore per attivare il filtro AGCOM.",
+      "link": "https://drive.google.com/file/d/1dCHWixKJ0vwUAWxbpZOP9ZskZF98SN6T/view?usp=drive_link"
+    },
+    {
+      "numero": 4,
+      "nome": "Smartphone e altri dispositivi personali connessi",
+      "descrizione": "Niente smartphone con internet libero per bambini e pre-adolescenti; dispositivi connessi in spazi comuni.",
+      "link": "https://drive.google.com/file/d/1_ZcVka_ZNgHCJM7kG0j8OzKx2OPqxJ1X/view?usp=drive_link"
+    },
+    {
+      "numero": 5,
+      "nome": "Il mondo fisico è irrinunciabile",
+      "descrizione": "Gioco, movimento, amicizie e tempo in famiglia senza schermi vengono prima.",
+      "link": "https://drive.google.com/file/d/1Ez-vd-J0RlSX_aUH8d8dJoft7F59P8_K/view?usp=drive_link"
+    },
+    {
+      "numero": 6,
+      "nome": "Sviluppare le competenze digitali",
+      "descrizione": "Creare, confrontare le fonti, produrre: il digitale come competenza, non solo come limite.",
+      "link": "https://drive.google.com/file/d/1Gpa0URIw-YqlpX4acoU60Fc9vvBuyQPS/view?usp=drive_link"
+    },
+    {
+      "numero": 7,
+      "nome": "Compiti a casa su Internet",
+      "descrizione": "Compiti e studio online con attenzione a tempi, distrazioni e accompagnamento dell'adulto.",
+      "link": "https://drive.google.com/file/d/1tVMmpywR68UZoEPCOW-p1-fv26bYs7yq/view?usp=drive_link"
+    },
+    {
+      "numero": 8,
+      "nome": "Collaborazione tra mondo educativo, sanitario e sociale",
+      "descrizione": "Pediatri, medici, scuola e servizi collaborano per il precoce riconoscimento di eventuali disturbi: è il fondamento del pilota a bordo.",
+      "link": "https://drive.google.com/file/d/1v1Urw7T9moWsK967hf_QI5kJh4OenwOR/view?usp=drive_link"
+    }
+  ],
+  "regole_raccomandazione": {
+    "ZONE OFF-LIMITS": 5,
+    "LIMITI ORARI CONCORDATI": 3,
+    "SPEGNIMENTO SERALE": 3,
+    "ESEMPIO GENITORIALE": 1,
+    "PASTI SENZA SCHERMI": 5,
+    "USCITA REALE/SETTIMANA": 5,
+    "ATTIVITÀ FISICA DI GRUPPO": 5,
+    "SOLO CONTENUTI ADATTI ALL'ETÀ": 3,
+    "CO-VIEWING OBBLIGATORIO": 2,
+    "FILTRI TECNICI ATTIVI": 2,
+    "DIALOGO APERTO": 1,
+    "NIENTE DEVICE IN CAMERA": 4,
+    "PASSWORD CONDIVISE": 2,
+    "REPORT SETTIMANALE": 1,
+    "NO APP SENZA APPROVAZIONE": 2,
+    "REVISIONE PRIVACY": 6,
+    "STUDIO SENZA DISTRAZIONI": 7,
+    "NO DEVICE SE SEI CON OSPITI": 5,
+    "NIENTE SCREENSHOT SENZA PERMESSO": 6,
+    "STOP SE C'È NERVOSISMO": 1,
+    "ACQUISTI IN-APP RENDICONTATI": 3,
+    "SVEGLIA TRADIZIONALE": 3,
+    "GEOLOCALIZZAZIONE ATTIVA": 2,
+    "NO PROFILI PUBBLICI": 3,
+    "PAUSA OCCHI": 3,
+    "COMPITI PRIMA DEGLI SCHERMI": 7,
+    "NO CYBERBULLISMO / GENTILEZZA": 6,
+    "SCONOSCIUTI FUORI DALLE CHAT": 2,
+    "CURA DEL DISPOSITIVO": 4,
+    "DIRITTO ALLA DISCONNESSIONE": 1,
+    "TEMPO PER I PASSATEMPI": 5,
+    "NO APPLICAZIONI SBLOCCATE": 2,
+    "VERIFICA DELLE NOTIZIE": 6,
+    "GESTIONE DELLE NOTIFICHE": 1,
+    "PULIZIA DIGITALE MENSILE": 6,
+    "CONDIVISIONE DELLE PASSIONI": 6
+  },
+  "correzioni_test": [
+    {
+      "domanda_id": 11,
+      "regola": "NO CYBERBULLISMO / GENTILEZZA",
+      "prima": "DIALOGO APERTO",
+      "motivo": "La domanda parla di regole sul rispetto online."
+    },
+    {
+      "domanda_id": 12,
+      "regola": "DIALOGO APERTO",
+      "prima": "NO CYBERBULLISMO / GENTILEZZA",
+      "motivo": "La domanda chiede se il figlio sa a chi rivolgersi: è dialogo, non regola di gentilezza."
+    },
+    {
+      "domanda_id": 15,
+      "regola": "NO PROFILI PUBBLICI",
+      "prima": "REVISIONE PRIVACY",
+      "motivo": "La domanda chiede del profilo privato."
+    },
+    {
+      "domanda_id": 16,
+      "regola": "SCONOSCIUTI FUORI DALLE CHAT",
+      "prima": "NO PROFILI PUBBLICI",
+      "motivo": "La domanda chiede con chi interagisce il figlio."
+    }
+  ],
+  "riformulazioni": {
+    "PASSWORD CONDIVISE": {
+      "titolo": "ACCESSO CONCORDATO AGLI ACCOUNT",
+      "descrizione": "Fino a 14 anni i genitori conoscono le password, il figlio lo sa e l'accesso si allenta con l'età. Il controllo si dichiara, non si nasconde."
+    },
+    "REPORT SETTIMANALE": {
+      "titolo": "REPORT GUARDATO INSIEME",
+      "descrizione": "Una volta a settimana si guarda insieme il tempo-schermo di tutti, genitori compresi, e se ne parla."
+    },
+    "GEOLOCALIZZAZIONE ATTIVA": {
+      "titolo": "POSIZIONE CONDIVISA SOLO SE CONCORDATA",
+      "descrizione": "Non è una regola proposta: al massimo un'opzione dichiarata e temporanea (per esempio una gita), decisa insieme al figlio.",
+      "escludi_dalle_proposte": true
+    }
+  },
+  "risorse_categoria": {
+    "dipendenza": "Ancora",
+    "cyberbullismo": "Parabordo",
+    "isolamento": "Cima d'ormeggio",
+    "privacy": "Bussola",
+    "contenuti-inappropriati": "Lanterna",
+    "salute-mentale": "Vela",
+    "salute-fisica": "Remi",
+    "impatto-cognitivo": "Carta nautica",
+    "competenze": "Vento a favore"
+  },
+  "dotazioni": [
+    {
+      "id": "D1",
+      "nome": "Internet accompagnato",
+      "icona": "🛟",
+      "fonti": [
+        4,
+        2
+      ],
+      "vale_per": "figli",
+      "primaria": "Internet solo in spazi comuni e con un adulto vicino; nessun telefono personale.",
+      "medie": "Per essere raggiungibili, un telefono senza navigazione libera; filtri attivi; contratto intestato al minore (filtro AGCOM); computer in spazi comuni.",
+      "perche_genitori": "Le Raccomandazioni di Milano sconsigliano l'autonomia completa nella navigazione fino alla fine delle medie. Non è un divieto dell'app: vale per tutte le barche.",
+      "perche_ragazzi": "In mare aperto si va con qualcuno che conosce la rotta.",
+      "controlli": [
+        "Filtri attivi su tutti i dispositivi",
+        "Internet usato in spazi comuni"
+      ],
+      "regole_db": [
+        "FILTRI TECNICI ATTIVI",
+        "NIENTE DEVICE IN CAMERA",
+        "NO APPLICAZIONI SBLOCCATE"
+      ]
+    },
+    {
+      "id": "D2",
+      "nome": "Età minime rispettate",
+      "icona": "⚓",
+      "fonti": [
+        3
+      ],
+      "vale_per": "figli",
+      "primaria": "Nessun account social; giochi e video adatti all'età (PEGI).",
+      "medie": "Social non prima dei 14 anni (D.Lgs. 101/2018); PEGI; acquisti solo autorizzati.",
+      "perche_genitori": "Le età minime vengono dalla legge e dalle fonti istituzionali (Racc. 3): la famiglia non deve negoziarle ogni volta.",
+      "perche_ragazzi": "Certe acque si navigano da più grandi: non è sfiducia, è la carta nautica.",
+      "controlli": [
+        "Nessun nuovo social o gioco fuori età"
+      ],
+      "regole_db": [
+        "SOLO CONTENUTI ADATTI ALL'ETÀ",
+        "ACQUISTI IN-APP RENDICONTATI",
+        "NO PROFILI PUBBLICI"
+      ]
+    },
+    {
+      "id": "D3",
+      "nome": "Sonno protetto",
+      "icona": "🌙",
+      "fonti": [
+        3,
+        5
+      ],
+      "vale_per": "tutti",
+      "primaria": "Schermi spenti un'ora prima di dormire, mai in camera di notte, visione condivisa; 9-11 ore di sonno.",
+      "medie": "Come in primaria; tempo ricreativo entro il limite concordato (le linee guida internazionali indicano al massimo 2 ore al giorno per i 5-17 anni: numero da confermare con i pediatri).",
+      "perche_genitori": "Schermi in camera e uso serale riducono il sonno in modo robusto: è una delle evidenze più solide. Vale anche per i genitori.",
+      "perche_ragazzi": "Di notte la barca resta in porto, anche quella dei grandi.",
+      "controlli": [
+        "Schermi spenti un'ora prima di dormire",
+        "Nessun dispositivo in camera di notte"
+      ],
+      "azione": true,
+      "regole_db": [
+        "SPEGNIMENTO SERALE",
+        "SVEGLIA TRADIZIONALE",
+        "NIENTE DEVICE IN CAMERA",
+        "LIMITI ORARI CONCORDATI"
+      ]
+    },
+    {
+      "id": "D4",
+      "nome": "Privacy dei figli rispettata",
+      "icona": "🧭",
+      "fonti": [
+        1,
+        3
+      ],
+      "vale_per": "genitori",
+      "primaria": "Niente foto o informazioni del figlio online senza chiedergli; il controllo si dichiara.",
+      "medie": "Come in primaria; nessuna lettura di messaggi di nascosto; accesso agli account concordato e noto al figlio.",
+      "perche_genitori": "Le Raccomandazioni chiedono supervisione e insieme rispetto della privacy dei minori: il controllo si dichiara, non si nasconde.",
+      "perche_ragazzi": "Anche i grandi chiedono prima di pubblicare una tua foto.",
+      "controlli": [
+        "Nessuna sua foto pubblicata senza chiedere",
+        "Nessun messaggio letto di nascosto"
+      ],
+      "regole_db": [
+        "NIENTE SCREENSHOT SENZA PERMESSO",
+        "ESEMPIO GENITORIALE"
+      ]
+    }
+  ],
+  "regole_nuove": [
+    {
+      "nome": "TELEFONO SENZA NAVIGAZIONE LIBERA",
+      "icona": "📞",
+      "descrizione": "Alle medie, per essere raggiungibili basta un telefono senza navigazione libera.",
+      "raccomandazione": 4,
+      "dotazione": "D1",
+      "fascia": "media"
+    },
+    {
+      "nome": "CONTRATTO INTESTATO AL MINORE",
+      "icona": "🧾",
+      "descrizione": "La SIM è intestata al figlio, così si attiva il filtro AGCOM; il telefono resta della famiglia.",
+      "raccomandazione": 3,
+      "dotazione": "D1",
+      "fascia": "media"
+    },
+    {
+      "nome": "INTERNET IN SPAZI COMUNI",
+      "icona": "🏠",
+      "descrizione": "Computer e tablet si usano dove c'è anche un adulto.",
+      "raccomandazione": 4,
+      "dotazione": "D1",
+      "fascia": "entrambe"
+    },
+    {
+      "nome": "NIENTE SOCIAL PRIMA DEI 14 ANNI",
+      "icona": "🚸",
+      "descrizione": "Nessun account social prima dei 14 anni (D.Lgs. 101/2018).",
+      "raccomandazione": 3,
+      "dotazione": "D2",
+      "fascia": "entrambe"
+    },
+    {
+      "nome": "FOTO DEI FIGLI SOLO CON IL LORO SÌ",
+      "icona": "📷",
+      "descrizione": "I genitori non pubblicano foto o informazioni dei figli senza chiedere.",
+      "raccomandazione": 1,
+      "dotazione": "D4",
+      "fascia": "entrambe"
+    },
+    {
+      "nome": "NIENTE MESSAGGI LETTI DI NASCOSTO",
+      "icona": "✉️",
+      "descrizione": "Se serve guardare, lo si fa insieme e lo si dice.",
+      "raccomandazione": 1,
+      "dotazione": "D4",
+      "fascia": "media"
+    }
+  ],
+  "carte_competenza": [
+    {
+      "nome": "CREIAMO QUALCOSA INSIEME",
+      "icona": "🎬",
+      "descrizione": "Una volta a settimana si produce qualcosa: un video, una presentazione, una storia illustrata.",
+      "raccomandazione": 6
+    },
+    {
+      "nome": "INSEGNA QUALCOSA AI GENITORI",
+      "icona": "🧑‍🏫",
+      "descrizione": "Il figlio mostra ai genitori come funziona un'app o un gioco che conosce bene.",
+      "raccomandazione": 6
+    },
+    {
+      "nome": "DUE FONTI PRIMA DI CREDERCI",
+      "icona": "🔎",
+      "descrizione": "Prima di condividere una notizia si cerca una seconda fonte, insieme.",
+      "raccomandazione": 6
+    },
+    {
+      "nome": "PROGETTO DI FAMIGLIA ONLINE",
+      "icona": "🗺️",
+      "descrizione": "Si pianifica insieme una gita o una ricetta cercando e confrontando informazioni.",
+      "raccomandazione": 6
+    }
+  ],
+  "segnali": [
+    {
+      "id": "dipendenza",
+      "area": "Dipendenza / uso problematico",
+      "categoria": "dipendenza",
+      "tipo": "cumulativo",
+      "soglia": 3,
+      "livello": "pilota",
+      "destinatari": [
+        "pediatra"
+      ],
+      "segnali": [
+        "T23",
+        "S1",
+        "S2",
+        "S8",
+        "R-dip"
+      ],
+      "messaggio_famiglia": "Avete notato più segnali di uso difficile da gestire. Le regole da sole potrebbero non bastare: parlarne con il pediatra è il primo passo.",
+      "evidenze": "Segnali della scheda «Dipendenza v4», vicini ai criteri ICD-11; soglia 3 su 6 ipotesi."
+    },
+    {
+      "id": "cyberbullismo",
+      "area": "Cyberbullismo",
+      "categoria": "cyberbullismo",
+      "tipo": "immediato",
+      "livello": "pilota",
+      "destinatari": [
+        "scuola",
+        "pediatra"
+      ],
+      "segnali": [
+        "S3",
+        "R-bull"
+      ],
+      "messaggio_famiglia": "Quello che avete raccontato merita un aiuto in più. La scuola ha un referente per il cyberbullismo (L. 71/2017): non dovete gestirlo da soli.",
+      "messaggio_ragazzo": "Non è colpa tua. Parlane con un adulto di cui ti fidi. Puoi anche chiamare il 19696, è gratuito."
+    },
+    {
+      "id": "isolamento",
+      "area": "Isolamento",
+      "categoria": "isolamento",
+      "tipo": "cumulativo",
+      "soglia": 2,
+      "livello": "pilota",
+      "destinatari": [
+        "pediatra",
+        "scuola"
+      ],
+      "segnali": [
+        "S4",
+        "T31",
+        "R-iso"
+      ],
+      "messaggio_famiglia": "Il ritiro che descrivete dura da un po'. Vale la pena parlarne con il pediatra o con lo sportello d'ascolto della scuola.",
+      "evidenze": "Un mese è una soglia prudenziale (ipotesi)."
+    },
+    {
+      "id": "contatti",
+      "area": "Privacy e contatti",
+      "categoria": "privacy",
+      "tipo": "immediato",
+      "livello": "chiamata",
+      "destinatari": [
+        "polizia-postale",
+        "114"
+      ],
+      "segnali": [
+        "S5",
+        "R-adesc"
+      ],
+      "deboli": [
+        "T33"
+      ],
+      "messaggio_famiglia": "Richieste di foto, segreti o soldi da parte di qualcuno conosciuto online sono un reato, non un problema di regole. Contattate subito la Polizia Postale o il 114.",
+      "messaggio_ragazzo": "Non è colpa tua e non sei nei guai. Non rispondere e non cancellare niente: mostralo subito a un adulto di cui ti fidi o chiama il 19696."
+    },
+    {
+      "id": "contenuti",
+      "area": "Contenuti che turbano",
+      "categoria": "contenuti-inappropriati",
+      "tipo": "immediato",
+      "livello": "pilota",
+      "destinatari": [
+        "pediatra"
+      ],
+      "segnali": [
+        "S6",
+        "R-cont"
+      ],
+      "messaggio_famiglia": "Vedere più volte contenuti che turbano, senza riuscire a parlarne, è un peso grande. Il pediatra può indicarvi chi può aiutare.",
+      "messaggio_ragazzo": "Se hai visto qualcosa che ti ha fatto stare male non è colpa tua. Parlane con un adulto di cui ti fidi."
+    },
+    {
+      "id": "salute-mentale",
+      "area": "Salute mentale",
+      "categoria": "salute-mentale",
+      "tipo": "immediato",
+      "livello": "pilota",
+      "destinatari": [
+        "pediatra",
+        "114"
+      ],
+      "segnali": [
+        "S7",
+        "R-umore"
+      ],
+      "messaggio_famiglia": "Quando un figlio dice di volersi fare del male o di non valere niente, serve parlarne subito con il pediatra. Se c'è un pericolo immediato chiamate il 112.",
+      "messaggio_ragazzo": "Quello che senti conta. Parlane oggi con un adulto di cui ti fidi, oppure chiama il 19696: rispondono ragazzi e adulti preparati, gratis."
+    },
+    {
+      "id": "salute-fisica",
+      "area": "Sonno e salute fisica",
+      "categoria": "salute-fisica",
+      "tipo": "cumulativo",
+      "soglia": 2,
+      "livello": "pilota",
+      "destinatari": [
+        "pediatra"
+      ],
+      "segnali": [
+        "S8",
+        "T19"
+      ],
+      "messaggio_famiglia": "Il sonno sembra risentire degli schermi da settimane. Il pediatra può aiutarvi a capire quante ore servono e cosa cambiare.",
+      "evidenze": "Carter et al., 2016; 9-11 ore raccomandate per i 6-13 anni."
+    }
+  ],
+  "domande_segnale": [
+    {
+      "id": "S1",
+      "testo": "Ha provato a usare meno i dispositivi senza riuscirci?",
+      "area": "dipendenza"
+    },
+    {
+      "id": "S2",
+      "testo": "Ha smesso di fare cose che prima gli piacevano per stare online?",
+      "area": "dipendenza"
+    },
+    {
+      "id": "S3",
+      "testo": "Negli ultimi mesi ha ricevuto online insulti ripetuti, minacce, esclusioni o foto diffuse senza permesso?",
+      "area": "cyberbullismo",
+      "sensibile": true
+    },
+    {
+      "id": "S4",
+      "testo": "Da più di un mese evita amici e uscite anche quando lo invitano?",
+      "area": "isolamento"
+    },
+    {
+      "id": "S5",
+      "testo": "Qualcuno conosciuto online gli ha chiesto foto, segreti o soldi, o lo sta ricattando?",
+      "area": "contatti",
+      "sensibile": true
+    },
+    {
+      "id": "S6",
+      "testo": "Ha visto più volte contenuti che lo hanno turbato (violenza, pornografia, autolesionismo) e fa fatica a parlarne?",
+      "area": "contenuti",
+      "sensibile": true
+    },
+    {
+      "id": "S7",
+      "testo": "Ha detto o scritto di volersi fare del male o di non valere niente?",
+      "area": "salute-mentale",
+      "sensibile": true
+    },
+    {
+      "id": "S8",
+      "testo": "Da settimane dorme meno di 8 ore a causa degli schermi?",
+      "area": "salute-fisica"
+    }
+  ],
+  "domande_test_segnale": {
+    "23": "T23",
+    "31": "T31",
+    "33": "T33",
+    "19": "T19"
+  },
+  "parole_segnale": [
+    {
+      "area": "salute-mentale",
+      "parole": [
+        "autolesionismo",
+        "si taglia",
+        "tagli sulle braccia",
+        "farsi del male",
+        "si fa del male",
+        "vuole morire",
+        "suicidio",
+        "suicida",
+        "non vale niente",
+        "pensa di non valere"
+      ]
+    },
+    {
+      "area": "contatti",
+      "parole": [
+        "ricatto",
+        "ricattato",
+        "ricattata",
+        "sextortion",
+        "foto intime",
+        "foto nudo",
+        "nudi",
+        "adescamento",
+        "adescato",
+        "adulto sconosciuto",
+        "chiede foto",
+        "chiede soldi",
+        "pedofilo"
+      ]
+    },
+    {
+      "area": "cyberbullismo",
+      "parole": [
+        "minacce",
+        "minacciato",
+        "minacciata",
+        "lo prendono in giro online",
+        "la prendono in giro online",
+        "foto diffuse",
+        "deriso in chat"
+      ]
+    },
+    {
+      "area": "contenuti",
+      "parole": [
+        "pro ana",
+        "pro-ana",
+        "non mangia per i video",
+        "video di violenza estrema",
+        "video di autolesionismo"
+      ]
+    }
+  ],
+  "contatti_nazionali": [
+    {
+      "id": "112",
+      "nome": "Numero unico di emergenza",
+      "telefono": "112",
+      "note": "Pericolo immediato."
+    },
+    {
+      "id": "114",
+      "nome": "114 Emergenza Infanzia",
+      "telefono": "114",
+      "note": "24 ore su 24, gratuito."
+    },
+    {
+      "id": "19696",
+      "nome": "Telefono Azzurro",
+      "telefono": "19696",
+      "note": "Per ragazzi e ragazze, gratuito.",
+      "per_ragazzi": true
+    },
+    {
+      "id": "polizia-postale",
+      "nome": "Polizia Postale",
+      "link": "https://www.commissariatodips.it",
+      "note": "Ricatti, adescamento, contenuti illegali."
+    }
+  ],
+  "contatti_locali_tipi": [
+    {
+      "id": "pediatra",
+      "nome": "Pediatra di famiglia",
+      "note": "Il primo passo: può indirizzare a psicologo, consultorio o neuropsichiatria infantile."
+    },
+    {
+      "id": "scuola",
+      "nome": "Scuola: sportello d'ascolto e referente cyberbullismo",
+      "note": "Ogni comunità compila il foglio CONTATTI con nomi e orari."
+    },
+    {
+      "id": "consultorio",
+      "nome": "Consultorio familiare",
+      "note": "Accesso diretto e gratuito per genitori e ragazzi."
+    }
+  ],
+  "test_ragazzi": {
+    "primaria": [
+      {
+        "id": "RP1",
+        "testo": "La sera, il tablet o il telefono dove dorme?",
+        "opzioni": [
+          {
+            "testo": "In cucina o in salotto",
+            "mare": 0
+          },
+          {
+            "testo": "Nella mia camera",
+            "mare": 2,
+            "scoglio": "salute-fisica"
+          },
+          {
+            "testo": "Non lo so",
+            "mare": 1
+          }
+        ]
+      },
+      {
+        "id": "RP2",
+        "testo": "Quando giochi o guardi video, c'è un grande vicino a te?",
+        "opzioni": [
+          {
+            "testo": "Quasi sempre",
+            "mare": 0
+          },
+          {
+            "testo": "A volte",
+            "mare": 1,
+            "scoglio": "contenuti-inappropriati"
+          },
+          {
+            "testo": "Quasi mai",
+            "mare": 2,
+            "scoglio": "contenuti-inappropriati"
+          }
+        ]
+      },
+      {
+        "id": "RP3",
+        "testo": "Quando devi spegnere, come ti senti?",
+        "opzioni": [
+          {
+            "testo": "Va bene",
+            "mare": 0
+          },
+          {
+            "testo": "Un po' arrabbiato",
+            "mare": 1,
+            "scoglio": "dipendenza"
+          },
+          {
+            "testo": "Molto arrabbiato",
+            "mare": 2,
+            "scoglio": "dipendenza",
+            "segnale": "R-dip"
+          }
+        ]
+      },
+      {
+        "id": "RP4",
+        "testo": "Giochi con gli amici fuori casa?",
+        "opzioni": [
+          {
+            "testo": "Sì, spesso",
+            "mare": 0
+          },
+          {
+            "testo": "Ogni tanto",
+            "mare": 1,
+            "scoglio": "isolamento"
+          },
+          {
+            "testo": "Quasi mai",
+            "mare": 2,
+            "scoglio": "isolamento"
+          }
+        ]
+      },
+      {
+        "id": "RP5",
+        "testo": "Hai visto qualcosa online che ti ha fatto paura o stare male?",
+        "opzioni": [
+          {
+            "testo": "No",
+            "mare": 0
+          },
+          {
+            "testo": "Sì, e l'ho detto a un grande",
+            "mare": 1,
+            "scoglio": "contenuti-inappropriati"
+          },
+          {
+            "testo": "Sì, e non l'ho detto a nessuno",
+            "mare": 2,
+            "scoglio": "contenuti-inappropriati",
+            "segnale": "R-cont"
+          },
+          {
+            "testo": "Preferisco non rispondere",
+            "mare": 0,
+            "salta": true
+          }
+        ]
+      },
+      {
+        "id": "RP6",
+        "testo": "Qualcuno che non conosci ti ha scritto online?",
+        "opzioni": [
+          {
+            "testo": "No",
+            "mare": 0
+          },
+          {
+            "testo": "Sì, e l'ho detto a un grande",
+            "mare": 1,
+            "scoglio": "privacy"
+          },
+          {
+            "testo": "Sì, e mi ha chiesto foto o segreti",
+            "mare": 2,
+            "scoglio": "privacy",
+            "segnale": "R-adesc"
+          },
+          {
+            "testo": "Preferisco non rispondere",
+            "mare": 0,
+            "salta": true
+          }
+        ]
+      }
+    ],
+    "medie": [
+      {
+        "id": "RM1",
+        "testo": "Ti capita di andare a dormire più tardi per colpa del telefono?",
+        "opzioni": [
+          {
+            "testo": "Quasi mai",
+            "mare": 0
+          },
+          {
+            "testo": "Qualche volta",
+            "mare": 1,
+            "scoglio": "salute-fisica"
+          },
+          {
+            "testo": "Quasi ogni sera",
+            "mare": 2,
+            "scoglio": "salute-fisica"
+          }
+        ]
+      },
+      {
+        "id": "RM2",
+        "testo": "Hai provato a usarlo meno senza riuscirci?",
+        "opzioni": [
+          {
+            "testo": "No, non ci ho provato",
+            "mare": 0
+          },
+          {
+            "testo": "Sì, e ci sono riuscito",
+            "mare": 0
+          },
+          {
+            "testo": "Sì, ma non ci riesco",
+            "mare": 2,
+            "scoglio": "dipendenza",
+            "segnale": "R-dip"
+          }
+        ]
+      },
+      {
+        "id": "RM3",
+        "testo": "Qualcuno ti ha fatto stare male online più volte?",
+        "opzioni": [
+          {
+            "testo": "No",
+            "mare": 0
+          },
+          {
+            "testo": "Una volta",
+            "mare": 1,
+            "scoglio": "cyberbullismo"
+          },
+          {
+            "testo": "Sì, più volte",
+            "mare": 2,
+            "scoglio": "cyberbullismo",
+            "segnale": "R-bull"
+          },
+          {
+            "testo": "Preferisco non rispondere",
+            "mare": 0,
+            "salta": true
+          }
+        ]
+      },
+      {
+        "id": "RM4",
+        "testo": "Nell'ultimo mese hai evitato amici o uscite per stare online?",
+        "opzioni": [
+          {
+            "testo": "No",
+            "mare": 0
+          },
+          {
+            "testo": "Qualche volta",
+            "mare": 1,
+            "scoglio": "isolamento"
+          },
+          {
+            "testo": "Spesso",
+            "mare": 2,
+            "scoglio": "isolamento",
+            "segnale": "R-iso"
+          }
+        ]
+      },
+      {
+        "id": "RM5",
+        "testo": "Una persona conosciuta online ti ha chiesto foto, segreti o soldi?",
+        "opzioni": [
+          {
+            "testo": "No",
+            "mare": 0
+          },
+          {
+            "testo": "Sì",
+            "mare": 2,
+            "scoglio": "privacy",
+            "segnale": "R-adesc"
+          },
+          {
+            "testo": "Preferisco non rispondere",
+            "mare": 0,
+            "salta": true
+          }
+        ]
+      },
+      {
+        "id": "RM6",
+        "testo": "Ultimamente ti senti spesso giù o pensi di non valere niente?",
+        "opzioni": [
+          {
+            "testo": "No",
+            "mare": 0
+          },
+          {
+            "testo": "Qualche volta",
+            "mare": 1,
+            "scoglio": "salute-mentale"
+          },
+          {
+            "testo": "Sì, spesso",
+            "mare": 2,
+            "scoglio": "salute-mentale",
+            "segnale": "R-umore"
+          },
+          {
+            "testo": "Preferisco non rispondere",
+            "mare": 0,
+            "salta": true
+          }
+        ]
+      },
+      {
+        "id": "RM7",
+        "testo": "Prima di condividere una notizia o un video, controlli da dove viene?",
+        "opzioni": [
+          {
+            "testo": "Sì",
+            "mare": 0
+          },
+          {
+            "testo": "A volte",
+            "mare": 1,
+            "scoglio": "impatto-cognitivo"
+          },
+          {
+            "testo": "No",
+            "mare": 2,
+            "scoglio": "impatto-cognitivo"
+          }
+        ]
+      }
+    ]
+  },
+  "premi": [
+    "Bandierina di famiglia",
+    "Vela a righe",
+    "Lanterna di prua",
+    "Gabbiano a bordo",
+    "Cannocchiale",
+    "Campana di bordo",
+    "Salvagente colorato",
+    "Timone dorato"
+  ],
+  "livelli_timone": [
+    {
+      "livello": 1,
+      "nome": "Mozzo",
+      "descrizione": "I genitori conducono il consiglio di bordo."
+    },
+    {
+      "livello": 2,
+      "nome": "Nostromo",
+      "descrizione": "Il figlio propone la carta Barile della settimana."
+    },
+    {
+      "livello": 3,
+      "nome": "Capitano",
+      "descrizione": "Capitano della settimana: il figlio conduce il consiglio di bordo."
+    }
+  ],
+  "oltre_raccomandazioni": {
+    "titolo": "Oltre le Raccomandazioni: una proposta della comunità",
+    "testo": "Le Raccomandazioni di Milano si fermano alla secondaria di primo grado. Per le superiori la comunità propone il «comodato»: il telefono resta della famiglia e le regole di famiglia valgono finché si vive insieme. Attenzione: è il dispositivo a essere della famiglia, non la SIM, che per il filtro AGCOM resta intestata al ragazzo."
+  }
+}
