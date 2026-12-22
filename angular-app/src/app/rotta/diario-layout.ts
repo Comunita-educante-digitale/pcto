@@ -1,4 +1,4 @@
-import { FoglioSemplice, perPagina } from './codici';
+import { FoglioSemplice, pagineCasa } from './codici';
 import { Membro, Riga, membriDellaRiga } from './stato';
 
 /** Geometria del diario A4 (mm). Condivisa da stampa (jsPDF) e lettura della foto (OMR). */
@@ -95,24 +95,32 @@ export function schemaMissioni(): LayoutDiario {
 
 // RS3: colonne e righe sono identiche per il disegno e per il riconoscimento ottico.
 export const colonneCasa = giorniMissioni.map((_,g) => 112+12.4*g);
+/** Cerchio unico delle missioni una tantum. */
+export const cerchioSingolo = {x:112, r:3.3};
 export function geometriaCasa(f:FoglioSemplice) {
   const n = f.ruoli!.length;
-  const capienza = perPagina(n);
-  const primo = (f.pagina ?? 0)*capienza;
-  const ids = f.temi.slice(primo,primo+capienza);
-  const altezza = Math.min(180/ids.length,Math.max(44,n*11+4));
-  const passo = Math.min(11,(altezza-2)/n);
-  const raggio = Math.min(3.3,passo*0.37);
-  const cima = (r:number) => 74+r*altezza;
-  const quota = (r:number,p:number) => cima(r)+altezza/2+(p-(n-1)/2)*passo;
-  return {primo,ids,altezza,passo,raggio,cima,quota,pagine:Math.ceil(f.temi.length/capienza)};
+  const pagine = pagineCasa(f.temi,n,f.vecchio);
+  const righe = pagine[f.pagina ?? 0].map(riga => {
+    const cima = 74+riga.cima;
+    const passo = Math.min(11,(riga.altezza-2)/n);
+    const quota = (p:number) => cima+riga.altezza/2+(riga.una ? 0 : (p-(n-1)/2)*passo);
+    return {...riga,cima,passo,raggio:riga.una ? cerchioSingolo.r : Math.min(3.3,passo*0.37),quota};
+  });
+  const ultima = righe.at(-1)!;
+  return {righe,ids:righe.map(r => r.id),fine:ultima.cima+ultima.altezza,pagine:pagine.length};
 }
 export function schemaCasa(f:FoglioSemplice):LayoutDiario {
   if (!f.ruoli) return schemaMissioni();
-  const geo = geometriaCasa(f);
   const cerchi:CerchioDiario[] = [];
-  geo.ids.forEach((id,r) => f.ruoli!.forEach((_,membro) => {
-    colonneCasa.forEach((x,giorno) => cerchi.push({rigaId:String(id),membro,giorno,x,y:geo.quota(r,membro),r:geo.raggio}));
-  }));
-  return {cerchi,righe:[],caselle:[],altezzaLinea:geo.passo};
+  for (const riga of geometriaCasa(f).righe) {
+    const rigaId = String(riga.id);
+    if (riga.una) {
+      cerchi.push({rigaId,membro:0,giorno:0,x:cerchioSingolo.x,y:riga.quota(0),r:riga.raggio});
+      continue;
+    }
+    f.ruoli.forEach((_,membro) => {
+      colonneCasa.forEach((x,giorno) => cerchi.push({rigaId,membro,giorno,x,y:riga.quota(membro),r:riga.raggio}));
+    });
+  }
+  return {cerchi,righe:[],caselle:[],altezzaLinea:11};
 }

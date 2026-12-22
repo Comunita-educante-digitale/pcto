@@ -1,5 +1,6 @@
 import { etichetteCasa, leggiSemplice, rigaCasa, senzaRegistro } from './codici';
 import { CENTRI_MARCATORI, LayoutDiario, QR } from './diario-layout';
+import { unaTantum } from './missioni';
 
 /**
  * Lettura della foto del diario, senza OpenCV: quattro quadrati agli angoli →
@@ -263,27 +264,37 @@ export async function leggiWord(file:File) {
   const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const nodes = (e:Element|Document, name:string) => Array.from(e.getElementsByTagNameNS(ns,name));
   const text = (e:Element) => nodes(e,'t').map(t => t.textContent).join('').trim();
-  const codici = nodes(doc,'p').map(p => text(p).replace(/[\s\u200b\u00ad]/g,'')).filter(t => /^RS[1-6]-/.test(t));
+  const codici = nodes(doc,'p').map(p => text(p).replace(/[\s\u200b\u00ad]/g,'')).filter(t => /^RS[1-7]-/.test(t));
   const f = leggiSemplice(codici[0] ?? '');
   const tabelle = nodes(doc,'tbl');
   if (!f || codici.length!==1 || tabelle.length!==f.temi.length) throw new Error();
   const nomi = etichetteCasa(f.ruoli);
   const segni = senzaRegistro(nomi.length);
-  tabelle.forEach((table,i) => {
+  const segnato = (valore:string) => {
+    if (/^[xX×✓✔☑●1]$/.test(valore)) return true;
+    if (!/^(0|–|-|○|☐)?$/.test(valore)) throw new Error();
+    return false;
+  };
+  const lette = new Set<number>();
+  for (const table of tabelle) {
     const rows = nodes(table,'tr').map(row => nodes(row,'tc').map(text));
-    const id = f.temi[i];
-    if (rows.length !== nomi.length+1 || rows.some(row => row.length !== 8) || rows[0][0] !== `M${id+1} · Chi`) throw new Error();
+    const [,numero,tipo] = /^M(\d+) · (Chi|Una tantum)$/.exec(rows[0]?.[0] ?? '') ?? [];
+    const id = Number(numero)-1;
+    if (!f.temi.includes(id) || lette.has(id)) throw new Error();
+    lette.add(id);
+    if (!f.vecchio && unaTantum.has(id)) {
+      if (tipo === 'Chi' || rows.length !== 2 || rows.some(row => row.length !== 2)) throw new Error();
+      nomi.forEach((_,p) => segni[rigaCasa(id,p)] = 0);
+      segni[rigaCasa(id,0)] = Number(segnato(rows[1][1]));
+      continue;
+    }
+    if (tipo !== 'Chi' || rows.length !== nomi.length+1 || rows.some(row => row.length !== 8)) throw new Error();
     nomi.forEach((nome,p) => {
       const [persona,...giorni] = rows[p+1];
       if (persona !== nome) throw new Error();
-      let maschera = 0;
-      giorni.forEach((valore,g) => {
-        if (/^[xX×✓✔☑●1]$/.test(valore)) maschera |= 1<<g;
-        else if (!/^(0|–|-|○|☐)?$/.test(valore)) throw new Error();
-      });
-      segni[rigaCasa(id,p)] = maschera;
+      segni[rigaCasa(id,p)] = giorni.reduce((maschera,valore,g) => segnato(valore) ? maschera | 1<<g : maschera,0);
     });
-  });
+  }
   return {f,segni};
 }
 

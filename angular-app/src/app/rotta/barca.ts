@@ -1,10 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 
 /**
- * La barca della famiglia. Cresce con le settimane navigate (livello 0: barchetta,
- * 1: veliero a due alberi, 2: veliero a tre alberi) e mostra i regali vinti
- * (un bit per regalo, vedi `regaliBarca`). Coordinate dell'illustrazione: albero
- * maestro a x=122, ponte a y=214. Uso: <g rdBarca [vela]="…" [regali]="…" [livello]="…" />.
+ * La barca della famiglia. Ogni volta che un'area passa di livello si aggiunge un pezzo
+ * (`miglioramenti`, vedi `miglioramentiBarca`): da barchetta a grande veliero a tre alberi.
+ * Mostra anche i regali vinti (un bit per regalo, vedi `regaliBarca`). Coordinate dell'illustrazione: albero
+ * maestro a x=122, ponte a y=214. Uso: <g rdBarca [vela]="…" [regali]="…" [miglioramenti]="…" />.
  */
 @Component({
   selector: 'g[rdBarca]',
@@ -12,12 +12,16 @@ import { Component, computed, input } from '@angular/core';
     @if (ha(12)) {
       <svg:path d="M206 246q10-16 22-4M212 240l-4-5M226 254q10-14 20-2" stroke="#2f7f9a" stroke-width="5" fill="none" stroke-linecap="round"/>
     }
-    @if (livello() >= 1) {
+    @if (alberi() >= 1) {
       <svg:path d="M58 214v-86" stroke="#163d48" stroke-width="3.5"/>
       <svg:path d="M54 134Q38 172 30 206l24-2Z" [attr.fill]="ha(13) ? '#5f9a7c' : '#fffdf0'"/>
     }
-    @if (livello() >= 2) {
-      <svg:path d="M232 214l26-14" stroke="#163d48" stroke-width="3"/>
+    @if (miglioramenti() >= 4) {
+      <!-- Bompresso con fiocco -->
+      <svg:path [attr.d]="fiocco()" fill="#ffd9a0" stroke="#163d48" stroke-width="1"/>
+      <svg:path [attr.d]="'M' + (destra() - 6) + ' 215l30-15'" stroke="#163d48" stroke-width="3.5" stroke-linecap="round"/>
+    }
+    @if (alberi() >= 2) {
       <svg:path d="M204 214v-92" stroke="#163d48" stroke-width="3.5"/>
       <svg:path d="M208 128q24 30 28 78l-28-2Z" [attr.fill]="vela()"/>
     }
@@ -55,8 +59,37 @@ import { Component, computed, input } from '@angular/core';
       <svg:path d="M96 178q13 14 26 0" stroke="#e46b52" stroke-width="4" fill="none"/>
       <svg:path d="M96 178q13 14 26 0" stroke="#ffd063" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>
     }
+    @if (miglioramenti() >= 3) {
+      <!-- Cabina di coperta -->
+      <svg:path d="M134 214v-19h42v19Z" fill="#b9793f"/>
+      <svg:path d="M130 195l5-7h40l5 7Z" fill="#7d4a22"/>
+      <svg:path d="M141 199h8v6h-8ZM157 199h8v6h-8Z" fill="#ffe9a8" stroke="#7d4a22" stroke-width="1.2"/>
+    }
+    @if (miglioramenti() >= 6) {
+      <!-- Ponte di poppa -->
+      <svg:path d="M25 215v-17h33v17Z" fill="#8a5a2b"/>
+      <svg:path d="M23 198h37M26 198v-8M36 198v-8M46 198v-8M56 198v-8M23 190h37" stroke="#ffcf68" stroke-width="2"/>
+      <svg:path d="M32 203h7v6h-7ZM45 203h7v6h-7Z" fill="#ffe9a8"/>
+    }
     <svg:path [attr.d]="scafo()" fill="#133b47"/>
+    @if (miglioramenti() >= 1) {
+      <!-- Scafo rinforzato: assi e costole di legno -->
+      <svg:path [attr.d]="assi()" stroke="#c98b4b" stroke-width="3" fill="none"/>
+    }
     <svg:path [attr.d]="fascia()" fill="#ffcf68"/>
+    @if (miglioramenti() >= 7) {
+      <!-- Polena dorata -->
+      <svg:path d="M230 216q14-2 15-14 7 2 5 10-4 12-20 12Z" fill="#e8b23a" stroke="#8a5a14" stroke-width="1"/>
+      <svg:circle cx="248" cy="200" r="4.5" fill="#e8b23a" stroke="#8a5a14" stroke-width="1"/>
+    }
+    @if (miglioramenti() >= 8) {
+      @for (x of [66, 90, 126, 150, 174, 198]; track x) {
+        <svg:circle [attr.cx]="x" cy="235" r="4" fill="#ffe9a8" stroke="#c98b4b" stroke-width="1.6"/>
+      }
+    }
+    @for (s of stelle(); track s) {
+      <svg:path [attr.d]="'M' + s + ' 216.6l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z'" fill="#d8573c"/>
+    }
     @if (ha(2)) {
       <svg:path d="M186 214v-16" stroke="#163d48" stroke-width="2.5"/>
       <svg:circle cx="186" cy="192" r="10" fill="#ffe27a" opacity=".35"/>
@@ -97,18 +130,26 @@ import { Component, computed, input } from '@angular/core';
 export class RdBarca {
   readonly vela = input('#e95a36');
   readonly regali = input(0);
-  readonly livello = input(0);
+  /** Somma dei livelli raggiunti nelle aree: ogni passaggio aggiunge un pezzo (vedi `miglioramentiBarca`). */
+  readonly miglioramenti = input(0);
 
-  readonly scafo = computed(() => ['M59 214h131l-22 23H82Z', 'M30 214h160l-22 23H52Z', 'M30 214h206l-26 23H52Z'][this.livello()]);
-  readonly fascia = computed(() => ['M65 220h120l-4 4H69Z', 'M36 220h149l-4 4H40Z', 'M36 220h194l-4 4H40Z'][this.livello()]);
-  readonly scia = computed(() => ['M65 238q22-5 49 0t71 0', 'M36 238q36-5 75 0t75 0', 'M36 238q48-5 96 0t96 0'][this.livello()]);
+  /** Alberi oltre al maestro. */
+  readonly alberi = computed(() => this.miglioramenti() >= 5 ? 2 : this.miglioramenti() >= 2 ? 1 : 0);
+  readonly destra = computed(() => this.alberi() === 2 ? 236 : 190);
+  readonly scafo = computed(() => this.miglioramenti() >= 8 ? 'M24 214h216l-26 32H50Z'
+    : ['M59 214h131l-22 23H82Z', 'M30 214h160l-22 23H52Z', 'M30 214h206l-26 23H52Z'][this.alberi()]);
+  readonly fascia = computed(() => this.miglioramenti() >= 8 ? 'M28 217h208l-6 8H35Z'
+    : ['M65 220h120l-4 4H69Z', 'M36 220h149l-4 4H40Z', 'M36 220h194l-4 4H40Z'][this.alberi()]);
+  readonly assi = computed(() => this.miglioramenti() >= 8 ? 'M46 243h172M112 226v17'
+    : ['M75 230h100M96 225v11M124 225v11M152 225v11', 'M46 230h129M70 225v11M124 225v11M152 225v11',
+      'M46 230h171M70 225v11M124 225v11M178 225v11'][this.alberi()]);
+  readonly scia = computed(() => this.miglioramenti() >= 8 ? 'M34 247q48-5 98 0t98 0'
+    : ['M65 238q22-5 49 0t71 0', 'M36 238q36-5 75 0t75 0', 'M36 238q48-5 96 0t96 0'][this.alberi()]);
+  readonly fiocco = computed(() => this.alberi() === 2 ? 'M206 126L258 202l-22 5Z' : 'M124 108L212 202l-28 4Z');
+  /** Una stella per ogni livello oltre l'ottavo, lungo la fiancata. */
+  readonly stelle = computed(() => Array.from({ length: Math.max(0, this.miglioramenti() - 8) }, (_, i) => 40 + i * 12.4));
 
   ha(i: number): boolean {
     return !!(this.regali() & (1 << i));
   }
-}
-
-/** La barchetta diventa veliero a due alberi dalla 4ª settimana e a tre dalla 8ª. */
-export function livelloBarca(settimane: number): number {
-  return settimane >= 8 ? 2 : settimane >= 4 ? 1 : 0;
 }

@@ -1,8 +1,11 @@
 import { RottaCore, cercaParoleSegnale, valutaSegnali } from './core';
-import { regaliBarca, comprimiStorico, budgetStorico, etichetteCasa, rigaCasa, perPagina, codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
+import { regaliBarca, comprimiStorico, budgetStorico, etichetteCasa, rigaCasa, pagineCasa, codiceSemplice, leggiSemplice, senzaRegistro, codificaDiario, codificaMappa, decodificaDiario, decodificaMappa } from './codici';
 import { Membro, Riga, Rotta, Settimana, areePersistenti, calcolaMare, membriDellaRiga, settimanaVuota } from './stato';
 import { matriceQr } from './qr';
-import { schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
+import { geometriaCasa, schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
+import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, temi as missioni, unaTantum } from './missioni';
+import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
+import { leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
 declare const CORE: RottaCore;
@@ -113,7 +116,7 @@ describe('Foglio delle missioni di famiglia', () => {
     for (let scelta = 1; scelta < 64; scelta++) {
       const temi = [0,1,2,3,4,5].filter(i => scelta & (1 << i));
       const f = {...base, temi};
-      const {storico, ...letto} = leggiSemplice(codiceSemplice(f))!;
+      const {storico, vecchio, ...letto} = leggiSemplice(codiceSemplice(f))!;
       expect(letto).toEqual(f);
     }
   });
@@ -128,11 +131,11 @@ describe('Foglio delle missioni di famiglia', () => {
     const temi = [0,8,12,31,34,38];
     temi.forEach((id,i) => prima[id] = i === 5 ? 127 : i);
     const f = {...base,temi,prima};
-    const {storico, ...letto} = leggiSemplice(codiceSemplice(f))!;
+    const {storico, vecchio, ...letto} = leggiSemplice(codiceSemplice(f))!;
     expect(letto).toEqual(f);
     expect(storico).toEqual([{temi,conteggi:[0,1,1,2,1,7]}]);
     expect(leggiSemplice(codiceSemplice({...f,temi:[2,2]}))).toBeNull();
-    expect(leggiSemplice(codiceSemplice({...f,temi:[39]}))).toBeNull();
+    expect(leggiSemplice(codiceSemplice({...f,temi:[numeroMissioni]}))).toBeNull();
   });
   it('rifiuta errori di trascrizione e codici di altre attività', () => {
     expect(leggiSemplice(codiceSemplice(base).replace('-8-', '-7-'))).toBeNull();
@@ -152,7 +155,8 @@ describe('Una riga per ogni partecipante', () => {
       const ruoli = Array.from({length:n},(_,p) => p);
       const storico = [{temi:base.temi,conteggi:base.temi.flatMap(id => ruoli.map((_,p) => (id+p)%8))}];
       const chiavi = new Set<string>();
-      for (let pagina=0; pagina<Math.ceil(6/perPagina(n)); pagina++) {
+      const singole = base.temi.filter(id => unaTantum.has(id)).length;
+      for (let pagina=0; pagina<pagineCasa(base.temi,n).length; pagina++) {
         const foglio = {...base,ruoli,pagina,prima:senzaRegistro(n),storico};
         const letto = leggiSemplice(codiceSemplice(foglio))!;
         expect(letto.storico).toEqual(storico);
@@ -163,7 +167,7 @@ describe('Una riga per ogni partecipante', () => {
           chiavi.add(chiaveCerchio(c.rigaId,c.membro,c.giorno));
         }
       }
-      expect(chiavi.size).toBe(6*n*7);
+      expect(chiavi.size).toBe((6-singole)*n*7+singole);
     }
   });
 });
@@ -180,7 +184,7 @@ describe('Storico di più settimane nel QR', () => {
   });
   it('oltre il limite riassume le settimane vecchie senza perdere i totali', () => {
     const ruoli = Array.from({length:10},(_,p) => p);
-    const storico = Array.from({length:30},(_,w) => ({temi:[0,5,11,20,30,38], conteggi:Array.from({length:60},(_,k) => (k*3+w)%8)}));
+    const storico = Array.from({length:30},(_,w) => ({temi:[0,5,8,20,29,37], conteggi:Array.from({length:60},(_,k) => (k*3+w)%8)}));
     const atteso = Array.from({length:10},(_,p) => storico.reduce((t,s) => t+s.temi.reduce((u,_,i) => u+s.conteggi[i*10+p],0),0));
     const f = {...base, ruoli, tappe:30, prima:senzaRegistro(10), storico};
     const codice = codiceSemplice(f);
@@ -188,7 +192,7 @@ describe('Storico di più settimane nel QR', () => {
     const giorni = ruoli.map((_,p) => (letto.totale?.giorni[p] ?? 0) + letto.storico!.reduce((t,s) => t+s.temi.reduce((u,_,i) => u+s.conteggi[i*10+p],0),0));
     expect(giorni).toEqual(atteso);
     expect((letto.totale?.settimane ?? 0) + letto.storico!.length).toBe(30);
-    expect(codice.length < budgetStorico+80).toBe(true);
+    expect(codice.length < budgetStorico+150).toBe(true);
     expect(matriceQr(codice).length <= 69).toBe(true);
   });
   it('rifiuta storici impossibili', () => {
@@ -221,5 +225,108 @@ describe('Regali per la barca nel QR', () => {
   it('non accetta più regali delle settimane navigate', () => {
     expect(leggiSemplice(codiceSemplice({...base, tappe:1, regali:0b111}))).toBeNull();
     expect(leggiSemplice(codiceSemplice({...base, tappe:1, regali:0b11}))?.regali).toBe(3);
+  });
+});
+
+describe('Fogli stampati prima delle missioni una tantum', () => {
+  it('conserva sette cerchi per persona e la stessa geometria', () => {
+    const rs5 = leggiSemplice('RS5-G20-8-000409-2-01-TUTT1X-0-73-0-A1')!;
+    expect(rs5.vecchio).toBe(true);
+    expect(schemaCasa(rs5).cerchi.length).toBe(3*2*7);
+    // PEGI (11) e filtri (18) oggi sono una tantum, ma sul foglio vecchio hanno la riga intera.
+    const f = {...rs5,temi:[0,11,18]};
+    expect(geometriaCasa(f).righe.map(r => [r.cima,r.altezza,r.una])).toEqual([[74,44,false],[118,44,false],[162,44,false]]);
+    expect(pagineCasa([0,1,2,3,4,5],4,true).map(p => p.map(r => r.altezza))).toEqual([[30,30,30,30,30,30]]);
+  });
+});
+
+describe('Missioni una tantum, livelli ed equipaggio nel QR', () => {
+  const ruoli = [0,1,3];
+  const equipaggio = ruoli.map((r,p) => ({...nuovoMarinaio(r,p),punti:p*5,stanco:p === 2})).map(({ruolo,...a}) => a);
+  const f = {inizio:new Date(2027,2,1).getTime(), tappe:4, temi:[0,14,18,44], medie:false, taglia:0, vela:0, serie:'L1V3LL', pagina:0,
+    ruoli, prima:senzaRegistro(3), regali:0, equipaggio, livelli:[1,2,0,0,3,0,0,1], fatte:[0,7,14,39,83], responsabili:{14:1} as Record<number,number>};
+  it('andata e ritorno di tutto lo stato', () => {
+    const letto = leggiSemplice(codiceSemplice(f))!;
+    expect(letto.equipaggio).toEqual(equipaggio);
+    expect(letto.livelli).toEqual(f.livelli);
+    expect(letto.fatte).toEqual(f.fatte);
+    expect(letto.responsabili).toEqual({14:1});
+    expect(!!letto.vecchio).toBe(false);
+    expect(leggiSemplice(codiceSemplice({...f,responsabili:{14:7}}))).toBeNull();
+  });
+  it('ogni aspetto si ritrova', () => {
+    for (let n = 0; n < 1080; n++) {
+      const a = leggiAvatar(n.toString(36).toUpperCase().padStart(2,'0')+'3')!;
+      expect(scriviAvatar(a)).toBe(n.toString(36).toUpperCase().padStart(2,'0')+'3');
+    }
+    expect(leggiAvatar('ZZ0')).toBeNull();
+  });
+  it('una tantum in fondo, con un solo cerchio dentro il foglio', () => {
+    expect(geometriaCasa(f).ids).toEqual([0,44,14,18]);
+    const cerchi = schemaCasa(f).cerchi;
+    expect(cerchi.length).toBe(2*3*7+2);
+    expect(cerchi.filter(c => c.rigaId === '14').length).toBe(1);
+    for (let n = 1; n <= 10; n++) {
+      for (const temi of [[0,1,14,18,33,38],[6,7,11,13,14,15],[0,1,2,3,4,14]]) {
+        const pagine = pagineCasa(temi,n);
+        expect(pagine.flat().map(r => r.id).sort((a,b) => a-b)).toEqual(temi);
+        expect(pagine.every(p => p.at(-1)!.cima+p.at(-1)!.altezza < 180.001)).toBe(true);
+        expect(pagine.length <= 6).toBe(true);
+      }
+    }
+  });
+  it('il QR più pieno resta leggibile', () => {
+    const tanti = Array.from({length:10},(_,p) => p);
+    const storico = Array.from({length:12},(_,w) => ({temi:[0,1,2,3,4,5],conteggi:Array.from({length:60},(_,k) => (k+w)%8)}));
+    const codice = codiceSemplice({...f,ruoli:tanti,equipaggio:undefined,prima:senzaRegistro(10),tappe:12,storico,
+      temi:[6,7,11,13,14,15],responsabili:{},fatte:Array.from({length:numeroMissioni},(_,i) => i)});
+    expect(leggiSemplice(codice)?.fatte?.length).toBe(numeroMissioni);
+    expect(matriceQr(codice).length <= 69).toBe(true);
+  });
+});
+
+describe('Regole del gioco', () => {
+  it('basta un ragazzo in difficoltà perché la missione non sia superata; sui genitori si soprassiede', () => {
+    expect(superata(0,[7,7,7],[0,1,3])).toBe(true);
+    expect(superata(0,[0,1,4],[0,1,3])).toBe(true);
+    expect(superata(0,[7,7,7,2],[0,1,3,2])).toBe(false);
+    expect(superata(0,[2,7],[0,1])).toBe(false);
+  });
+  it('spiega chi non ce l’ha fatta', () => {
+    const nomi = ['Mamma','Papà','Figlio'];
+    expect(motivoMissione(0,[7,7,2],[0,1,3],nomi)).toContain('Figlio (2 su 7)');
+    expect(motivoMissione(0,[1,1,2],[0,1,3],nomi)).toContain('L’intera famiglia');
+    expect(motivoMissione(0,[7,1,6],[0,1,3],nomi)).toContain('Superata!');
+    expect(motivoMissione(14,[0,0,0],[0,1,3],nomi,1)).toContain('Papà');
+  });
+  it('si sale di livello con almeno il 70% delle missioni', () => {
+    const cinque = aree[3].proposte;
+    expect(cinque.length).toBe(5);
+    expect(avanzamento(3,0,cinque.slice(0,3)).pronta).toBe(false);
+    expect(avanzamento(3,0,cinque.slice(0,4)).pronta).toBe(true);
+    expect(avanzamento(3,3,[]).pronta).toBe(false);
+  });
+  it('la stazione di ricarica genera la missione di ogni giorno e non si ripropone', () => {
+    const prima = proposteArea(1,0,[]);
+    expect(prima.includes(14) && !prima.includes(39)).toBe(true);
+    const fatte = aggiungiFatte([],{temi:[14],conteggi:[0,1,0]},[0,1,3]);
+    expect(fatte).toEqual([14]);
+    const dopo = proposteArea(1,0,fatte);
+    expect(dopo[0]).toBe(39);
+    expect(dopo.includes(14)).toBe(false);
+  });
+  it('migliora solo l’avatar di chi ha rispettato gli impegni', () => {
+    const s = {temi:[0,14],conteggi:[7,2,5, 0,1,0]};
+    expect([0,1,2].map(p => haRispettato(p,s,3))).toEqual([true,false,true]);
+    const sola = {temi:[14],conteggi:[0,1,0]};
+    expect([0,1,2].map(p => haRispettato(p,sola,3,{14:1}))).toEqual([false,true,false]);
+  });
+  it('ogni missione ha un’area, un’isola e un livello', () => {
+    expect(aree.length).toBe(isole.length);
+    missioni.forEach((_,id) => expect(aree.some((_,a) => missioniArea(a).includes(id))).toBe(true));
+    Object.entries(generate).forEach(([madre,figlia]) => {
+      expect(unaTantum.has(Number(madre)) && !unaTantum.has(figlia)).toBe(true);
+      expect(areaDi(figlia)).toBe(areaDi(Number(madre)));
+    });
   });
 });

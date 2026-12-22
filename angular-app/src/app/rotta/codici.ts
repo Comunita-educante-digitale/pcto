@@ -1,5 +1,8 @@
 import { Fascia } from './core';
 import { Mare } from './stato';
+import { AvatarFoglio, leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
+import { livelloMassimo } from './gioco';
+import { aree, numeroMissioni, unaTantum } from './missioni';
 
 /**
  * Codici brevi (niente nomi, niente testo libero): stanno in un QR poco denso
@@ -82,8 +85,18 @@ export interface FoglioSemplice {
   pagina?: number;
   storico?: SettimanaPassata[];
   totale?: Totale;
-  /** Regali per la barca: un bit per ciascuno degli otto accessori. */
+  /** Regali per la barca: un bit per accessorio (vedi `regaliBarca`). */
   regali?: number;
+  /** Un avatar per ogni ruolo, nello stesso ordine. */
+  equipaggio?: AvatarFoglio[];
+  /** Livello raggiunto in ciascuna area. */
+  livelli?: number[];
+  /** Missioni superate almeno una volta, in ordine crescente. */
+  fatte?: number[];
+  /** Chi ha detto «Lo faccio io»: missione una tantum → posto nell'equipaggio. */
+  responsabili?: Record<number,number>;
+  /** Foglio stampato prima delle missioni una tantum: ogni missione ha sette cerchi per persona. */
+  vecchio?: boolean;
 }
 
 /** Regali per la barca. Gli indici 0-7 sono quelli dei fogli RS5 e non cambiano significato. */
@@ -104,9 +117,8 @@ export interface Totale {
   possibili: number;
   giorni: number[];
 }
-export const budgetStorico = 200;
+export const budgetStorico = 150;
 
-export const numeroMissioni = 39;
 export const ruoliCasa = ['Mamma','Papà','Figlia','Figlio','Genitore','Adulto','Ragazza','Ragazzo','Nonna','Nonno','Persona'];
 export const maxCasa = 10;
 export const senzaRegistro = (n = 1) => Array<number>(numeroMissioni*n).fill(-1);
@@ -118,8 +130,41 @@ export function etichetteCasa(ruoli?:number[]): string[] {
     return ruoliCasa[r] + (ruoli.indexOf(r) === ruoli.lastIndexOf(r) ? '' : ' '+indice);
   });
 }
-export function perPagina(n:number) {
-  return Math.floor(180 / Math.max(30, n*7+2));
+
+export interface RigaPagina {
+  id: number;
+  una: boolean;
+  /** Distanza dall'inizio dell'area delle missioni e altezza, in mm. */
+  cima: number;
+  altezza: number;
+}
+/**
+ * Divide le missioni tra le pagine A4: prima quelle di ogni giorno, poi le una tantum, che occupano
+ * meno spazio perché hanno un solo cerchio. Nei fogli vecchi ogni missione ha sette cerchi per persona.
+ */
+export function pagineCasa(temi:number[], n:number, vecchio = false): RigaPagina[][] {
+  const spazio = 180;
+  const singola = (id:number) => !vecchio && unaTantum.has(id);
+  const minima = (id:number) => singola(id) ? 26 : Math.max(30,n*7+2);
+  const comoda = (id:number) => singola(id) ? 30 : Math.max(44,n*11+4);
+  const somma = (ids:number[], altezza:(id:number) => number) => ids.reduce((t,id) => t+altezza(id),0);
+  const pagine: number[][] = [];
+  for (const id of [...temi.filter(i => !singola(i)),...temi.filter(singola)]) {
+    const ultima = pagine.at(-1);
+    if (ultima && somma(ultima,minima)+minima(id) <= spazio) ultima.push(id);
+    else pagine.push([id]);
+  }
+  return pagine.map(ids => {
+    const [stretta,larga] = [somma(ids,minima),somma(ids,comoda)];
+    const agio = larga <= spazio ? 1 : (spazio-stretta)/(larga-stretta);
+    let cima = 0;
+    return ids.map(id => {
+      const altezza = minima(id)+(comoda(id)-minima(id))*agio;
+      const riga = {id,una:singola(id),cima,altezza};
+      cima += altezza;
+      return riga;
+    });
+  });
 }
 const base36 = (n: number) => n.toString(36).toUpperCase();
 function controlloFoglio(s: string): string {
@@ -138,13 +183,28 @@ export function codiceSemplice(f: FoglioSemplice): string {
     // Identificativo casuale del foglio, non della famiglia. Nessun nome libero nel QR.
     const ruoli = f.ruoli.map(base36).join('');
     const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,f.ruoli.length);
-    const dati = ['RS6',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
-      f.serie,base36(f.pagina ?? 0),base36(f.regali ?? 0).padStart(4,'0'),scriviStorico(storico,totale) || '0'].join('-');
+    const equipaggio = f.ruoli.map((r,p) => scriviAvatar(f.equipaggio?.[p] ?? nuovoMarinaio(r,p))).join('');
+    const livelli = aree.reduce((t,_,a) => t+(f.livelli?.[a] ?? 0)*4**a,0);
+    const incarichi = f.temi.filter(id => unaTantum.has(id)).map(id => base36(f.responsabili?.[id] ?? 10)).join('');
+    const dati = ['RS7',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
+      f.serie,base36(f.pagina ?? 0),base36(f.regali ?? 0).padStart(4,'0'),
+      equipaggio,base36(livelli).padStart(4,'0'),scriviFatte(f.fatte ?? []),incarichi || 'X',
+      scriviStorico(storico,totale) || '0'].join('-');
     return dati+'-'+controlloFoglio(dati);
   }
   const settimana = f.prima.map((x,i) => x < 0 ? '' : base36(i*128+x).padStart(3,'0')).join('') || '0';
   const testo = ['RS2',base36(data),base36(f.tappe),selezione,base36(opzioni),settimana].join('-');
   return testo+'-'+controlloFoglio(testo);
+}
+
+/** Cinque missioni per carattere, senza gli zeri finali. */
+function scriviFatte(fatte:number[]): string {
+  const gruppi = Array.from({length:Math.ceil(numeroMissioni/5)},(_,k) =>
+    base36([0,1,2,3,4].reduce((t,b) => t+(fatte.includes(k*5+b) ? 1<<b : 0),0)));
+  return gruppi.join('').replace(/0+$/,'') || '0';
+}
+function leggiFatte(testo:string): number[] {
+  return [...testo].flatMap((c,k) => [0,1,2,3,4].filter(b => parseInt(c,36) & (1<<b)).map(b => k*5+b));
 }
 
 function scriviStorico(storico:SettimanaPassata[], totale?:Totale): string {
@@ -162,8 +222,11 @@ export function comprimiStorico(storico:SettimanaPassata[], totale:Totale|undefi
     settimane = settimane.slice(1);
     somma ??= {settimane:0,possibili:0,giorni:Array(persone).fill(0)};
     somma.settimane++;
-    somma.possibili += 7*vecchia.temi.length;
-    vecchia.temi.forEach((_,i) => somma!.giorni.forEach((_,p) => somma!.giorni[p] += vecchia.conteggi[i*persone+p]));
+    somma.possibili += 7*vecchia.temi.filter(id => !unaTantum.has(id)).length;
+    // Le una tantum non hanno giorni da sommare: restano tra le missioni fatte.
+    vecchia.temi.forEach((id,i) => {
+      if (!unaTantum.has(id)) somma!.giorni.forEach((_,p) => somma!.giorni[p] += vecchia.conteggi[i*persone+p]);
+    });
   }
   return {storico:settimane,totale:somma};
 }
@@ -205,8 +268,39 @@ function daMaschere(prima:number[], temi:number[], persone:number): SettimanaPas
   return [{temi:usate.length ? usate : presenti,conteggi:usate.flatMap(id => Array.from({length:persone},(_,p) => conta(Math.max(0,prima[rigaCasa(id,p)]))))}];
 }
 
+/** RS7: equipaggio, livelli, missioni fatte e responsabili stanno prima dello storico. */
+function leggiCasa(s:string): FoglioSemplice | null {
+  const forma = /^RS7-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[0-9A-Z]{4}-[0-9A-Z]{3,30}-[0-9A-Z]{4}-[0-9A-V]{1,20}-(X|[0-9A]{1,6})-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/;
+  if (!forma.test(s) || controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
+  const parti = s.split('-');
+  const base = ['RS2',...parti.slice(1,5),'0'].join('-');
+  const f = leggiSemplice(base+'-'+controlloFoglio(base));
+  const ruoli = [...parti[5]].map(c => parseInt(c,36));
+  const n = ruoli.length;
+  const pagina = Number(parti[7]);
+  const regali = parseInt(parti[8],36);
+  const sommaLivelli = parseInt(parti[10],36);
+  const fatte = leggiFatte(parti[11]);
+  const passato = leggiStorico(parti[13],n);
+  if (!f || !passato || parti[9].length !== n*3 || sommaLivelli >= 4**aree.length) return null;
+  if (pagina >= pagineCasa(f.temi,n).length || fatte.some(id => id >= numeroMissioni)) return null;
+  if (passato.storico.length+(passato.totale?.settimane ?? 0) > f.tappe) return null;
+  // Un regalo per settimana conclusa; il foglio compilato può già contenere quello della settimana stessa.
+  if (!(regali < 1 << regaliBarca.length) || contaRegali(regali) > f.tappe+1) return null;
+  const equipaggio = parti[9].match(/.../g)!.map(leggiAvatar);
+  if (equipaggio.some(a => !a)) return null;
+  const livelli = aree.map((_,a) => Math.min(livelloMassimo,Math.floor(sommaLivelli/4**a)%4));
+  const singole = f.temi.filter(id => unaTantum.has(id));
+  const incarichi = parti[12] === 'X' ? '' : parti[12];
+  if (incarichi.length !== singole.length || [...incarichi].some(c => c !== 'A' && Number(c) >= n)) return null;
+  const responsabili = Object.fromEntries(singole.flatMap((id,i) => incarichi[i] === 'A' ? [] : [[id,Number(incarichi[i])]]));
+  return {...f,ruoli,pagina,serie:parti[6],prima:senzaRegistro(n),regali,
+    equipaggio:equipaggio as AvatarFoglio[],livelli,fatte,responsabili,...passato,vecchio:undefined};
+}
+
 export function leggiSemplice(codice: string): FoglioSemplice | null {
   const s = codice.trim().toUpperCase();
+  if (s.startsWith('RS7-')) return leggiCasa(s);
   if (s.startsWith('RS4-') || s.startsWith('RS5-') || s.startsWith('RS6-')) {
     const nuovo = !s.startsWith('RS4-');
     const cifre = s.startsWith('RS6-') ? 4 : 2;
@@ -223,7 +317,7 @@ export function leggiSemplice(codice: string): FoglioSemplice | null {
     const ruoli = [...parti[5]].map(c => parseInt(c,36));
     const pagina = Number(parti[7]);
     const passato = leggiStorico(parti[9],ruoli.length);
-    if (!f || !passato || pagina*perPagina(ruoli.length) >= f.temi.length) return null;
+    if (!f || !passato || pagina >= pagineCasa(f.temi,ruoli.length,true).length) return null;
     if (passato.storico.length + (passato.totale?.settimane ?? 0) > f.tappe) return null;
     // Un regalo per settimana conclusa; il foglio compilato può già contenere quello della settimana stessa.
     if (!(regali < 1 << regaliBarca.length) || contaRegali(regali) > f.tappe+1) return null;
@@ -237,7 +331,7 @@ export function leggiSemplice(codice: string): FoglioSemplice | null {
     const f = leggiSemplice(base+'-'+controlloFoglio(base));
     const ruoli = [...parti[5]].map(c => parseInt(c,36));
     const pagina = Number(parti[7]);
-    if (!f || pagina*perPagina(ruoli.length) >= f.temi.length) return null;
+    if (!f || pagina >= pagineCasa(f.temi,ruoli.length,true).length) return null;
     const prima = senzaRegistro(ruoli.length);
     if (parti[8] !== '0') {
       if (parti[8].length !== f.temi.length*ruoli.length*2) return null;
@@ -275,5 +369,6 @@ export function leggiSemplice(codice: string): FoglioSemplice | null {
       prima[id] = n % 128;
     }
   }
-  return {inizio,tappe,temi,medie:opzioni >= 9,taglia:Math.floor(opzioni / 3) % 3,vela:opzioni % 3,prima,storico:daMaschere(prima,temi,1)};
+  return {inizio,tappe,temi,medie:opzioni >= 9,taglia:Math.floor(opzioni / 3) % 3,vela:opzioni % 3,prima,
+    storico:daMaschere(prima,temi,1),vecchio:true};
 }

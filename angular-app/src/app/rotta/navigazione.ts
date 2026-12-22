@@ -1,19 +1,17 @@
 import { Component, ElementRef, OnDestroy, computed, input, signal, viewChild } from '@angular/core';
 import { RdBarca } from './barca';
+import { statoMare } from './gioco';
 
 export interface ScoglioSettimana {
   titolo: string;
-  /** Quota di giorni segnati da tutta la famiglia per la missione, da 0 a 1. */
+  /** Quota della missione, da 0 a 1 (vedi `quotaMissioneCasa`). */
   quota: number;
+  /** Perché la missione è, o non è, superata. */
+  motivo?: string;
 }
 
 const NOMI_MARE = ['calmo', 'mosso', 'agitato'];
 const DURATA = 9000;
-
-/** Stessa soglia del diario: niente percentuali, tre stati del mare. */
-export function statoMare(quota: number): 0 | 1 | 2 {
-  return quota >= 0.75 ? 0 : quota >= 0.45 ? 1 : 2;
-}
 
 /**
  * Animazione della settimana: la barca parte dal porto, supera uno scoglio per missione
@@ -66,7 +64,7 @@ export function statoMare(quota: number): 0 | 1 | 2 {
           }
           <!-- Barca: scala ridotta sul percorso -->
           <g [attr.transform]="'translate(' + barca().x + ' ' + barca().y + ') rotate(' + barca().r + ') scale(' + (barca().verso * .56) + ' .56) translate(-122 -228)'">
-            <g rdBarca [vela]="vela()" [regali]="regali()" [livello]="livello()"/>
+            <g rdBarca [vela]="vela()" [regali]="regali()" [miglioramenti]="miglioramenti()"/>
           </g>
           @if (barca().ancora > 0) {
             <!-- Ancora gettata: catena dalla prua al fondale, lontano dallo scoglio -->
@@ -96,6 +94,7 @@ export function statoMare(quota: number): 0 | 1 | 2 {
               <span class="pallino">{{ i + 1 }}</span>
               <span><strong>{{ s.titolo }}</strong> · mare {{ nomiMare[s.mare] }}
                 @if (s.mare === 2) { · <em>da rifare</em> } @else { · superato }
+                @if (s.mare === 2 && s.motivo) { <small>{{ s.motivo }}</small> }
               </span>
             </li>
           }
@@ -106,7 +105,7 @@ export function statoMare(quota: number): 0 | 1 | 2 {
         @if (arrivati() && blocco() >= 0) {
           <p class="riprova">⚓ La barca ha superato {{ blocco() === 1 ? 'uno scoglio' : blocco() + ' scogli' }} e ha gettato l’ancora: {{ daRifare() === 1 ? 'resta da rifare solo lo scoglio con il mare agitato' : 'restano da rifare solo gli scogli con il mare agitato' }}. Non è una sconfitta: la prossima settimana potete riprovarci, magari in una versione più semplice, con gli adulti che danno l’esempio.</p>
         }
-        <p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati da tutta la famiglia. Gli scogli con mare agitato sono messi per ultimi: la barca prova a passarli e, se non ce la fa, torna all’ultimo scoglio superato e getta l’ancora. Non è un voto: è la rotta di questa settimana.</p>
+        <p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati dai ragazzi: se uno solo resta indietro, il mare è agitato per tutti. Le missioni una tantum contano se sono state fatte. Gli scogli con mare agitato sono messi per ultimi: la barca prova a passarli e, se non ce la fa, torna all’ultimo scoglio superato e getta l’ancora. Non è un voto: è la rotta di questa settimana.</p>
         <div class="azioni">
           <button class="riavvia" (click)="avvia()">↻ Rivedi la navigazione</button>
           <button class="fine" (click)="finestra.close()">Chiudi</button>
@@ -135,6 +134,7 @@ export function statoMare(quota: number): 0 | 1 | 2 {
     @keyframes onda { from { transform: translateX(-4px); } to { transform: translateX(4px); } }
     .legenda { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
     .legenda li { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+    .legenda small { display: block; font-size: 13px; color: #385960; }
     .pallino { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: white; flex: none; }
     .m0 .pallino { background: #2a9d8f; }
     .m1 .pallino { background: #d99a1e; }
@@ -155,8 +155,8 @@ export class RdNavigazione implements OnDestroy {
   readonly regalo = input('');
   readonly isola = input('');
   readonly settimana = input(1);
-  /** Livello della barca (0 barchetta, 1 due alberi, 2 tre alberi), vedi `livelloBarca`. */
-  readonly livello = input(0);
+  /** Pezzi aggiunti alla barca, vedi `miglioramentiBarca`. */
+  readonly miglioramenti = input(0);
 
   private readonly finestra = viewChild.required<ElementRef<HTMLDialogElement>>('finestra');
   private readonly t = signal(1);

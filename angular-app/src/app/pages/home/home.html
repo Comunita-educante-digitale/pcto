@@ -11,15 +11,15 @@
     <a class="aiuto" routerLink="/rotta/pilota">Hai bisogno di aiuto?</a>
   </header>
   <input hidden #documento type="file" accept=".docx,.pdf" (change)="vai('scansione'); leggiFoto(documento)"/>
-  @if (fase === 'scelta' || fase === 'esito') {
+  @if (['equipaggio','scelta','esito'].includes(fase)) {
     <div class="gia"><strong>Hai già iniziato?</strong><div class="affiancati">
       <button class="riprendi" [disabled]="attesa" (click)="vai('scansione')">Scansiona il foglio</button>
       <button [disabled]="attesa" (click)="documento.click()">Carica Word o PDF</button>
     </div></div>
   }
   <main [class.elenco]="fase === 'missioni'">
-    <div class="paesaggio" aria-hidden="true">
-      <svg viewBox="0 0 420 315" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <div class="paesaggio">
+      <svg aria-hidden="true" viewBox="0 0 420 315" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <clipPath id="costa"><path d="M16 201C0 126 86 35 157 33S229 0 307 25s114 107 98 177-78 98-197 101S27 275 16 201Z"/></clipPath>
           <linearGradient id="mare" x2="0" y2="1"><stop stop-color="#7bcfc1"/><stop offset="1" stop-color="#309eaa"/></linearGradient>
@@ -61,23 +61,102 @@
         }
         <g stroke="#193f49" stroke-width="2.5" stroke-linecap="round"><path d="M143 62q11-2 16 6 4-11 17-12M67 63q8 0 11 4 1-6 8-8M193 83q7 0 9 5 3-8 10-8"/></g>
         <g [attr.transform]="'translate(' + (viaggio.tappe % 3 * 20) + ' 0)'">
-          <g class="barca" rdBarca [vela]="colori[viaggio.vela]" [regali]="viaggio.regali ?? 0" [livello]="livello"></g>
+          <g class="barca" rdBarca [vela]="colori[viaggio.vela]" [regali]="viaggio.regali ?? 0" [miglioramenti]="miglioramenti"></g>
         </g>
       </svg>
+      @if (aBordo && fase !== 'equipaggio') {
+        <button class="ciurma" (click)="vai('equipaggio')">
+          @for (m of equipaggio; track $index) { <rd-avatar [chi]="m"/> }
+          <span>Il nostro equipaggio</span>
+        </button>
+      }
     </div>
     <section class="contenuto">
       @switch (fase) {
+        @case ('equipaggio') {
+          <p class="sopra">Prima di partire</p>
+          <h1 tabindex="-1">Chi sale <em>a bordo?</em></h1>
+          <p class="intro">Ognuno crea il proprio avatar. Chi rispetta gli impegni della settimana lo vede migliorare.</p>
+          <div class="equipaggio">
+            @for (nome of etichette(gruppo); track $index; let p = $index) {
+              <button [attr.aria-pressed]="scelto === p" (click)="scelto = p">
+                <rd-avatar [chi]="equipaggio[p]"/>
+                {{nome}}
+                <small>{{grado(equipaggio[p].punti).nome}}</small>
+              </button>
+            }
+            @if (equipaggio.length < limiteCasa) {
+              <button class="aggiungi" (click)="imbarca()"><span aria-hidden="true">+</span>Aggiungi</button>
+            }
+          </div>
+          @let chi = equipaggio[scelto];
+          <article class="editor">
+            <rd-avatar [chi]="chi"/>
+            <div>
+              <div class="persona">
+                <select #ruolo [attr.aria-label]="'Chi è la persona '+(scelto+1)" (change)="aggiorna(scelto,{ruolo:ruolo.selectedIndex})">
+                  @for (r of ruoliCasa; track r; let k = $index) { <option [selected]="chi.ruolo === k">{{r}}</option> }
+                </select>
+                <button [disabled]="equipaggio.length === 1" (click)="sbarca(scelto)">Rimuovi</button>
+              </div>
+              <div class="chips">
+                @for (v of vociAspetto; track v.chiave) {
+                  <button (click)="prossimo(scelto,v.chiave)">{{v.nome}} ↻</button>
+                }
+                <button (click)="aCaso(scelto)">🎲 A caso</button>
+              </div>
+              @if (premioDopo(chi.punti); as premio) {
+                @let mancano = premio.punti - chi.punti;
+                <p class="prossimo">Prossimo premio: <strong>{{premio.accessorio}}</strong>, tra {{mancano}} {{mancano === 1 ? 'settimana riuscita' : 'settimane riuscite'}}.</p>
+              }
+            </div>
+          </article>
+          @if (viaggio.attiva?.ruoli && !stessaCasa) { <small>Se cambiate i partecipanti o il loro ordine, il confronto con le settimane precedenti riparte da zero.</small> }
+          <button class="primario" (click)="salpa()">{{aBordo ? 'Fatto' : 'Salpiamo →'}}</button>
+          <small class="nota">Gli avatar si salvano nel QR del foglio, con i ruoli e senza nomi. Potete cambiarli quando volete.</small>
+        }
+        @case ('livello') {
+          <p class="sopra">{{aree[areaLivello].titolo}}</p>
+          <h1 tabindex="-1">Siete al <em>livello {{viaggio.livelli[areaLivello]}}!</em></h1>
+          <div class="festa">
+            <rd-medaglia [area]="areaLivello" [livello]="viaggio.livelli[areaLivello]"/>
+            <p>Avete vinto la medaglia «{{aree[areaLivello].titolo}}» e la barca è cambiata: ora ha <strong>{{pezzoBarca(miglioramenti)}}</strong>.</p>
+          </div>
+          <button class="primario" (click)="nuoveMissioni()">{{viaggio.livelli[areaLivello] < 3 ? 'Scopri le nuove missioni →' : 'Continuate con le missioni →'}}</button>
+          <button class="link" (click)="vai('scelta')">Torna alle aree</button>
+          <small class="nota">Livello e medaglia si salvano nel prossimo foglio che scaricate.</small>
+        }
         @case ('scelta') {
           <p class="sopra">Le missioni della settimana</p>
           <h1 tabindex="-1">Cosa vorreste migliorare <em>in famiglia?</em></h1>
           <p class="intro">Scegliete una o più aree, poi le missioni da provare insieme. Compilate il foglio su carta o in Word e ricaricatelo dopo sette giorni.</p>
+          @if (viaggio.attiva?.segni) { <p class="legenda-segni">Settimana scorsa: 🏅 missioni riuscite · ☠️ da riprovare</p> }
           <div class="griglia">
             @for (t of aree; track t.titolo; let i = $index) {
-              <button class="tema" [attr.aria-pressed]="ambiti.includes(i)" (click)="alternaArea(i)">
-                <span class="icona"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path [attr.d]="t.simbolo"/></svg></span>
-                {{t.titolo}}
-                @if (ambiti.includes(i)) { <span class="spunta" aria-hidden="true">✓</span> }
-              </button>
+              @let passo = avanti(i);
+              @let segni = segniArea(i);
+              <div class="area">
+                <button class="tema" [attr.aria-pressed]="ambiti.includes(i)" (click)="alternaArea(i)">
+                  <span class="icona"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path [attr.d]="t.simbolo"/></svg></span>
+                  <span class="nome">{{t.titolo}}
+                    @if (segni.riuscite || segni.daRifare) {
+                      <span class="segni">
+                        @if (segni.riuscite) { <span role="img" [attr.aria-label]="'Missioni riuscite: '+segni.riuscite">🏅 {{segni.riuscite}}</span> }
+                        @if (segni.daRifare) { <span role="img" [attr.aria-label]="'Missioni da riprovare: '+segni.daRifare">☠️ {{segni.daRifare}}</span> }
+                      </span>
+                    }
+                  </span>
+                  @if (passo.livello) { <rd-medaglia [area]="i" [livello]="passo.livello"/> }
+                  @if (ambiti.includes(i)) { <span class="spunta" aria-hidden="true">✓</span> }
+                </button>
+                <div class="avanzamento">
+                  <span>{{passo.totale ? 'Livello '+passo.livello+' · '+passo.fatte+' missioni su '+passo.servono : 'Livello '+passo.livello+' · completata'}}</span>
+                  <i aria-hidden="true"><b [style.width.%]="passo.percento"></b></i>
+                </div>
+                @if (passo.pronta) {
+                  <button class="sali" (click)="passaLivello(i)">＋ Siete pronti? Passate al livello {{passo.livello+1}}</button>
+                }
+              </div>
             }
           </div>
           <button class="primario" [disabled]="!ambiti.length" (click)="apriMissioni()">Scopri le missioni →</button>
@@ -86,7 +165,7 @@
         @case ('missioni') {
           <p class="sopra">Le vostre proposte</p>
           <h1 tabindex="-1">Cosa proviamo <em>questa settimana?</em></h1>
-          <p class="intro">Scegliete da una a sei missioni per il vostro foglio. Anche una sola va bene.</p>
+          <p class="intro">Scegliete da una a sei missioni. Quelle «una tantum» si fanno una volta sola, le altre ogni giorno.</p>
           @if (viaggio.attiva?.segni) {
             <p class="legenda-segni">🏅 missione riuscita la settimana scorsa · ☠️ mare agitato: vale la pena riprovarla</p>
           }
@@ -111,8 +190,10 @@
                   } @else if (segno === 'teschio') {
                     <span class="segno" title="Mare agitato">☠️ Riproviamoci</span>
                   }
+                  @if (m.una) { <span class="badge">Una tantum</span> }
                   <strong>{{m.titolo}}</strong>
                   <span>{{m.gesto}}</span>
+                  @if (origine(i); as nota) { <small>{{nota}}</small> }
                 </button>
                 @if (m.domande.length || m.idee.length) {
                   <details>
@@ -124,6 +205,9 @@
               </article>
             }
           </div>
+          @if (giaABordo.length) {
+            <p class="fatte"><strong>✓ Già fatte, una volta per tutte:</strong> @for (id of giaABordo; track id) { {{temi[id].missione}}{{$last ? '.' : ' · '}} }</p>
+          }
           <div class="passo">
             <span role="status">{{selezione.length}} su 6 scelte</span>
             <button class="primario" [disabled]="!selezione.length" (click)="vai('eta')">Continua →</button>
@@ -218,14 +302,14 @@
             <button class="link" [disabled]="attesa" (click)="azzeraFoto()">Ricomincia</button>
           }
           <small>Usate la foto originale del telefono, non quella inoltrata in chat: con molte settimane il QR è più fitto.</small>
-          <small>L’app legge i file qui, senza inviarli a un server. Il QR ricorda le scelte e i cerchi della settimana precedente, senza nomi né cookie.</small>
+          <small>L’app legge i file qui, senza inviarli a un server. Il QR ricorda missioni, livelli, medaglie e avatar, senza nomi né cookie.</small>
           @if (viaggio.attiva && !viaggio.attiva.esito) {
             <button class="opzione" [disabled]="attesa" (click)="verifica(foglio)">Compila a mano la settimana in corso</button>
           }
           <details>
             <summary>Inserisci il codice del foglio a mano</summary>
             <p>Copialo dal fondo della pagina, poi tocca i cerchi che avete riempito.</p>
-            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="420" placeholder="RS4-…"/>
+            <input #codice aria-label="Codice del foglio" autocomplete="off" maxlength="600" placeholder="RS7-…"/>
             <button class="opzione" [disabled]="attesa" (click)="daCodice(codice.value)">Apri il foglio</button>
           </details>
           <button class="link" (click)="torna()">Indietro</button>
@@ -238,6 +322,10 @@
             @for (i of f.temi; track i) {
               <article>
                 <h2>{{temi[i].missione}}</h2>
+                @if (unaTantum.has(i) && !f.vecchio) {
+                  <button class="fatta" [attr.aria-pressed]="pieno(rigaCasa(i,0),0)" (click)="cambia(rigaCasa(i,0),0)">Fatta, una volta per tutte</button>
+                  <ng-container [ngTemplateOutlet]="incarico" [ngTemplateOutletContext]="{m:f,id:i,ruoli:f.ruoli}"/>
+                } @else {
                 @for (nome of etichette(f.ruoli); track $index; let p = $index) {
                   @let k = rigaCasa(i,p);
                   <strong>{{nome}}</strong>
@@ -246,6 +334,7 @@
                       <button [attr.aria-label]="temi[i].missione+' '+nome+' '+giorno" [attr.aria-pressed]="pieno(k,g)" (click)="cambia(k,g)">{{giorno}}</button>
                     }
                   </div>
+                }
                 }
               </article>
             }
@@ -259,52 +348,21 @@
           <h1 tabindex="-1">Com’è andata?</h1>
           <p class="intro">Partiamo da noi adulti: quando è stato difficile? Un cerchio vuoto può anche essere una dimenticanza. Parliamone insieme.</p>
           <button class="naviga" (click)="nav.apri()">⛵ Vedi com’è andata la navigazione</button>
-          @if (corrente.segni; as registro) {
-            @for (m of schede; track m.i) {
-              @let segno = segnoMissione(m.i);
-              <article>
-                <h2>{{m.titolo}}
-                  @if (segno === 'medaglia') { <span class="segno">🏅</span> }
-                  @else if (segno === 'teschio') { <span class="segno">☠️ da riprovare</span> }
-                </h2>
+          <ng-container [ngTemplateOutlet]="riepilogo"/>
+          @if (corrente.equipaggio; as persone) {
+            <article>
+              <h2>Come avete dormito?</h2>
+              <p>Se vi va, chi ha dormito poco lo segnala da sé: il suo avatar avrà le occhiaie fino al prossimo foglio.</p>
+              <div class="equipaggio">
                 @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
-                  @let k = rigaCasa(m.i,p);
-                  <div class="conteggio">
-                    <strong>{{nome}}</strong>
-                    <span>{{conta(registro[k])}} {{conta(registro[k])===1?'giorno segnato':'giorni segnati'}}</span>
-                    @let prima = scorsa(corrente,m.i,p);
-                    @if (prima >= 0) { <small>Settimana scorsa: {{prima}}</small> }
-                  </div>
-                }
-              </article>
-            }
-          }
-          @let percorso = viaggioFamiglia(corrente);
-          @if (percorso.settimane.length > 1 || percorso.riassunte) {
-            <article class="viaggio">
-              <h2>Il nostro viaggio</h2>
-              <p>Giorni segnati da ciascuno in tutte le settimane registrate nel foglio.</p>
-              <div class="totali">
-                @for (nome of percorso.nomi; track $index; let p = $index) {
-                  <div><strong>{{nome}}</strong><span>{{percorso.giorni[p]}} su {{percorso.possibili}}</span></div>
+                  <button [attr.aria-pressed]="persone[p].stanco" (click)="aggiorna(p,{stanco:!persone[p].stanco})">
+                    <rd-avatar [chi]="persone[p]"/>{{nome}}<small>{{persone[p].stanco ? '😴 Ho dormito poco' : 'Riposato'}}</small>
+                  </button>
                 }
               </div>
-              <table>
-                <caption class="visually-hidden">Giorni segnati settimana per settimana</caption>
-                <thead><tr><th scope="col">Settimana</th>@for (nome of percorso.nomi; track $index) { <th scope="col">{{nome}}</th> }</tr></thead>
-                <tbody>
-                  @if (percorso.riassunte) {
-                    <tr><th scope="row">1-{{percorso.riassunte}} (riassunte)</th><td [attr.colspan]="percorso.nomi.length">nel totale</td></tr>
-                  }
-                  @for (s of percorso.settimane; track s.numero) {
-                    <tr [title]="s.titoli.join(' · ')"><th scope="row">{{s.numero}}</th>
-                      @for (g of s.giorni; track $index) { <td>{{g}}/{{s.possibili}}</td> }
-                    </tr>
-                  }
-                </tbody>
-              </table>
             </article>
           }
+          <p class="etichetta">Nel complesso, com’è stata?</p>
           <button class="opzione" (click)="rispondi('facile')">È stato facile</button>
           <button class="opzione" (click)="rispondi('cosi')">Qualche difficoltà</button>
           <button class="opzione" (click)="rispondi('difficile')">Non ha funzionato</button>
@@ -314,57 +372,26 @@
           <p class="sopra">{{haScogliAgitati ? 'Ancora gettata sulla rotta per ' : 'Siete arrivati a '}}{{isola}}</p>
           <h1 tabindex="-1">{{corrente.esito === 'facile' ? 'Teniamo la buona abitudine?' : corrente.esito === 'cosi' ? 'Facciamola più semplice.' : 'Proviamo un’altra strada.'}}</h1>
           <p class="intro">{{corrente.esito === 'facile' ? 'Tenete le missioni che vi piacciono o sceglietene altre per la prossima settimana.' : 'Non è una pagella. Capire cosa non fa per voi è già un passo avanti.'}}</p>
-          @if (corrente.segni; as registro) {
-            @for (m of schede; track m.i) {
-              @let segno = segnoMissione(m.i);
-              <article>
-                <h2>{{m.titolo}}
-                  @if (segno === 'medaglia') { <span class="segno">🏅</span> }
-                  @else if (segno === 'teschio') { <span class="segno">☠️ da riprovare</span> }
-                </h2>
-                @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
-                  @let k = rigaCasa(m.i,p);
-                  <div class="conteggio">
-                    <strong>{{nome}}</strong>
-                    <span>{{conta(registro[k])}} {{conta(registro[k])===1?'giorno segnato':'giorni segnati'}}</span>
-                    @let prima = scorsa(corrente,m.i,p);
-                    @if (prima >= 0) { <small>Settimana scorsa: {{prima}}</small> }
-                  </div>
-                }
-              </article>
-            }
-          }
-          @let percorso = viaggioFamiglia(corrente);
-          @if (percorso.settimane.length > 1 || percorso.riassunte) {
-            <article class="viaggio">
-              <h2>Il nostro viaggio</h2>
-              <p>Giorni segnati da ciascuno in tutte le settimane registrate nel foglio.</p>
-              <div class="totali">
-                @for (nome of percorso.nomi; track $index; let p = $index) {
-                  <div><strong>{{nome}}</strong><span>{{percorso.giorni[p]}} su {{percorso.possibili}}</span></div>
+          <button class="naviga" (click)="nav.apri()">⛵ Vedi com’è andata la navigazione</button>
+          @if (migliorati.length) {
+            <article>
+              <h2>Il vostro equipaggio</h2>
+              <div class="equipaggio">
+                @for (x of migliorati; track $index) {
+                  <div><rd-avatar [chi]="x.chi"/>{{x.nome}}
+                    <small>{{x.premio ? '✨ Ha vinto '+x.premio : x.cresce ? '⭐ Un passo avanti' : 'La prossima volta!'}}</small></div>
                 }
               </div>
-              <table>
-                <caption class="visually-hidden">Giorni segnati settimana per settimana</caption>
-                <thead><tr><th scope="col">Settimana</th>@for (nome of percorso.nomi; track $index) { <th scope="col">{{nome}}</th> }</tr></thead>
-                <tbody>
-                  @if (percorso.riassunte) {
-                    <tr><th scope="row">1-{{percorso.riassunte}} (riassunte)</th><td [attr.colspan]="percorso.nomi.length">nel totale</td></tr>
-                  }
-                  @for (s of percorso.settimane; track s.numero) {
-                    <tr [title]="s.titoli.join(' · ')"><th scope="row">{{s.numero}}</th>
-                      @for (g of s.giorni; track $index) { <td>{{g}}/{{s.possibili}}</td> }
-                    </tr>
-                  }
-                </tbody>
-              </table>
             </article>
           }
-          <button class="naviga" (click)="nav.apri()">⛵ Vedi com’è andata la navigazione</button>
-          @if (livello > 0) {
-            <p class="crescita">{{livello === 1 ? 'Dopo 4 settimane la vostra barchetta è diventata un veliero a due alberi!' : 'Dopo 8 settimane navigate avete un veliero a tre alberi!'}}</p>
-          } @else {
-            <p class="crescita">Continuate a navigare: dopo 4 settimane la barchetta diventa un veliero a due alberi, dopo 8 a tre alberi.</p>
+          @for (a of areePronte; track a) {
+            <article class="pronta">
+              <h2>{{aree[a].titolo}}</h2>
+              <p>Avete superato abbastanza missioni: vi aspettano la medaglia e {{pezzoBarca(miglioramenti+1)}} per la barca.</p>
+              <button class="sali" (click)="passaLivello(a)">＋ Siete pronti? Passate al livello {{avanti(a).livello+1}}</button>
+            </article>
+          } @empty {
+            <p class="crescita">Quando un’area sale di livello, la barca migliora: il prossimo pezzo è {{pezzoBarca(miglioramenti+1)}}.</p>
           }
           @if (puoiScegliereRegalo) {
             <article class="regali">
@@ -379,6 +406,10 @@
           } @else if (regaloSettimana >= 0) {
             <p class="regalo-scelto">🎁 A bordo da questa settimana: <strong>{{regaliBarca[regaloSettimana]}}</strong>. Lo vedete sulla barca qui sopra.</p>
           }
+          <details>
+            <summary>Rivedi missione per missione</summary>
+          <ng-container [ngTemplateOutlet]="riepilogo"/>
+          </details>
           <aside><strong>Una sorpresa per tutti</strong>{{sorpresa}}</aside>
           <div class="vele">Scegliete la vela
             @for (c of colori; track c; let i = $index) {
@@ -392,25 +423,11 @@
           <p class="sopra">Settimana {{viaggio.tappe+1}} · {{isola}}</p>
           <h1 tabindex="-1">{{fase === 'proposta' ? 'Il nostro foglio' : 'La nostra settimana'}}</h1>
           @if (fase === 'proposta') {
-            <p class="intro">Chi partecipa? Per ogni missione, ognuno avrà la sua riga. Adulti compresi.</p>
+            <p class="intro">Ognuno ha la sua riga per ogni missione, adulti compresi. Quelle una tantum hanno un solo cerchio per tutti.</p>
             <article>
-              <h2>La nostra famiglia</h2>
-              @for (nome of etichette(gruppo); track $index; let p = $index) {
-                <div class="persona">
-                  <span>{{p+1}}.</span>
-                  <select #scelta [attr.aria-label]="'Ruolo '+(p+1)" (change)="gruppo[p]=scelta.selectedIndex">
-                    @for (ruolo of ruoliCasa; track ruolo; let r = $index) {
-                      <option [selected]="gruppo[p] === r">{{gruppo[p] === r ? nome : ruolo}}</option>
-                    }
-                  </select>
-                  <button [disabled]="gruppo.length===1" [attr.aria-label]="'Rimuovi '+nome" (click)="gruppo.splice(p,1)">Rimuovi</button>
-                </div>
-              }
-              @if (gruppo.length < limiteCasa) {
-                <button class="link" (click)="gruppo.push(10)">+ Aggiungi una persona</button>
-              }
-              <p>{{pagine}} {{pagine===1?'pagina':'pagine'}} A4 · Il QR usa ruoli e numeri, senza nomi.</p>
-              @if (viaggio.attiva?.ruoli && !stessaCasa) { <small>Se cambiate i partecipanti o il loro ordine il confronto con la settimana precedente riparte da zero.</small> }
+              <h2>A bordo: {{etichette(gruppo).join(', ')}}</h2>
+              <p>{{pagine}} {{pagine===1?'pagina':'pagine'}} A4</p>
+              <button class="link" (click)="vai('equipaggio')">Cambia equipaggio</button>
             </article>
             @if (viaggio.attiva && !viaggio.attiva.esito) { <p>La nuova selezione sostituirà quella in corso.</p> }
             <p>Conserva il documento: è la memoria della settimana. Chiudendo la pagina perderai le modifiche non scaricate.</p>
@@ -434,14 +451,22 @@
               <a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/">Apri Google Drive</a>
             </details>
             <button class="link" (click)="verifica(foglio)">Compila a mano</button>
-            <button class="link" (click)="cambiaGruppo()">Cambia partecipanti</button>
+            <button class="link" (click)="cambiaGruppo()">Cambia incarichi o partecipanti</button>
             <button class="link" (click)="modifica()">Cambia missioni</button>
             @if (attesa || avviso) { <p role="status">{{attesa ? 'Prepariamo il documento…' : avviso}}</p> }
           }
           @for (m of schede; track m.i) {
             <article>
+              @if (m.una) { <span class="badge">Una tantum</span> }
               <h2>{{m.titolo}}</h2>
               {{m.gesto}}
+              @if (m.una) {
+                @if (fase === 'proposta') {
+                  <ng-container [ngTemplateOutlet]="incarico" [ngTemplateOutletContext]="{m:bozza,id:m.i,ruoli:gruppo}"/>
+                } @else if (corrente.responsabili?.[m.i] !== undefined) {
+                  <p class="etichetta">🙋 Se ne occupa: {{etichette(corrente.ruoli)[corrente.responsabili![m.i]]}}</p>
+                }
+              }
               <details>
                 <summary>Idee e fonti</summary>
                 <p>{{m.idea}}</p>
@@ -465,7 +490,7 @@
           <p role="status">{{attesa ? 'Prepariamo il documento…' : avviso}}</p>
         </article>
       }
-      <rd-navigazione #nav [missioni]="missioniMare" [vela]="colori[viaggio.vela]" [regali]="viaggio.regali ?? 0" [livello]="livello"
+      <rd-navigazione #nav [missioni]="missioniMare" [vela]="colori[viaggio.vela]" [regali]="viaggio.regali ?? 0" [miglioramenti]="miglioramenti"
         [regalo]="regaloSettimana >= 0 ? regaliBarca[regaloSettimana] : ''" [isola]="isola"
         [settimana]="viaggio.tappe + (viaggio.attiva?.esito ? 0 : 1)"/>
     </section>
@@ -495,3 +520,64 @@
     }
   </footer>
 </div>
+<!-- «Lo faccio io»: chi si occupa di una missione una tantum -->
+<ng-template #incarico let-m="m" let-id="id" let-ruoli="ruoli">
+  <p class="etichetta">Chi se ne occupa? Tocca a tutti, ma uno di voi dice «Lo faccio io».</p>
+  <div class="chips">
+    @for (nome of etichette(ruoli); track $index; let p = $index) {
+      <button [attr.aria-pressed]="m.responsabili?.[id] === p" (click)="incarica(m,id,p)">🙋 {{nome}}</button>
+    }
+  </div>
+</ng-template>
+<!-- Esito delle missioni e viaggio della famiglia: uguale nel bilancio e all'arrivo -->
+<ng-template #riepilogo>
+          @if (corrente.segni; as registro) {
+            @for (m of schede; track m.i) {
+              @let segno = segnoMissione(m.i);
+              <article>
+                <h2>{{m.titolo}}
+                  @if (segno === 'medaglia') { <span class="segno">🏅</span> }
+                  @else if (segno === 'teschio') { <span class="segno">☠️ da riprovare</span> }
+                </h2>
+                <p class="motivo">{{motivo(m.i)}}</p>
+                @if (!m.una) {
+                  @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
+                    @let giorni = conta(registro[rigaCasa(m.i,p)]);
+                    <div class="conteggio">
+                      <strong>{{nome}}</strong>
+                      <span>{{giorni}} {{giorni===1?'giorno segnato':'giorni segnati'}}</span>
+                      @let prima = scorsa(corrente,m.i,p);
+                      @if (prima >= 0) { <small>Settimana scorsa: {{prima}}</small> }
+                    </div>
+                  }
+                }
+              </article>
+            }
+          }
+          @let percorso = viaggioFamiglia(corrente);
+          @if (percorso.settimane.length > 1 || percorso.riassunte) {
+            <article class="viaggio">
+              <h2>Il nostro viaggio</h2>
+              <p>Giorni segnati da ciascuno in tutte le settimane registrate nel foglio.</p>
+              <div class="totali">
+                @for (nome of percorso.nomi; track $index; let p = $index) {
+                  <div><strong>{{nome}}</strong><span>{{percorso.possibili ? percorso.giorni[p]+' su '+percorso.possibili : '–'}}</span></div>
+                }
+              </div>
+              <table>
+                <caption class="visually-hidden">Giorni segnati settimana per settimana</caption>
+                <thead><tr><th scope="col">Settimana</th>@for (nome of percorso.nomi; track $index) { <th scope="col">{{nome}}</th> }</tr></thead>
+                <tbody>
+                  @if (percorso.riassunte) {
+                    <tr><th scope="row">1-{{percorso.riassunte}} (riassunte)</th><td [attr.colspan]="percorso.nomi.length">nel totale</td></tr>
+                  }
+                  @for (s of percorso.settimane; track s.numero) {
+                    <tr [title]="s.titoli.join(' · ')"><th scope="row">{{s.numero}}</th>
+                      @for (g of s.giorni; track $index) { <td>{{s.possibili ? g+'/'+s.possibili : 'una tantum'}}</td> }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </article>
+          }
+</ng-template>

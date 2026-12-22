@@ -292,7 +292,8 @@ export function paginaPlancia(doc: jsPDF, core: RottaCore, rotta: Rotta | null):
 }
 
 import { FoglioSemplice, codiceSemplice, etichetteCasa, rigaCasa, comprimiStorico } from './codici';
-import { giorniMissioni, quotaMissione, qrMissioni, colonneCasa, geometriaCasa } from './diario-layout';
+import { cerchioSingolo, giorniMissioni, quotaMissione, qrMissioni, colonneCasa, geometriaCasa } from './diario-layout';
+import { aree, unaTantum } from './missioni';
 
 /** Il PDF e il lettore condividono coordinate e ordine delle righe. */
 export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string; gesto:string}[], segni?:number[]): void {
@@ -353,18 +354,27 @@ export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string;
   doc.save(`Rotta-Digitale-settimana-${foglio.tappe+1}.pdf`);
 }
 
-/** Riepilogo leggibile delle settimane registrate nel QR. */
+/** Riepilogo leggibile di ciò che è registrato nel QR: livelli, una tantum e giorni di ogni settimana. */
 function righeViaggio(f:FoglioSemplice): string[] {
   const nomi = etichetteCasa(f.ruoli);
   const n = nomi.length;
   const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,n);
   const righe: string[] = [];
+  const livelli = aree.flatMap((a,i) => f.livelli?.[i] ? [`${a.titolo} ${f.livelli[i]}`] : []);
+  if (livelli.length) righe.push('Livelli raggiunti: '+livelli.join(' · '));
   if (totale) righe.push(`Settimane 1-${totale.settimane}: `+nomi.map((x,p) => `${x} ${totale.giorni[p]}/${totale.possibili}`).join(' · '));
   storico.forEach((s,k) => {
     const numero = f.tappe-storico.length+k+1;
-    righe.push(`Settimana ${numero}: `+nomi.map((x,p) => `${x} ${s.temi.reduce((t,_,i) => t+s.conteggi[i*n+p],0)}/${7*s.temi.length}`).join(' · '));
+    const giorni = nomi.map((_,p) => s.temi.reduce((t,id,i) => unaTantum.has(id) ? t : t+s.conteggi[i*n+p],0));
+    const possibili = 7*s.temi.filter(id => !unaTantum.has(id)).length;
+    righe.push(`Settimana ${numero}: `+(possibili ? nomi.map((x,p) => `${x} ${giorni[p]}/${possibili}`).join(' · ') : 'solo missioni una tantum'));
   });
   return righe;
+}
+
+/** Chi ha detto «Lo faccio io» per una missione una tantum; vuoto se non è stato deciso. */
+function responsabile(f:FoglioSemplice, id:number): string {
+  return etichetteCasa(f.ruoli)[f.responsabili?.[id] ?? -1] ?? '';
 }
 
 function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:string}[],segni?:number[]) {
@@ -399,32 +409,46 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
       testo(doc,d.toLocaleDateString('it-IT',{weekday:'short'}).toUpperCase(),x,65,{color:mare,size:8,bold:true,align:'center'});
       testo(doc,String(d.getDate()),x,70,{size:9,align:'center'});
     });
-    geo.ids.forEach((_,r) => {
-      const m = missioni[geo.primo+r];
-      const y = geo.cima(r);
-      const h = testo(doc,m.titolo,20,y+6,{bold:true,color:scuro,size:10,maxW:60});
-      testo(doc,m.gesto,20,y+7+h,{size:8.5,maxW:59});
-      persone.forEach((nome,p) => {
-        const centro = geo.quota(r,p);
-        if (p%2) {
-          doc.setFillColor(242,248,246);
-          doc.rect(81,centro-geo.passo/2,112,geo.passo,'F');
-        }
-        testo(doc,nome,83,centro+1.1,{size:9,bold:true,color:scuro});
-        doc.setDrawColor(...scuro);
-        doc.setLineWidth(0.32);
-        const giorniPieni = segni?.[rigaCasa(geo.ids[r],p)] ?? 0;
-        doc.setFillColor(...scuro);
-        colonneCasa.forEach((x,g) => doc.circle(x,centro,geo.raggio,(giorniPieni & (1<<g)) ? 'FD':'S'));
-      });
+    for (const riga of geo.righe) {
+      const m = missioni[f.temi.indexOf(riga.id)];
+      const y = riga.cima;
+      doc.setDrawColor(...scuro);
+      doc.setLineWidth(0.32);
+      if (riga.una) {
+        const centro = riga.quota(0);
+        doc.setFillColor(255,248,228);
+        doc.rect(17,y+0.4,176,riga.altezza-0.8,'F');
+        testo(doc,'UNA TANTUM',20,y+5,{size:7.5,bold:true,color:mare});
+        const h = testo(doc,m.titolo,20,y+10,{bold:true,color:scuro,size:10,maxW:82});
+        testo(doc,m.gesto,20,y+10.5+h,{size:8.5,maxW:82});
+        const fatta = (segni?.[rigaCasa(riga.id,0)] ?? 0) & 1;
+        doc.setFillColor(...(fatta ? scuro : [255,255,255] as RGB));
+        doc.circle(cerchioSingolo.x,centro,riga.raggio,'FD');
+        testo(doc,'FATTO, TUTTI INSIEME',119.5,centro-1.4,{size:9,bold:true,color:scuro});
+        testo(doc,'Se ne occupa: '+(responsabile(f,riga.id) || '____________________'),119.5,centro+4,{size:9,maxW:72});
+      } else {
+        const h = testo(doc,m.titolo,20,y+6,{bold:true,color:scuro,size:10,maxW:60});
+        testo(doc,m.gesto,20,y+7+h,{size:8.5,maxW:59});
+        persone.forEach((nome,p) => {
+          const centro = riga.quota(p);
+          if (p%2) {
+            doc.setFillColor(242,248,246);
+            doc.rect(81,centro-riga.passo/2,112,riga.passo,'F');
+          }
+          testo(doc,nome,83,centro+1.1,{size:9,bold:true,color:scuro});
+          const giorniPieni = segni?.[rigaCasa(riga.id,p)] ?? 0;
+          doc.setFillColor(...scuro);
+          colonneCasa.forEach((x,g) => doc.circle(x,centro,riga.raggio,(giorniPieni & (1<<g)) ? 'FD':'S'));
+        });
+      }
       doc.setDrawColor(187,207,201);
-      doc.line(17,y+geo.altezza,193,y+geo.altezza);
-    });
-    let note = geo.cima(geo.ids.length)+11;
+      doc.line(17,y+riga.altezza,193,y+riga.altezza);
+    }
+    let note = geo.fine+11;
     const viaggio = righeViaggio(f);
     if (viaggio.length && note+10+viaggio.length*5 < 250) {
       testo(doc,'Il nostro viaggio finora (giorni segnati)',20,note,{size:11,bold:true,color:mare});
-      viaggio.forEach((r,i) => testo(doc,r,20,note+6+i*5,{size:8.5,maxW:170}));
+      viaggio.forEach((r,i) => testo(doc,r,20,note+6+i*5,{size:viaggio[i].length > 110 ? 7 : 8.5}));
       note += 16+viaggio.length*5;
     }
     if (note < 235) {
@@ -438,7 +462,7 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
     testo(doc,url,19,273,{size:9,color:mare});
     doc.link(19,269,145,5,{url});
     const breve = codiceSemplice({...foglio,storico:[],totale:undefined});
-    testo(doc,'Inserimento manuale (senza storico): '+breve,105,284,{size:8,bold:true,align:'center',maxW:160});
+    testo(doc,'Inserimento manuale (senza storico): '+breve,105,281.5,{size:7.5,bold:true,align:'center',maxW:165});
   }
   doc.save(`Rotta-Digitale-settimana-${f.tappe+1}${segni ? '-compilata' : ''}.pdf`);
 }
@@ -480,23 +504,32 @@ export async function salvaWord(f:FoglioSemplice, missioni:{titolo:string;gesto:
     riga('Ricaricate il file Word in Rotta Digitale. Da Documenti Google: File → Scarica → Microsoft Word (.docx).',19,false,verde)
   ];
   const bordo = {style:BorderStyle.SINGLE,size:5,color:'A6C4BE'};
-  const larghezze = [2200,...date.map(() => 1060)];
-  missioni.forEach((m,r) => {
-    parti.push(riga(m.titolo,26,true,scuro,235,true),riga(m.gesto,20,false,scuro,0,true));
-    const valori = [[`M${f.temi[r]+1} · Chi`,...intestazioni],...nomi.map((nome,p) => {
-      const mask = segni?.[rigaCasa(f.temi[r],p)] ?? 0;
-      return [nome,...date.map((_,g) => mask & (1<<g) ? 'X':'')];
-    })];
-    const righe = valori.map((valori,i) => new TableRow({
-      cantSplit:true,tableHeader:i===0,children:valori.map((text,j) => new TableCell({
+  const tabella = (valori:string[][], larghezze:number[]) => new Table({
+    rows:valori.map((celle,i) => new TableRow({
+      cantSplit:true,tableHeader:i===0,children:celle.map((text,j) => new TableCell({
         width:{size:larghezze[j],type:WidthType.DXA},shading:{fill:!i ? verde : i%2 ? 'FFFFFF':'EAF5F2'},
         children:[new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:65,after:65},
           children:[new TextRun({text,size:19,bold:!j||!i,color:i?scuro:'FFFFFF',font:'Calibri'})]})]
       }))
-    }));
-    parti.push(new Table({rows:righe,columnWidths:larghezze,layout:TableLayoutType.FIXED,
-      width:{size:9620,type:WidthType.DXA},borders:{top:bordo,bottom:bordo,left:bordo,right:bordo,insideHorizontal:bordo,insideVertical:bordo}}));
+    })),columnWidths:larghezze,layout:TableLayoutType.FIXED,width:{size:9620,type:WidthType.DXA},
+    borders:{top:bordo,bottom:bordo,left:bordo,right:bordo,insideHorizontal:bordo,insideVertical:bordo}
   });
+  // Prima le missioni di ogni giorno, poi le una tantum: il lettore riconosce ogni tabella dal suo numero.
+  const ordine = [...f.temi.filter(id => !unaTantum.has(id)),...f.temi.filter(id => unaTantum.has(id))];
+  for (const id of ordine) {
+    const m = missioni[f.temi.indexOf(id)];
+    parti.push(riga(m.titolo,26,true,scuro,235,true),riga(m.gesto,20,false,scuro,0,true));
+    if (unaTantum.has(id)) {
+      const fatta = (segni?.[rigaCasa(id,0)] ?? 0) & 1;
+      parti.push(tabella([[`M${id+1} · Una tantum`,'Fatto (X)'],
+        ['Se ne occupa: '+(responsabile(f,id) || 'tutta la famiglia'),fatta ? 'X' : '']],[6620,3000]));
+      continue;
+    }
+    parti.push(tabella([[`M${id+1} · Chi`,...intestazioni],...nomi.map((nome,p) => {
+      const mask = segni?.[rigaCasa(id,p)] ?? 0;
+      return [nome,...date.map((_,g) => mask & (1<<g) ? 'X':'')];
+    })],[2200,...date.map(() => 1060)]));
+  }
   const viaggio = righeViaggio(f);
   if (viaggio.length) {
     parti.push(riga('Il nostro viaggio finora (giorni segnati)',22,true,verde,220,true));
