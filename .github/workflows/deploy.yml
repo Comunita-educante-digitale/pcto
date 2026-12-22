@@ -8,8 +8,9 @@ on:
       - rotta-digitale
       - rotta-digitale-app
       - rotta-digitale-semplice
+      - rotta-digitale-usabile
 
-# Una sola pubblicazione per volta: ogni build legge le ultime versioni dei cinque branch.
+# Una sola pubblicazione per volta: ogni build legge le ultime versioni dei sei branch.
 concurrency:
   group: pcto-pages
   cancel-in-progress: false
@@ -48,6 +49,12 @@ jobs:
           ref: rotta-digitale-semplice
           path: semplice
 
+      - name: Checkout Rotta Digitale usabile (anteprima)
+        uses: actions/checkout@v4
+        with:
+          ref: rotta-digitale-usabile
+          path: usabile
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -82,15 +89,23 @@ jobs:
           npm run test:rotta
           npx ng build --base-href /pcto/rotta-digitale-semplice/
 
-      - name: Assembla il sito principale e le quattro sottocartelle
+      - name: Build Rotta Digitale usabile
+        working-directory: usabile/angular-app
+        run: |
+          npm ci
+          npm run test:rotta
+          npx ng build --base-href /pcto/rotta-digitale-usabile/
+
+      - name: Assembla il sito principale e le cinque sottocartelle
         run: |
           rm -rf public
-          mkdir -p public/esperimento-grafico public/rotta-digitale public/rotta-digitale-app public/rotta-digitale-semplice
+          mkdir -p public/esperimento-grafico public/rotta-digitale public/rotta-digitale-app public/rotta-digitale-semplice public/rotta-digitale-usabile
           cp -r main/angular-app/dist/angular-app/browser/. public/
           cp -r esperimento/angular-app/dist/angular-app/browser/. public/esperimento-grafico/
           cp -r rotta/rotta-digitale/. public/rotta-digitale/
           cp -r rotta-app/angular-app/dist/angular-app/browser/. public/rotta-digitale-app/
           cp -r semplice/angular-app/dist/angular-app/browser/. public/rotta-digitale-semplice/
+          cp -r usabile/angular-app/dist/angular-app/browser/. public/rotta-digitale-usabile/
 
       - name: Deploy su gh-pages
         uses: peaceiris/actions-gh-pages@v4
