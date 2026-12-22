@@ -150,7 +150,7 @@
                   @if (ambiti.includes(i)) { <span class="spunta" aria-hidden="true">✓</span> }
                 </button>
                 <div class="avanzamento">
-                  <span>{{passo.totale ? 'Livello '+passo.livello+' · '+passo.fatte+' missioni su '+passo.servono : 'Livello '+passo.livello+' · completata'}}</span>
+                  <span>{{passo.totale ? 'Livello '+passo.livello+' · '+passo.fatte+' di '+passo.servono+' missioni' : 'Livello '+passo.livello+' · completata'}}</span>
                   <i aria-hidden="true"><b [style.width.%]="passo.percento"></b></i>
                 </div>
                 @if (passo.pronta) {
