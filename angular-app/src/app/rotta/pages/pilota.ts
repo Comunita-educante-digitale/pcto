@@ -45,6 +45,9 @@ import { DataService, DomandaTest, RecapitoPubblico } from '../../services/data.
             @if (!chiamata()) {
               <h1 class="mt-2">Serve un pilota</h1>
             }
+            @if (!notati().length && !aree().length) {
+              <p><strong>Se qualcosa vi preoccupa, non serve fare prima un test: potete parlarne subito con qualcuno.</strong></p>
+            }
             <p>
               Quando l'ingresso in porto è difficile, anche il capitano più esperto prende a bordo un pilota che conosce
               quelle acque. Il capitano resta al timone e nessuno viene «salvato»: è quello che fanno tutte le navi.
@@ -59,27 +62,12 @@ import { DataService, DomandaTest, RecapitoPubblico } from '../../services/data.
               @for (a of areePilota(); track a.id) {
                 <p class="mb-2"><strong>{{ a.area }}.</strong> {{ a.messaggio_famiglia }}</p>
               }
-            } @else if (aree().length === 0) {
-              <p>Se qualcosa vi preoccupa, non serve fare prima un test: potete parlarne subito con qualcuno.</p>
             }
             <p class="rd-muted mb-0">
               Non è un giudizio sulla vostra famiglia e non è un punteggio. Niente esce da questo dispositivo:
               nessuno riceve segnalazioni dall'app, siete voi a decidere chi chiamare.
             </p>
           </section>
-
-          <h2>Con chi parlarne</h2>
-          <div class="rd-grid">
-            @for (t of c.contatti_locali_tipi; track t.id) {
-              <div class="rd-card">
-                <h3>{{ t.nome }}</h3>
-                <p class="rd-muted mb-0">{{ t.note }}</p>
-                @for (l of contattiLocali(t.id); track l.nome) {
-                  <p class="mb-0 mt-2"><strong>{{ l.nome }}</strong> {{ l.telefono }} <span class="rd-muted">{{ l.note }}</span></p>
-                }
-              </div>
-            }
-          </div>
 
           @if (!chiamata()) {
             <section class="rd-card emergenza">
@@ -98,6 +86,19 @@ import { DataService, DomandaTest, RecapitoPubblico } from '../../services/data.
               </div>
             </section>
           }
+
+          <h2>Con chi parlarne</h2>
+          <div class="rd-grid">
+            @for (t of c.contatti_locali_tipi; track t.id) {
+              <div class="rd-card">
+                <h3>{{ t.nome }}</h3>
+                <p class="rd-muted mb-0">{{ t.note }}</p>
+                @for (l of contattiLocali(t.id); track l.nome) {
+                  <p class="mb-0 mt-2"><strong>{{ l.nome }}</strong> {{ l.telefono }} <span class="rd-muted">{{ l.note }}</span></p>
+                }
+              </div>
+            }
+          </div>
 
           <div class="rd-azioni">
             @if (aree().length && !giaABordo()) {

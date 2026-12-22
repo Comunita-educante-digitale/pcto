@@ -39,6 +39,8 @@ button:focus-visible, summary:focus-visible, input:focus-visible, a:focus-visibl
   outline-offset: 4px;
 }
 .marca {
+  min-height: 44px;
+  margin-right: auto;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -53,8 +55,9 @@ button:focus-visible, summary:focus-visible, input:focus-visible, a:focus-visibl
   background: #fff4e6;
   text-decoration: none;
   font-size: 14px;
-  padding: 10px 16px;
+  padding: 11px 16px;
 }
+.guida { font-size: 14px; color: var(--acqua); text-decoration: underline; min-height: 44px; }
 main {
   display: grid;
   grid-template-columns: 1.33fr 1fr;
@@ -123,7 +126,7 @@ em { color: var(--acqua); }
 .opzione::after { content: '→'; color: var(--acqua); }
 .tema:hover,.opzione:hover { border-color: var(--acqua); background: #f1fbf8; }
 .link,details,footer a { font-size: 15px; color: var(--acqua); }
-.link { display: inline-block; margin: 12px 20px 0 0; text-decoration: underline; padding: 8px 0; }
+.link { display: inline-block; margin: 8px 20px 0 0; text-decoration: underline; padding: 11px 0; }
 .primario {
   display: block;
   text-decoration: none;
@@ -140,8 +143,8 @@ aside { background: #f8edca; border-radius: 18px; padding: 18px 22px; margin-blo
 aside strong { display: block; margin-bottom: 4px; }
 .vele { flex-wrap: wrap; gap: 10px; }
 .vele button {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   color: white;
   text-align: center;
@@ -160,7 +163,7 @@ footer {
   padding-block: 23px 40px;
   align-items: flex-start;
 }
-footer nav { display: grid; gap: 13px; margin: 16px; }
+footer nav { display: grid; margin: 6px 16px; }
 small { flex-basis: 100%; color: #4c6267; font-size: 13px; }
 small .link { font-size: inherit; margin: 0 0 0 5px; }
 @media(max-width: 960px) {
@@ -170,12 +173,13 @@ small .link { font-size: inherit; margin: 0 0 0 5px; }
 @media(max-width: 760px) {
   .semplice { max-width: 570px; }
   header { padding-block: 14px; gap: 6px; }
-  .marca { font-size: 17px; gap: 7px; }
+  .marca { font-size: 16px; gap: 6px; }
   .marca svg { width: 32px; height: 32px; }
-  .aiuto { font-size: 12px; padding: 10px 9px; }
+  .aiuto { font-size: 13px; line-height: 1.2; padding: 7px 10px; width: min-content; min-width: 104px; text-align: center; }
+  .guida { font-size: 13px; line-height: 1.2; width: min-content; text-align: center; padding-inline: 6px; }
   main { display: flex; flex-direction: column; align-items: stretch; padding: 13px 0 22px; min-height: 0; gap: 13px; }
   .paesaggio svg { width: auto; height: clamp(102px,16vh,154px); margin: auto; }
-  .sopra { font-size: 10.5px; margin-bottom: 9px; }
+  .sopra { font-size: 12px; letter-spacing: .09em; margin-bottom: 9px; }
   h1 { font-size: clamp(30px, 8.6vw, 43px); }
   .intro { margin: 12px 0 18px; font-size: 16px; }
   .griglia { gap: 9px; }
@@ -187,7 +191,6 @@ small .link { font-size: inherit; margin: 0 0 0 5px; }
 }
 @media(max-width: 360px) {
   .marca { font-size: 15px; }
-  .aiuto { padding-inline: 6px; }
   .tema { padding: 10px; font-size: 13px; }
 }
 
@@ -217,6 +220,7 @@ button:disabled { opacity: .58; cursor: not-allowed; }
   line-height: 22px;
   text-align: center;
 }
+footer summary, footer > a, footer nav a { padding-block: 10px; }
 article { background: #fffefa; border: 1px solid #daddd3; border-radius: 16px; padding: 16px; margin: 14px 0; }
 article h2 { color: var(--inchiostro); font: 750 18px/1.3 'DM Sans', sans-serif; margin: 0 0 8px; }
 .contenuto article details { margin-top: 10px; }
@@ -227,10 +231,11 @@ article h2 { color: var(--inchiostro); font: 750 18px/1.3 'DM Sans', sans-serif;
   border: 2px solid var(--acqua); border-radius: 50%;
 }
 .giorni button[aria-pressed=true]::after { content: '✓'; color: white; background: var(--acqua); line-height: 24px; }
-small + .opzione { margin-top: 16px; }
+small + .opzione, details + .opzione { margin-top: 16px; }
+.contenuto > small { display: block; margin-top: 10px; line-height: 1.5; }
 .semplice footer { background: transparent; color: var(--inchiostro); }
 @media(max-width:440px) {
-  .giorni button { font-size: 11px; }
+  .giorni button { font-size: 12px; letter-spacing: -.02em; }
   article { padding: 11px; }
   .riprendi { font-size: 13px; padding-inline: 6px; }
 }
@@ -240,7 +245,7 @@ main.elenco { display: block; max-width: 900px; margin-inline: auto; }
 .elenco .intro { margin-bottom: 4px; }
 .indietro { margin: 0 0 12px; }
 .filtri { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
-.filtri button { border-radius: 24px; padding: 8px 14px; font-size: 14px; border: 1px solid #a3c9bf; }
+.filtri button { border-radius: 24px; padding: 11px 14px; font-size: 14px; border: 1px solid #a3c9bf; }
 .filtri button[aria-pressed=true] { background: var(--inchiostro); color: white; }
 .proposte { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; }
 .proposte article { margin: 0; padding: 0; overflow-wrap: anywhere; }
@@ -274,7 +279,9 @@ main.elenco { display: block; max-width: 900px; margin-inline: auto; }
 .persona button { font-size:14px; text-decoration:underline; min-height:44px; }
 .conteggio { justify-content:space-between; flex-wrap:wrap; row-gap:0; border-top:1px solid #dae7e1; padding-top:8px; }
 .conteggio small { text-align:right; }
-.giorni + strong { display:block; padding-top:10px; border-top:1px solid #dae7e1; margin-top:6px; }
+.chi { display:flex; align-items:center; justify-content:space-between; }
+.chi .link { margin:0; font-size:14px; }
+.giorni + .chi { border-top:1px solid #dae7e1; margin-top:8px; }
 
 .gia { display:flex; gap:16px; align-items:center; justify-content:center; margin-top:14px; }
 .affiancati { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
@@ -304,7 +311,7 @@ textarea {
 .etichetta { display:block; font-size:14px; font-weight:700; margin:14px 0 6px; }
 .chips { display:flex; flex-wrap:wrap; gap:8px; }
 .chips button {
-  border:1px solid #a3c9bf; border-radius:20px; padding:8px 12px; font-size:14px;
+  border:1px solid #a3c9bf; border-radius:22px; padding:10px 13px; font-size:14px; min-height:44px;
   background:#fffefa; font-weight:500; text-align:left;
 }
 .chips button[aria-pressed=true], .chips.scelte button { background:var(--acqua); color:white; border-color:var(--acqua); }
@@ -327,7 +334,7 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
 .proposte article.teschio:not(.scelta) { border-color:#f0b5a3; }
 .legenda-segni { font-size:14px; color:#385960; margin:0 0 10px; }
 .crescita { font-size:15px; color:#385960; margin:8px 0; }
-.chips button small { display:block; font-size:12px; opacity:.75; font-weight:400; }
+.chips button small { display:block; font-weight:400; }
 
 /* Aree: livello, avanzamento e passaggio */
 .area { display:flex; flex-direction:column; gap:6px; min-width:0; }
@@ -335,7 +342,7 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
 .nome { flex:1; min-width:0; }
 .segni { display:flex; gap:8px; font-size:13px; }
 .tema rd-medaglia { width:32px; }
-.avanzamento { font-size:12px; color:#4c6267; padding-inline:6px; }
+.avanzamento { font-size:13px; color:#4c6267; padding-inline:6px; }
 .avanzamento i { display:block; height:6px; border-radius:6px; background:#dfe6dd; overflow:hidden; margin-top:3px; }
 .avanzamento b { display:block; height:100%; background:var(--acqua); border-radius:6px; }
 .sali { background:#ffd063; border-radius:14px; padding:10px 12px; font-size:14px; line-height:1.3; font-weight:750; }
@@ -344,7 +351,7 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
 .pronta p { margin:0 0 10px; }
 
 /* Equipaggio e avatar */
-.ciurma { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; width:100%; margin-top:10px; font-size:14px; }
+.ciurma { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; width:100%; min-height:44px; margin-top:10px; font-size:14px; }
 .ciurma rd-avatar { width:44px; }
 .ciurma span { text-decoration:underline; color:var(--acqua); margin-left:6px; }
 .equipaggio { display:grid; grid-template-columns:repeat(auto-fill,minmax(98px,1fr)); gap:10px; }
@@ -367,7 +374,7 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
 .badge { display:inline-block; font-size:12px; font-weight:750; border-radius:12px; padding:2px 9px; margin-bottom:6px; background:#eee8fb; color:#574e92; }
 .missione small { display:block; margin-top:6px; }
 .fatte { font-size:14px; color:#385960; }
-.fatta { display:flex; align-items:center; gap:12px; }
+.fatta { min-height:44px; display:flex; align-items:center; gap:12px; }
 .fatta::before { content:''; width:28px; height:28px; border:2px solid var(--acqua); border-radius:50%; text-align:center; line-height:24px; flex:none; }
 .fatta[aria-pressed=true]::before { content:'✓'; color:white; background:var(--acqua); }
 .motivo { margin:0 0 8px; font-size:15px; }
@@ -387,3 +394,28 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
   .area .tema rd-medaglia { order:-1; margin-left:auto; width:28px; }
   .area .icona { order:-2; }
 }
+
+/* Messaggi: esito di un'azione, attesa, errore con la via d'uscita accanto */
+.avviso { background:#e5f5ef; border-left:4px solid var(--acqua); border-radius:12px; padding:12px 14px; margin:14px 0; font-size:15px; overflow-wrap:anywhere; }
+.avviso .link { display:block; margin:0; padding:9px 0; }
+.avviso.errore { background:#fde9e2; border-color:#b4472c; }
+.carica::before {
+  content:''; display:inline-block; width:16px; height:16px; margin-right:9px; vertical-align:-3px;
+  border:3px solid #a3c9bf; border-top-color:var(--acqua); border-radius:50%; animation:gira 1s linear infinite;
+}
+@keyframes gira { to { transform:rotate(1turn); } }
+@media(prefers-reduced-motion:reduce) { .carica::before { animation-duration:4s; } }
+
+/* Un solo pulsante pieno per schermata: gli altri restano chiari */
+.gia .affiancati button:first-child { color:var(--inchiostro); background:#dff2eb; border-color:var(--acqua); }
+.pari button:first-child, .scambia button:first-child { color:var(--acqua); background:#fffefa; }
+.scambia button:last-child { color:white; background:var(--acqua); }
+.affiancati button:not(:disabled):hover, .gia .affiancati button:hover { color:white; background:var(--inchiostro); }
+.opzione[aria-pressed=true] { border-color:var(--acqua); background:#e5f5ef; }
+.da-fare { margin:16px 0 20px; padding-left:24px; }
+.da-fare li { margin-bottom:8px; }
+.da-fare li::marker { font-weight:800; color:var(--acqua); }
+.esempio { display:flex; gap:18px; align-items:center; margin:18px 0; }
+.esempio svg { flex:none; }
+.esempio .intro { margin:0; }
+@media(max-width:760px) { .passo { gap:12px; } .passo .primario { padding-inline:18px; flex:none; } }

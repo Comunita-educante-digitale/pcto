@@ -1,9 +1,11 @@
-import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { RdAvatar } from '../../rotta/avatar';
 import { RdBarca } from '../../rotta/barca';
+import { RdGuida } from '../../rotta/guida';
 import { RdMedaglia } from '../../rotta/medaglia';
+import { RdPassi } from '../../rotta/passi';
 import { RdNavigazione, ScoglioSettimana } from '../../rotta/navigazione';
 import { DataService, AppData } from '../../services/data.service';
 import { RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
@@ -54,7 +56,8 @@ const nuovoViaggio = (): Viaggio => ({tappe:0,vela:0,regali:0,livelli:aree.map((
 const equipaggioIniziale = () => [0,1,3].map(nuovoMarinaio);
 @Component({
   selector: 'app-home',
-  imports: [NgTemplateOutlet, RouterLink, RdAvatar, RdBarca, RdMedaglia, RdNavigazione],
+  imports: [NgTemplateOutlet, RouterLink, RdAvatar, RdBarca, RdGuida, RdMedaglia, RdNavigazione, RdPassi],
+  host: {'(window:popstate)':'indietro($event)','(window:beforeunload)':'primaDiUscire($event)'},
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
@@ -102,6 +105,14 @@ export class Home {
   regaloSettimana = -1;
   fase: Fase = 'equipaggio';
   private readonly vista = inject(ChangeDetectorRef);
+  /** Vero se ci sono scelte o correzioni che non sono ancora in un documento scaricato. */
+  daSalvare = false;
+  /** La classe è già stata indicata: non la richiediamo ogni settimana. */
+  classeNota = false;
+  errore = false;
+  codiceAperto = false;
+  /** Primo tocco su «Conferma» con tutti i cerchi vuoti: chiediamo se è voluto. */
+  foglioVuoto = false;
   readonly ruoliCasa = ruoliCasa;
   readonly limiteCasa = maxCasa;
   readonly rigaCasa = rigaCasa;
@@ -118,10 +129,14 @@ export class Home {
   get gruppo() { return this.equipaggio.map(m => m.ruolo); }
   /** Prossimo accessorio che l'avatar può vincere, se ce n'è ancora uno. */
   premioDopo(punti:number) { return gradi.find(g => g.punti > punti); }
+  private provenienza?: Fase;
+  /** Ultima persona tolta: si può rimettere a bordo con un tocco. */
+  sceso?: {posto:number; chi:Marinaio; nome:string; responsabili?:Record<number,number>};
   /** Aggiorna una persona; se l'equipaggio è quello della settimana in corso, anche lì. */
   aggiorna(p:number, modifica:Partial<Marinaio>) {
     const stessa = this.stessaCasa && !('ruolo' in modifica);
     this.equipaggio = this.equipaggio.map((m,i) => i === p ? {...m,...modifica} : m);
+    this.daSalvare = true;
     const attiva = this.viaggio.attiva;
     if (stessa && attiva) this.salva({...this.viaggio,attiva:{...attiva,equipaggio:this.equipaggio}});
   }
@@ -136,17 +151,37 @@ export class Home {
   imbarca() {
     this.equipaggio = [...this.equipaggio,nuovoMarinaio(10,this.equipaggio.length)];
     this.scelto = this.equipaggio.length-1;
+    this.sceso = undefined;
+    this.daSalvare = true;
   }
   sbarca(p:number) {
+    this.sceso = {posto:p,chi:this.equipaggio[p],nome:etichetteCasa(this.gruppo)[p],responsabili:this.bozza.responsabili};
+    this.daSalvare = true;
     this.equipaggio = this.equipaggio.filter((_,i) => i !== p);
     this.scelto = Math.min(this.scelto,this.equipaggio.length-1);
     // Gli incarichi seguono le persone: chi viene dopo scala di un posto.
     const incarichi = Object.entries(this.bozza.responsabili ?? {}).filter(([,chi]) => chi !== p);
     this.bozza = {...this.bozza,responsabili:Object.fromEntries(incarichi.map(([id,chi]) => [id,chi > p ? chi-1 : chi]))};
   }
+  risali() {
+    if (!this.sceso) return;
+    const {posto,chi,responsabili} = this.sceso;
+    this.equipaggio = [...this.equipaggio.slice(0,posto),chi,...this.equipaggio.slice(posto)];
+    this.bozza = {...this.bozza,responsabili};
+    this.scelto = posto;
+    this.sceso = undefined;
+  }
   salpa() {
+    const attiva = this.viaggio.attiva;
+    const prima = this.provenienza;
+    // Chi è passato solo a ritoccare un avatar torna dov'era; altrimenti serve un foglio nuovo.
+    if (this.aBordo && prima && (!attiva || this.stessaCasa) && this.raggiungibile(prima)) {
+      this.vai(prima);
+      return;
+    }
     this.aBordo = true;
-    this.vai(this.selezione.length ? 'proposta' : 'scelta');
+    if (attiva && !this.selezione.length) this.riprova();
+    else this.vai(this.selezione.length ? 'proposta' : 'scelta');
   }
   /** «Lo faccio io»: un secondo tocco sulla stessa persona toglie l'incarico. */
   incarica(m:{responsabili?:Record<number,number>}, id:number, chi:number) {
@@ -176,6 +211,11 @@ export class Home {
   private readonly sicurezza = this.core.carica().catch(() => null);
 
   constructor() {
+    // La prima voce della cronologia, e ogni ritorno dalle altre pagine, ricorda la schermata.
+    const vista = inject(Router).events.subscribe(e => {
+      if (e instanceof NavigationEnd && this.inVista) this.annota();
+    });
+    inject(DestroyRef).onDestroy(() => vista.unsubscribe());
     this.dati.getAppData().then(({data}) => this.catalogo.set(data)).catch(() => this.catalogo.set(null));
   }
 
@@ -257,8 +297,79 @@ export class Home {
     return this.data.toLocaleDateString('it-IT', {weekday:'long', day:'numeric', month:'long'});
   }
   get pronta() { return Date.now() >= this.data.getTime(); }
-  vai(fase: Fase) {
+  /** L'indirizzo è quello della home (le altre pagine hanno un percorso dopo «#/»). */
+  private get inVista() { return /^#?\/?($|[#?])/.test(location.hash); }
+  private annota() { history.replaceState({...history.state,rottaFase:this.fase},''); }
+  /** Tasto Indietro o Avanti del browser: cambia schermata senza uscire e senza perdere niente. */
+  indietro(e: PopStateEvent) {
+    if (!this.inVista) return;
+    const finestra = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (finestra) {
+      finestra.close();
+      history.pushState({...history.state,rottaFase:this.fase},'');
+      return;
+    }
+    const chiesta = (e.state?.rottaFase ?? this.casa) as Fase;
+    if (chiesta === this.fase) return;
+    this.vai(this.raggiungibile(chiesta) ? chiesta : this.casa,true);
+    this.annota();
+  }
+  /** Una schermata della cronologia può non avere più senso, per esempio dopo un nuovo foglio. */
+  private raggiungibile(fase: Fase) {
+    const m = this.viaggio.attiva;
+    switch (fase) {
+      case 'missioni': return this.ambiti.length > 0;
+      case 'eta': case 'proposta': return this.selezione.length > 0;
+      case 'trovate': return this.trovate.length > 0;
+      case 'verifica': return !!this.lettura;
+      case 'livello': return this.viaggio.livelli[this.areaLivello] > 0;
+      case 'attiva': return !!m && !m.esito;
+      case 'bilancio': return !!m?.segni;
+      case 'esito': return !!m?.esito;
+      default: return true;
+    }
+  }
+  /** Il sito non usa cookie: prima di chiudere avvisiamo se c'è qualcosa non ancora scaricato. */
+  primaDiUscire(e: BeforeUnloadEvent) {
+    // Mai mettere un ostacolo davanti a una telefonata di aiuto.
+    if (!this.daSalvare || document.activeElement?.matches('a[href^="tel:"]')) return;
+    e.preventDefault();
+  }
+  /** Passi per preparare il foglio; -1 quando la settimana è già in corso. */
+  get passo() {
+    switch (this.fase) {
+      case 'equipaggio': return this.viaggio.attiva ? -1 : 0;
+      case 'scelta': case 'altro': case 'trovate': return 1;
+      case 'missioni': return 2;
+      case 'eta': return 3;
+      case 'proposta': return 4;
+      default: return -1;
+    }
+  }
+  vaiPasso(n: number) {
+    if (n === 2) this.rivedi();
+    else this.vai((['equipaggio','scelta','missioni','eta'] as const)[n]);
+  }
+  classe(medie: boolean) {
+    this.bozza = {...this.bozza,medie};
+    this.classeNota = true;
+    this.vai('proposta');
+  }
+  /** Una tantum ancora senza nessuno che abbia detto «Lo faccio io». */
+  get senzaIncarico() {
+    return this.selezione.filter(id => unaTantum.has(id) && this.bozza.responsabili?.[id] === undefined).length;
+  }
+  vai(fase: Fase, daCronologia = false) {
+    if (fase === 'bilancio') this.riapri();
     if (fase === 'scansione' && this.fase !== 'scansione') this.azzeraFoto();
+    if (fase === 'equipaggio' && this.fase !== 'equipaggio') this.provenienza = this.fase;
+    if (!daCronologia && fase !== this.fase && this.inVista) {
+      history.pushState({...history.state,rottaFase:fase},'');
+    }
+    this.errore = false;
+    this.codiceAperto = false;
+    this.foglioVuoto = false;
+    this.sceso = undefined;
     this.fase = fase;
     this.vista.markForCheck();
     this.avviso = '';
@@ -272,6 +383,7 @@ export class Home {
     if (!this.selezione.includes(i) && this.selezione.length >= 6) return;
     const scelte = this.selezione.includes(i) ? this.selezione.filter(n => n !== i) : [...this.selezione,i].sort((a,b) => a-b);
     this.bozza = {...this.bozza, temi:scelte, tema:scelte[0] ?? 0};
+    this.daSalvare = true;
   }
   rivedi() {
     this.filtro = -1;
@@ -291,6 +403,7 @@ export class Home {
     const m = this.viaggio.attiva!;
     const temi = this.prossime(m);
     this.bozza = {...m,temi,tema:temi[0] ?? 0};
+    this.classeNota = true;
     if (m.esito) this.bozza = {...this.bozza,esito:undefined,responsabili:{}};
   }
   /** Missioni per la settimana dopo: via le una tantum già fatte, dentro quelle che ne sono nate. */
@@ -341,14 +454,14 @@ export class Home {
       if (this.fase !== 'altro') return;
       this.trovate = risultati.map(r => ({...r, aree:areeDaCategoria[r.id] ?? []})).filter(r => r.aree.length);
       if (!this.trovate.length) {
-        this.avviso = 'Non ho trovato preoccupazioni simili. Prova con altre parole, scegli un’area o prova il questionario.';
+        this.avviso = 'Non ho trovato preoccupazioni simili. Provate con altre parole, scegliete un’area o provate il questionario.';
         return;
       }
       this.ambiti = [...new Set(this.trovate.flatMap(r => r.aree))];
       this.filtro = -1;
       this.vai('trovate');
     } catch {
-      this.avviso = 'L’elenco delle preoccupazioni non è disponibile adesso. Scegli direttamente un’area.';
+      this.avviso = 'L’elenco delle preoccupazioni non è disponibile adesso. Scegliete direttamente un’area.';
     } finally {
       this.attesa = false;
       this.vista.markForCheck();
@@ -357,6 +470,7 @@ export class Home {
 
   private salva(viaggio: Viaggio) {
     // Solo RAM: chiudere o ricaricare la pagina termina la sessione.
+    this.daSalvare = true;
     this.viaggio = viaggio;
   }
   accetta(formato:'pdf'|'word') {
@@ -398,6 +512,7 @@ export class Home {
     this.formato = formato;
     this.avviso = '';
     this.attesa = true;
+    this.errore = false;
     const foglio = this.foglio;
     const schede = this.schede;
     try {
@@ -405,8 +520,12 @@ export class Home {
       const { stampaMissioni,salvaWord } = await import('../../rotta/stampe');
       if (formato === 'word') await salvaWord(foglio,schede,segni);
       else stampaMissioni(foglio,schede,segni);
+      this.daSalvare = false;
+      const nome = `Rotta-Digitale-settimana-${foglio.tappe+1}${segni ? '-compilata' : ''}.${formato === 'word' ? 'docx' : 'pdf'}`;
+      this.avviso = `Scaricato: ${nome}. Di solito si trova nella cartella Download.`;
     } catch {
-      this.avviso = 'Non riesco a creare il documento. Riprova o compila la settimana a mano.';
+      this.errore = true;
+      this.avviso = 'Non riesco a creare il documento. Riprovate o compilate la settimana a mano.';
     } finally {
       this.attesa = false;
       this.vista.markForCheck();
@@ -417,16 +536,19 @@ export class Home {
     this.lettura = undefined;
     this.segni = senzaRegistro();
     this.avviso = '';
+    this.errore = false;
   }
   async leggiFoto(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
     if (!file || this.attesa) return;
     this.avviso = '';
+    this.errore = false;
     this.attesa = true;
     try {
       if (file.size > 25000000) {
-        this.avviso = 'Il file supera 25 MB. Usa le foto delle singole pagine.';
+        this.errore = true;
+        this.avviso = 'Il file supera 25 MB. Usate le foto delle singole pagine.';
         return;
       }
       const { leggiWord, paginePdf } = await import('../../rotta/omr');
@@ -446,28 +568,33 @@ export class Home {
         }
       } else await this.leggiPagina(file);
       if (this.fase === 'scansione' && this.lettura && this.lette.size === this.totali) this.verifica(this.lettura,true);
-    } catch {
+    } catch (causa) {
       if (this.fase !== 'scansione') return;
-      if (/\.docx$/i.test(file.name)) this.avviso = 'Controlla che sia il Word di Rotta Digitale, con codice e tabelle originali. Usa solo X o celle vuote.';
-      else if (/\.pdf$/i.test(file.name)) this.avviso = 'Non leggo il PDF. Usa il PDF di Rotta Digitale o una scansione nitida, con tutti e quattro gli angoli. Per Google Docs scegli il formato Word.';
-      else this.avviso = 'Non leggo il foglio. Riprova in buona luce, con il QR in alto a destra e i quattro quadrati visibili, oppure usa il codice in basso.';
+      this.errore = true;
+      const { ErroreLettura } = await import('../../rotta/omr');
+      if (/\.docx$/i.test(file.name)) this.avviso = 'Non leggo il Word. Controllate che sia il Word di Rotta Digitale, con codice e tabelle originali. Usate solo X o celle vuote.';
+      else if (causa instanceof ErroreLettura) this.avviso = causa.message;
+      else if (/\.pdf$/i.test(file.name)) this.avviso = 'Non leggo il PDF. Usate il PDF di Rotta Digitale o una scansione nitida, con tutti e quattro gli angoli. Per Google Docs scegliete il formato Word.';
+      else this.avviso = 'Non riesco ad aprire questa immagine. Scattate una foto nuova dall’app, oppure usate un file JPG o PNG.';
     } finally {
       this.attesa = false;
       this.vista.markForCheck();
     }
   }
   private async leggiPagina(pagina:Blob) {
-    const { leggiFotoDiario, chiaveCerchio } = await import('../../rotta/omr');
+    const { leggiFotoDiario, chiaveCerchio, ErroreLettura } = await import('../../rotta/omr');
     const lettura = await leggiFotoDiario(pagina, qr => {
       const f = leggiSemplice(qr ?? '');
-      if (!f) throw new Error();
+      if (!f) throw new ErroreLettura(qr
+        ? 'Il QR è leggibile, ma non è di un foglio di Rotta Digitale. Controllate di avere la pagina giusta.'
+        : 'Vedo il foglio, ma non riesco a leggere il QR in alto a destra. Avvicinatevi un po’, evitate ombre e riflessi e usate la foto originale.');
       return schemaCasa(f);
     },qrMissioni);
     if (this.fase !== 'scansione') return;
     const f = leggiSemplice(lettura.qr ?? '');
     if (!f) throw new Error();
     if (this.lettura && codiceSemplice({...this.lettura,pagina:0}) !== codiceSemplice({...f,pagina:0})) {
-      throw new Error('Documento diverso');
+      throw new ErroreLettura('Questa pagina è di un altro foglio. Usate le pagine della stessa settimana, oppure toccate «Ricomincia».');
     }
     if (!this.lettura) {
       this.lettura = f;
@@ -491,7 +618,10 @@ export class Home {
   daCodice(codice:string) {
     const f = leggiSemplice(codice);
     if (f) this.verifica(f);
-    else this.avviso = 'Controlla il codice in fondo alla pagina, compresi i trattini.';
+    else {
+      this.errore = true;
+      this.avviso = 'Il codice non è completo o contiene un errore. Copiatelo dal fondo della pagina, compresi i trattini: comincia con RS.';
+    }
   }
   verifica(f:FoglioSemplice, foto = false) {
     this.lettura = {...f};
@@ -566,9 +696,24 @@ export class Home {
     return new Date(f.inizio).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
   }
   pieno(i:number,g:number) { return !!(this.segni[i] & (1 << g)); }
-  cambia(i:number,g:number) { this.segni[i] ^= 1 << g; }
+  cambia(i:number,g:number) {
+    this.segni[i] ^= 1 << g;
+    this.foglioVuoto = false;
+    this.daSalvare = true;
+  }
+  /** Scorciatoia per chi riporta i cerchi a mano: tutta la riga con un tocco. */
+  riga(i:number) {
+    this.segni[i] = this.segni[i] === 127 ? 0 : 127;
+    this.foglioVuoto = false;
+    this.daSalvare = true;
+  }
   conta(n:number) { return n.toString(2).split('1').length - 1; }
   confermaFoglio() {
+    const righe = this.lettura!.temi.flatMap(id => etichetteCasa(this.lettura!.ruoli).map((_,p) => this.segni[rigaCasa(id,p)] ?? 0));
+    if (!this.foglioVuoto && righe.every(r => r <= 0)) {
+      this.foglioVuoto = true;
+      return;
+    }
     const {tappe,vela,pagina,regali,livelli,fatte,equipaggio,vecchio,...m} = this.lettura!;
     this.regaloSettimana = -1;
     const segni = [...this.segni];
@@ -586,6 +731,7 @@ export class Home {
     const persone = m.ruoli?.map((r,p) => ({...nuovoMarinaio(r,p),...equipaggio?.[p]}));
     this.equipaggio = persone ?? equipaggioIniziale();
     this.aBordo = true;
+    this.classeNota = true;
     this.scelto = 0;
     this.salva({tappe,vela,regali:regali ?? 0,livelli:livelli ?? nuovoViaggio().livelli,fatte:svolte,
       attiva:{...m,equipaggio:persone,tema:m.temi[0],segni}});
@@ -613,13 +759,24 @@ export class Home {
       attiva:{...attiva, esito, equipaggio, apertura:{fatte,punti:persone?.map(x => x.punti) ?? []}}});
     this.vai('esito');
   }
+  /** Torna alla domanda «com'è stata?»: annulla la chiusura della settimana, tenendo il regalo scelto. */
+  private riapri() {
+    const m = this.viaggio.attiva;
+    if (!m?.esito || !m.apertura) return;
+    const {fatte,punti} = m.apertura;
+    const equipaggio = m.equipaggio?.map((x,p) => ({...x,punti:punti[p] ?? x.punti}));
+    if (equipaggio && this.stessaCasa) this.equipaggio = equipaggio;
+    this.salva({...this.viaggio,tappe:this.viaggio.tappe-1,fatte,attiva:{...m,equipaggio,esito:undefined,apertura:undefined}});
+  }
   riprova() {
     this.preparaBozza();
     this.vai(this.selezione.length ? 'proposta' : 'scelta');
   }
-  torna() {
-    this.vai(this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : this.aBordo ? 'scelta' : 'equipaggio');
+  /** Schermata di partenza secondo il punto a cui è arrivata la famiglia. */
+  private get casa(): Fase {
+    return this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : this.aBordo ? 'scelta' : 'equipaggio';
   }
+  torna() { this.vai(this.casa); }
   /** Un regalo per ogni settimana conclusa: si sceglie all'arrivo sull'isola e finisce nel QR. */
   get puoiScegliereRegalo() {
     const r = this.viaggio.regali ?? 0;
@@ -680,6 +837,9 @@ export class Home {
     this.azzeraFoto();
     this.regaloSettimana = -1;
     this.viaggio = nuovoViaggio();
+    this.classeNota = false;
     this.vai('equipaggio');
+    this.provenienza = undefined;
+    this.daSalvare = false;
   }
 }

@@ -347,7 +347,7 @@ export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string;
   }
   testo(doc,'A fine settimana: aprite la versione semplice e scegliete «Scansiona il foglio».',19,261,{size:10,bold:true,color:acqua});
   testo(doc,'Fotografate tutta la pagina con i quattro quadrati visibili. Il codice non contiene nomi.',19,267,{size:9});
-  const url = 'https://comunita-educante-digitale.github.io/pcto/rotta-digitale-semplice/';
+  const url = 'https://comunita-educante-digitale.github.io/pcto/rotta-digitale-usabile/';
   testo(doc,url,19,273,{size:9,color:acqua});
   doc.link(19,269,145,5,{url});
   testo(doc,'Codice per inserimento manuale: '+codice,105,284,{size:9,bold:true,align:'center'});
@@ -458,7 +458,7 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
     }
     testo(doc,'A fine settimana scegliete «Scansiona il foglio». Fotografate una pagina alla volta.',19,261,{size:10,bold:true,color:mare});
     testo(doc,'Inquadrate i quattro quadrati e il QR in alto a destra. Controllate i cerchi insieme prima di confermare.',19,267,{size:9});
-    const url = 'https://comunita-educante-digitale.github.io/pcto/rotta-digitale-semplice/';
+    const url = 'https://comunita-educante-digitale.github.io/pcto/rotta-digitale-usabile/';
     testo(doc,url,19,273,{size:9,color:mare});
     doc.link(19,269,145,5,{url});
     const breve = codiceSemplice({...foglio,storico:[],totale:undefined});

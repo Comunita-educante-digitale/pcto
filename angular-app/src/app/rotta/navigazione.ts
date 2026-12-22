@@ -28,6 +28,11 @@ const DURATA = 9000;
           <h2 id="titolo-navigazione">Settimana {{ settimana() }} · la vostra navigazione</h2>
           <button class="chiudi" (click)="finestra.close()" aria-label="Chiudi">✕</button>
         </header>
+        <p class="esito" [class.rientro]="arrivati() && blocco() >= 0" role="status">
+          @if (!arrivati()) { La barca è in viaggio… }
+          @else if (blocco() < 0) { Siete arrivati a {{ isola() }}! }
+          @else { ⚓ Ancora gettata {{ blocco() ? 'dopo lo scoglio ' + blocco() : 'vicino al porto' }}: {{ daRifare() === 1 ? 'uno scoglio da rifare' : daRifare() + ' scogli da rifare' }} }
+        </p>
         <svg viewBox="0 0 640 330" role="img" [attr.aria-label]="descrizione()">
           <defs>
             <linearGradient id="nav-mare" x2="0" y2="1"><stop stop-color="#8ad6c8"/><stop offset="1" stop-color="#2a8f9c"/></linearGradient>
@@ -58,8 +63,8 @@ const DURATA = 9000;
               </g>
               <path d="M-26 6q4-26 16-34 8-10 20-4 14 8 18 38Z" fill="#5d636b"/>
               <path d="M-10-28q8-10 20-4 6 4 9 12-12-6-29-8Z" fill="#7e858d"/>
-              <circle cx="0" cy="-40" r="10" fill="#ffffff" [attr.stroke]="coloriMare[s.mare]" stroke-width="3"/>
-              <text x="0" y="-36" text-anchor="middle" class="numero">{{ i + 1 }}</text>
+              <circle cx="0" cy="-44" r="16" fill="#ffffff" [attr.stroke]="coloriMare[s.mare]" stroke-width="4"/>
+              <text x="0" y="-37" text-anchor="middle" class="numero">{{ i + 1 }}</text>
             </g>
           }
           <!-- Barca: scala ridotta sul percorso -->
@@ -74,17 +79,6 @@ const DURATA = 9000;
                 <circle cx="0" cy="0" r="4" fill="none" stroke="#2b2f33" stroke-width="2.5"/>
                 <path d="M0 4v18M-8 10h16M-12 14q2 10 12 10 10 0 12-10" stroke="#2b2f33" stroke-width="3" fill="none" stroke-linecap="round"/>
               </g>
-            </g>
-          }
-          @if (arrivati()) {
-            <g class="arrivo">
-              @if (blocco() < 0) {
-                <rect x="170" y="16" width="300" height="44" rx="22" fill="#ffffff" opacity=".92"/>
-                <text x="320" y="44" text-anchor="middle">Arrivati a {{ isola() }}!</text>
-              } @else {
-                <rect x="50" y="16" width="540" height="44" rx="22" fill="#ffffff" opacity=".92"/>
-                <text x="320" y="44" text-anchor="middle" class="rientro">⚓ Gettiamo l’ancora {{ blocco() ? 'dopo lo scoglio ' + blocco() : 'vicino al porto' }}: {{ daRifare() === 1 ? 'uno scoglio da rifare' : daRifare() + ' scogli da rifare' }}</text>
-              }
             </g>
           }
         </svg>
@@ -103,11 +97,12 @@ const DURATA = 9000;
           <p class="regalo">🎁 Nuovo a bordo: <strong>{{ regalo() }}</strong></p>
         }
         @if (arrivati() && blocco() >= 0) {
-          <p class="riprova">⚓ La barca ha superato {{ blocco() === 1 ? 'uno scoglio' : blocco() + ' scogli' }} e ha gettato l’ancora: {{ daRifare() === 1 ? 'resta da rifare solo lo scoglio con il mare agitato' : 'restano da rifare solo gli scogli con il mare agitato' }}. Non è una sconfitta: la prossima settimana potete riprovarci, magari in una versione più semplice, con gli adulti che danno l’esempio.</p>
+          <p class="riprova">{{ blocco() === 0 ? 'Questa volta la barca è rimasta vicino al porto' : 'La barca ha superato ' + (blocco() === 1 ? 'uno scoglio' : blocco() + ' scogli') + ' e ha gettato l’ancora' }}: {{ daRifare() === 1 ? 'resta da rifare solo lo scoglio con il mare agitato' : 'restano da rifare solo gli scogli con il mare agitato' }}. Non è una sconfitta: la prossima settimana potete riprovarci, magari in una versione più semplice, con gli adulti che danno l’esempio.</p>
         }
-        <p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati dai ragazzi: se uno solo resta indietro, il mare è agitato per tutti. Le missioni una tantum contano se sono state fatte. Gli scogli con mare agitato sono messi per ultimi: la barca prova a passarli e, se non ce la fa, torna all’ultimo scoglio superato e getta l’ancora. Non è un voto: è la rotta di questa settimana.</p>
+        <details><summary>Come si legge la navigazione</summary><p class="nota">Il mare intorno a ogni scoglio dipende dai giorni segnati dai ragazzi: se uno solo resta indietro, il mare è agitato per tutti. Le missioni una tantum contano se sono state fatte. Gli scogli con mare agitato sono messi per ultimi: la barca prova a passarli e, se non ce la fa, torna all’ultimo scoglio superato e getta l’ancora. Non è un voto: è la rotta di questa settimana.</p></details>
         <div class="azioni">
-          <button class="riavvia" (click)="avvia()">↻ Rivedi la navigazione</button>
+          @if (arrivati()) { <button class="riavvia" (click)="avvia()">↻ Rivedi la navigazione</button> }
+          @else { <button class="riavvia" (click)="salta()">Salta l’animazione</button> }
           <button class="fine" (click)="finestra.close()">Chiudi</button>
         </div>
       </div>
@@ -119,12 +114,13 @@ const DURATA = 9000;
     .interno { padding: 16px 18px 18px; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     h2 { margin: 0; font: 700 clamp(18px, 3.5vw, 24px) 'Playfair Display', Georgia, serif; }
-    .chiudi { border: 0; background: #e5f5ef; border-radius: 50%; width: 40px; height: 40px; font-size: 18px; cursor: pointer; flex: none; }
+    .chiudi { border: 0; background: #e5f5ef; border-radius: 50%; width: 44px; height: 44px; font-size: 18px; cursor: pointer; flex: none; }
     svg { display: block; width: 100%; height: auto; margin: 12px 0; border-radius: 16px; }
-    .isola { font: 700 15px 'DM Sans', sans-serif; fill: #103e49; }
-    .numero { font: 700 12px 'DM Sans', sans-serif; fill: #103e49; }
-    .arrivo text { font: 700 20px 'DM Sans', sans-serif; fill: #086961; }
-    .arrivo text.rientro { font-size: 17px; fill: #b4472c; }
+    .isola { font: 700 24px 'DM Sans', sans-serif; fill: #103e49; }
+    .numero { font: 700 21px 'DM Sans', sans-serif; fill: #103e49; }
+    .esito { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: #e5f5ef; font: 700 17px/1.35 'DM Sans', sans-serif; text-align: center; }
+    .esito.rientro { background: #fde9e2; color: #a03c22; }
+    summary { padding: 11px 0; font: 650 15px 'DM Sans', sans-serif; color: #086961; cursor: pointer; }
     .riprova { background: #fde9e2; border-radius: 14px; padding: 10px 14px; margin: 12px 0 0; font-size: 15px; }
     .legenda em { color: #b4472c; font-style: normal; font-weight: 700; }
     .onde { animation: onda 2.4s ease-in-out infinite alternate; }
@@ -142,7 +138,7 @@ const DURATA = 9000;
     .regalo { background: #f8edca; border-radius: 14px; padding: 10px 14px; margin: 12px 0 0; }
     .nota { font-size: 13px; color: #385960; margin: 10px 0 0; }
     .azioni { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
-    .azioni button { border-radius: 24px; padding: 10px 18px; font: 700 15px 'DM Sans', sans-serif; cursor: pointer; border: 1px solid #086961; }
+    .azioni button { border-radius: 24px; padding: 12px 18px; font: 700 15px 'DM Sans', sans-serif; cursor: pointer; border: 1px solid #086961; }
     .riavvia { background: #fffefa; color: #086961; }
     .fine { background: #086961; color: white; }
     @media (prefers-reduced-motion: reduce) { .onde { animation: none; } }
@@ -254,6 +250,12 @@ export class RdNavigazione implements OnDestroy {
     };
     this.t.set(0);
     this.frame = requestAnimationFrame(passo);
+  }
+
+  /** Mostra subito dove è arrivata la barca. */
+  salta(): void {
+    cancelAnimationFrame(this.frame);
+    this.t.set(1);
   }
 
   ferma(): void {

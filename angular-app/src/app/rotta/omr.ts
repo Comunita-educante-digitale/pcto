@@ -31,7 +31,7 @@ function risolvi(a: number[][], b: number[]): number[] {
   for (let c = 0; c < n; c++) {
     let pivot = c;
     for (let r = c + 1; r < n; r++) if (Math.abs(m[r][c]) > Math.abs(m[pivot][c])) pivot = r;
-    if (Math.abs(m[pivot][c]) < 1e-12) throw new ErroreLettura('Angoli del foglio non riconosciuti');
+    if (Math.abs(m[pivot][c]) < 1e-12) throw new ErroreLettura('Non riconosco gli angoli del foglio. Fotografatelo intero, dall’alto.');
     [m[c], m[pivot]] = [m[pivot], m[c]];
     for (let r = 0; r < n; r++) {
       if (r === c) continue;
@@ -129,17 +129,17 @@ export function trovaMarcatori(grigi: Uint8Array, w: number, h: number): Punto[]
       candidati.push({ cx: sx / area, cy: sy / area, area });
     }
   }
-  if (candidati.length < 4) throw new ErroreLettura('Non vedo i quattro quadrati agli angoli del foglio');
+  if (candidati.length < 4) throw new ErroreLettura('Non vedo i quattro quadrati agli angoli. Mettete il foglio su un piano scuro e inquadratelo tutto.');
   candidati.sort((a, b) => b.area - a.area);
   const grandi = candidati.slice(0, 4);
-  if (grandi[3].area < grandi[0].area * 0.35) throw new ErroreLettura('Gli angoli del foglio non sono tutti visibili');
+  if (grandi[3].area < grandi[0].area * 0.35) throw new ErroreLettura('Manca almeno un angolo del foglio. Allontanatevi un po’ e inquadrate tutti e quattro i quadrati.');
   const per = (f: (c: { cx: number; cy: number }) => number, max: boolean) =>
     grandi.reduce((best, c) => ((max ? f(c) > f(best) : f(c) < f(best)) ? c : best));
   const tl = per(c => c.cx + c.cy, false);
   const br = per(c => c.cx + c.cy, true);
   const tr = per(c => c.cx - c.cy, true);
   const bl = per(c => c.cx - c.cy, false);
-  if (new Set([tl, tr, br, bl]).size !== 4) throw new ErroreLettura('Angoli ambigui: fotografate il foglio intero, dall\'alto');
+  if (new Set([tl, tr, br, bl]).size !== 4) throw new ErroreLettura('Il foglio è troppo inclinato. Fotografatelo intero, tenendo il telefono dritto sopra la pagina.');
   return [[tl.cx, tl.cy], [tr.cx, tr.cy], [br.cx, br.cy], [bl.cx, bl.cy]];
 }
 
