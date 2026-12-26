@@ -1,5 +1,7 @@
 import { aree, generate, missioniArea, temi, unaTantum } from './missioni';
 
+export * from './abitudini';
+
 /** Regole del gioco: quando una missione è superata, come salgono le aree, come cresce l’equipaggio. */
 
 /** Almeno questa parte delle missioni di un livello per passare al successivo. */
@@ -79,22 +81,25 @@ export interface Avanzamento {
   /** Parte del cammino verso il livello successivo, da 0 a 100. */
   percento: number;
 }
-export function avanzamento(area: number, livello: number, fatte: number[]): Avanzamento {
+/** `gia`: cose che la famiglia faceva già. Non si propongono e non contano: il livello si calcola su ciò che resta. */
+export function avanzamento(area: number, livello: number, fatte: number[], gia: number[] = []): Avanzamento {
   if (livello >= livelloMassimo) return {livello,fatte:0,servono:0,totale:0,pronta:false,percento:100};
-  const missioni = missioniLivello(area,livello,fatte);
+  const missioni = missioniLivello(area,livello,[...fatte,...gia]).filter(id => fatte.includes(id) || !gia.includes(id));
   const n = missioni.filter(id => fatte.includes(id)).length;
   // Il margine evita che 0,7 × 10 diventi 7,000000001.
   const servono = Math.ceil(missioni.length*sogliaLivello - 1e-9);
-  return {livello,fatte:n,servono,totale:missioni.length,pronta:n >= servono,percento:Math.min(100,Math.round(100*n/servono))};
+  return {livello,fatte:n,servono,totale:missioni.length,pronta:n >= servono,percento:servono ? Math.min(100,Math.round(100*n/servono)) : 100};
 }
 
 /** Missioni da proporre per un’area: prima le nate e le nuove del livello, poi quelle rimaste dai livelli precedenti. */
-export function proposteArea(area: number, livello: number, fatte: number[]): number[] {
-  const figlie = nate(fatte).filter(id => missioniArea(area).includes(id));
+export function proposteArea(area: number, livello: number, fatte: number[], gia: number[] = []): number[] {
+  // Se la stazione di ricarica c’era già, nasce comunque la missione che controlla se funziona.
+  const pronte = [...fatte,...gia];
+  const figlie = nate(pronte).filter(id => missioniArea(area).includes(id));
   const livelli = Array.from({length:Math.min(livello,livelloMassimo-1)+1},(_,k) => k).reverse()
-    .flatMap(k => missioniLivello(area,k,fatte));
+    .flatMap(k => missioniLivello(area,k,pronte));
   const tutte = [...new Set([...figlie.filter(id => !fatte.includes(id)),...livelli,...figlie])];
-  return tutte.filter(id => !(unaTantum.has(id) && fatte.includes(id)));
+  return tutte.filter(id => fatte.includes(id) ? !unaTantum.has(id) : !gia.includes(id));
 }
 
 /** Aggiunge alle missioni svolte quelle superate in una settimana (`conteggi`: missione × persona). */

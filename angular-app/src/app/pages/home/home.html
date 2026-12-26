@@ -156,7 +156,7 @@
                   @if (ambiti.includes(i)) { <span class="spunta" aria-hidden="true">✓</span> }
                 </button>
                 <div class="avanzamento">
-                  <span>{{passo.totale ? 'Livello '+passo.livello+' · '+passo.fatte+' di '+passo.servono+' per il '+(passo.livello+1) : 'Livello '+passo.livello+' · completata'}}</span>
+                  <span>{{passo.totale ? 'Livello '+passo.livello+' · '+passo.fatte+' di '+passo.servono+' per il '+(passo.livello+1) : 'Livello '+passo.livello+(passo.pronta ? ' · le fate già tutte' : ' · completata')}}</span>
                   <i aria-hidden="true"><b [style.width.%]="passo.percento"></b></i>
                 </div>
                 @if (passo.pronta) {
@@ -187,6 +187,13 @@
               }
             </div>
           } @else { <p class="sopra">{{aree[ambiti[0]].titolo}}</p> }
+          @for (a of giaPronte; track a) {
+            <article class="pronta">
+              <h2>{{aree[a].titolo}}: le fate già tutte</h2>
+              <p>Bravi! Potete passare subito a missioni più impegnative.</p>
+              <button class="sali" (click)="passaLivello(a)">＋ Passate al livello {{avanti(a).livello+1}}</button>
+            </article>
+          }
           <div class="proposte">
             @for (i of proposte; track i) {
               @let m = scheda(i);
@@ -214,12 +221,53 @@
               </article>
             }
           </div>
+          @if (giaNostre.length) {
+            <p class="fatte"><strong>✓ Lo fate già, quindi non lo proponiamo:</strong> @for (id of giaNostre; track id) { {{abitudini[id]}}{{$last ? '.' : ' · '}} }</p>
+          }
+          <button class="link" (click)="chiedi(ambiti)">Cambia cosa fate già</button>
           @if (giaABordo.length) {
             <p class="fatte"><strong>✓ Già fatte, una volta per tutte:</strong> @for (id of giaABordo; track id) { {{temi[id].missione}}{{$last ? '.' : ' · '}} }</p>
           }
           <div class="passo">
             <span role="status">{{selezione.length === 0 ? 'Toccate almeno una missione' : selezione.length === 6 ? '6 su 6: per cambiare, toglietene una' : selezione.length+' su 6 scelte'}}</span>
             <button class="primario" [disabled]="!selezione.length" (click)="vai(classeNota ? 'proposta' : 'eta')">Continua →</button>
+          </div>
+        }
+        @case ('abitudini') {
+          <p class="sopra">Prima di proporre</p>
+          <h1 tabindex="-1">Cosa fate <em>già?</em></h1>
+          <p class="intro">Toccate le abitudini che avete già: non ve le proporremo. Se capita solo ogni tanto, lasciatela vuota: può diventare una missione.</p>
+          <button class="link indietro" (click)="vai('scelta')">← Cambia aree</button>
+          @for (g of gruppiAbitudini; track g.area) {
+            <details class="gruppo" [open]="gruppiAbitudini.length < 3 || $first">
+              <summary>{{aree[g.area].titolo}}@if (g.segnate) { <span class="segno">✓ {{g.segnate}} {{g.segnate === 1 ? 'già vostra' : 'già vostre'}}</span> }</summary>
+              @for (id of g.voci; track id) {
+                <button class="abitudine" [attr.aria-pressed]="viaggio.gia.includes(id)" (click)="segnaGia(id)">{{abitudini[id]}}</button>
+              }
+            </details>
+          }
+          @if (domandeAdulti.length) {
+            <article class="adulti">
+              <h2>{{domandeAdulti.length === 1 ? 'Una domanda' : 'Qualche domanda'}} per gli adulti</h2>
+              <p>Pensate ai ragazzi di casa. A volte serve qualcosa di più di una missione, ed è bene saperlo prima. Potete anche non rispondere.</p>
+              @for (d of domandeAdulti; track d.id) {
+                <div class="sentinella" [class.seguito]="d.seguito" role="group" [attr.aria-labelledby]="'domanda-'+d.id">
+                  <p [id]="'domanda-'+d.id">{{d.testo}}</p>
+                  <div class="chips">
+                    <button [attr.aria-pressed]="risposte[d.id] === true" (click)="rispostaAdulti(d.id,true)">Sì</button>
+                    <button [attr.aria-pressed]="risposte[d.id] === false" (click)="rispostaAdulti(d.id,false)">No</button>
+                  </div>
+                </div>
+              }
+              @if (segnaliAdulti.lievi) {
+                <p class="avviso" role="status">Grazie. Potete partire dalle missioni. Se dura da settimane o vi preoccupa, parlatene con il pediatra.</p>
+              }
+              <small>Queste risposte restano in questa pagina: non finiscono sul foglio né nel QR.</small>
+            </article>
+          }
+          <div class="passo fermo">
+            <span role="status">{{viaggio.gia.length === 0 ? 'Nessuna abitudine segnata' : viaggio.gia.length === 1 ? '1 abitudine già vostra' : viaggio.gia.length+' abitudini già vostre'}}</span>
+            <button class="primario" (click)="fineAbitudini()">{{segnaliAdulti.aree.length ? 'Leggi il consiglio →' : 'Vedi le missioni →'}}</button>
           </div>
         }
         @case ('altro') {
@@ -279,11 +327,38 @@
           <button class="link" (click)="vai('altro')">Modifica la ricerca</button>
         }
         @case ('aiuto') {
-          <p class="sopra">Prima di tutto</p>
-          <h1 tabindex="-1">Parliamone con qualcuno</h1>
-          <p class="intro">Una missione potrebbe non bastare. Se c’è pericolo immediato chiamate il <a href="tel:112">112</a>. Per un minore in difficoltà c’è il <a href="tel:114">114</a>.</p>
+          @if (consiglio.length) {
+            <p class="sopra">Prima delle missioni</p>
+            <h1 tabindex="-1">{{urgente ? 'Questo non è un problema di regole' : 'Parliamone con qualcuno'}}</h1>
+            <p class="intro">Se c’è pericolo immediato chiamate il <a href="tel:112">112</a>. Per un minore in difficoltà c’è il <a href="tel:114">114</a>, a ogni ora.</p>
+            @for (a of consiglio; track a.id) {
+              <article class="pronta">
+                <p>{{a.messaggio_famiglia}}</p>
+                @if (a.messaggio_ragazzo) { <p><strong>Da dire a vostro figlio o vostra figlia:</strong> «{{a.messaggio_ragazzo}}»</p> }
+              </article>
+            }
+            <p class="etichetta">Da chi cominciare</p>
+            @for (c of contattiConsiglio; track c.id) {
+              <article class="contatto">
+                <div><strong>{{c.nome}}</strong><small>{{c.note}}</small></div>
+                @if (c.telefono) { <a [href]="'tel:'+c.telefono">Chiama {{c.telefono}}</a> }
+                @else if (c.link) { <a [href]="c.link" target="_blank" rel="noopener noreferrer">Apri il sito</a> }
+              </article>
+            }
+            <p>Non è una diagnosi e non è un giudizio su di voi. L’app non avvisa nessuno e non scrive queste risposte sul foglio: decidete voi chi chiamare.</p>
+          } @else {
+            <p class="sopra">Prima di tutto</p>
+            <h1 tabindex="-1">Parliamone con qualcuno</h1>
+            <p class="intro">Una missione potrebbe non bastare. Se c’è pericolo immediato chiamate il <a href="tel:112">112</a>. Per un minore in difficoltà c’è il <a href="tel:114">114</a>.</p>
+          }
           <a class="primario" routerLink="/rotta/pilota">Con chi parlarne</a>
-          <button class="link" (click)="torna()">Torna all’inizio</button>
+          @if (consiglio.length) {
+            <button class="link" (click)="dalleAbitudini()">Vedi comunque le missioni</button>
+            <button class="link" (click)="vai('abitudini')">Cambia le risposte</button>
+            <small class="nota">Le missioni possono accompagnarvi, ma da sole non bastano.</small>
+          } @else {
+            <button class="link" (click)="torna()">Torna all’inizio</button>
+          }
         }
         @case ('eta') {
           <p class="sopra">Una settimana insieme</p>

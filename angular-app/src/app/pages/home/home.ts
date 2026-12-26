@@ -8,13 +8,13 @@ import { RdMedaglia } from '../../rotta/medaglia';
 import { RdPassi } from '../../rotta/passi';
 import { RdNavigazione, ScoglioSettimana } from '../../rotta/navigazione';
 import { DataService, AppData } from '../../services/data.service';
-import { RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
+import { AreaSegnale, Contatto, RottaCore, RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
 
 import { FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, pagineCasa, codiceSemplice } from '../../rotta/codici';
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
 import { Aspetto, Marinaio, gradi, grado, nuovoMarinaio, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
 import { aree, areeDaCategoria, areaDi, generate, isole, missioniArea, parteDa, temi, unaTantum } from '../../rotta/missioni';
-import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
+import { abitudini, abitudiniArea, domandeSentinella, valutaSentinelle, aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
 const sorprese = [
   'Piegate una barchetta di carta e datele un nome insieme.',
   'Inventate un saluto segreto che solo la vostra famiglia conosce.',
@@ -22,7 +22,7 @@ const sorprese = [
   'Cercate nel cielo una costellazione e inventatele un nome.',
   'Disegnate una mappa dei vostri posti preferiti e scegliete la prossima gita.'
 ];
-type Fase = 'equipaggio' | 'livello' | 'scelta' | 'missioni' | 'altro' | 'trovate' | 'aiuto' | 'eta' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
+type Fase = 'equipaggio' | 'livello' | 'scelta' | 'abitudini' | 'missioni' | 'altro' | 'trovate' | 'aiuto' | 'eta' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
 type Esito = 'facile' | 'cosi' | 'difficile';
 interface Missione {
   tema: number; // compatibilità con la prima versione
@@ -50,9 +50,11 @@ interface Viaggio {
   livelli: number[];
   /** Missioni superate almeno una volta. */
   fatte: number[];
+  /** Cose che la famiglia faceva già: non si propongono. */
+  gia: number[];
   attiva?: Missione;
 }
-const nuovoViaggio = (): Viaggio => ({tappe:0,vela:0,regali:0,livelli:aree.map(() => 0),fatte:[]});
+const nuovoViaggio = (): Viaggio => ({tappe:0,vela:0,regali:0,livelli:aree.map(() => 0),fatte:[],gia:[]});
 const equipaggioIniziale = () => [0,1,3].map(nuovoMarinaio);
 @Component({
   selector: 'app-home',
@@ -73,7 +75,7 @@ export class Home {
 
   get proposte() {
     const gruppi = this.filtro < 0 ? this.ambiti : [this.filtro];
-    return [...new Set(gruppi.flatMap(a => proposteArea(a,this.viaggio.livelli[a],this.viaggio.fatte)))];
+    return [...new Set(gruppi.flatMap(a => proposteArea(a,this.viaggio.livelli[a],this.viaggio.fatte,this.viaggio.gia)))];
   }
   /** Una tantum già fatte nelle aree aperte: non si ripropongono, ma si vedono. */
   get giaABordo() {
@@ -86,6 +88,7 @@ export class Home {
     if (madre < 0) return '';
     const nome = `«${temi[madre].missione}»`;
     if (generate[madre] === id) return `✨ Nata da ${nome}, che avete già fatto`;
+    if (this.viaggio.gia.includes(madre)) return `Parte da ${nome}, che fate già`;
     return this.viaggio.fatte.includes(madre) ? `Parte da ${nome}, che avete già superato` : `Prima, se volete, provate ${nome}`;
   }
   alternaArea(i:number) {
@@ -96,7 +99,89 @@ export class Home {
     this.filtro = -1;
     const temi = this.selezione.filter(i => this.proposte.includes(i));
     this.bozza = {...this.bozza,temi,tema:temi[0] ?? 0};
+    const nuove = this.ambiti.filter(a => !this.conosciuta(a));
+    if (nuove.length) this.chiedi(nuove);
+    else this.vai('missioni');
+  }
+  readonly abitudini = abitudini;
+  /** Aree di cui stiamo chiedendo «cosa fate già?». */
+  daChiedere: number[] = [];
+  /** Dopo un passaggio di livello si chiedono solo le missioni nuove, senza le domande per gli adulti. */
+  private soloNuove = false;
+  private chieste = new Set<number>();
+  /** Risposte alle domande sentinella: solo in questa pagina, mai sul foglio né nel QR. */
+  risposte: Record<string,boolean> = {};
+  private foglioCore?: RottaCore;
+  consiglio: AreaSegnale[] = [];
+  /** Un'area già affrontata non si richiede ogni settimana: lo dicono le missioni scritte sul foglio. */
+  private conosciuta(a:number) {
+    const {gia,fatte,attiva} = this.viaggio;
+    const viste = [...gia,...fatte,...(attiva?.temi ?? []),...(attiva?.storico ?? []).flatMap(s => s.temi)];
+    return this.chieste.has(a) || viste.some(id => areaDi(id) === a);
+  }
+  chiedi(quali:number[], soloNuove = false) {
+    this.daChiedere = [...quali];
+    this.soloNuove = soloNuove;
+    this.vai('abitudini');
+  }
+  /** Abitudini da chiedere, area per area; quelle in comune compaiono una volta sola. */
+  get gruppiAbitudini() {
+    const viste = new Set<number>();
+    return this.daChiedere.map(area => {
+      const voci = abitudiniArea(area,this.viaggio.livelli[area],this.viaggio.fatte,this.soloNuove).filter(id => !viste.has(id));
+      voci.forEach(id => viste.add(id));
+      return {area,voci,segnate:voci.filter(id => this.viaggio.gia.includes(id)).length};
+    }).filter(g => g.voci.length);
+  }
+  segnaGia(id:number) {
+    const {gia} = this.viaggio;
+    const toglie = gia.includes(id);
+    this.salva({...this.viaggio,gia:toglie ? gia.filter(x => x !== id) : [...gia,id].sort((a,b) => a-b)});
+    if (toglie || !this.selezione.includes(id)) return;
+    const temi = this.selezione.filter(x => x !== id);
+    this.bozza = {...this.bozza,temi,tema:temi[0] ?? 0};
+  }
+  get domandeAdulti() {
+    return this.foglioCore && !this.soloNuove ? domandeSentinella(this.foglioCore,this.daChiedere,this.risposte) : [];
+  }
+  rispostaAdulti(id:string, valore:boolean) {
+    const {[id]:attuale, ...altre} = this.risposte;
+    this.risposte = attuale === valore ? altre : {...altre,[id]:valore};
+  }
+  get segnaliAdulti() {
+    const domande = this.domandeAdulti;
+    const valutati = this.foglioCore ? valutaSentinelle(this.foglioCore,domande,this.risposte).aree.map(x => x.area) : [];
+    return {aree:valutati,lievi:!valutati.length && domande.some(d => this.risposte[d.id])};
+  }
+  fineAbitudini() {
+    this.daChiedere.forEach(a => this.chieste.add(a));
+    this.consiglio = this.segnaliAdulti.aree;
+    if (this.consiglio.length) this.vai('aiuto');
+    else this.dalleAbitudini();
+  }
+  /** Alle missioni: dopo un passaggio di livello si parte da quelle dell'area. */
+  dalleAbitudini() {
     this.vai('missioni');
+    this.filtro = this.soloNuove ? this.areaLivello : -1;
+  }
+  get urgente() { return this.consiglio.some(a => a.livello === 'chiamata'); }
+  /** Con chi parlarne: se è urgente prima i numeri nazionali, altrimenti le figure vicine. */
+  get contattiConsiglio(): Contatto[] {
+    if (!this.foglioCore) return [];
+    const ids = new Set(this.consiglio.flatMap(a => a.destinatari));
+    const locali = this.foglioCore.contatti_locali_tipi.filter(c => ids.has(c.id)).map(c => {
+      const recapito = this.catalogo()?.contattiLocali?.find(l => l.tipo === c.id && l.telefono);
+      return recapito ? {...c,nome:recapito.nome || c.nome,telefono:recapito.telefono} : c;
+    });
+    const nazionali = this.foglioCore.contatti_nazionali.filter(c => ids.has(c.id));
+    return this.urgente ? [...nazionali,...locali] : [...locali,...nazionali];
+  }
+  /** Aree scelte in cui la famiglia fa già tutto: si può salire senza nuove missioni. */
+  get giaPronte() { return this.ambiti.filter(a => this.avanti(a).pronta && !this.avanti(a).totale); }
+  /** Abitudini segnate nelle aree aperte: si vedono, ma non si propongono. */
+  get giaNostre() {
+    const gruppi = this.filtro < 0 ? this.ambiti : [this.filtro];
+    return this.viaggio.gia.filter(id => gruppi.some(a => missioniArea(a).includes(id)));
   }
   readonly colori = ['#e95a36','#187d77','#60469d'];
   readonly vele = ['Corallo','Smeraldo','Viola'];
@@ -216,6 +301,10 @@ export class Home {
       if (e instanceof NavigationEnd && this.inVista) this.annota();
     });
     inject(DestroyRef).onDestroy(() => vista.unsubscribe());
+    this.sicurezza.then(core => {
+      this.foglioCore = core ?? undefined;
+      this.vista.markForCheck();
+    });
     this.dati.getAppData().then(({data}) => this.catalogo.set(data)).catch(() => this.catalogo.set(null));
   }
 
@@ -266,7 +355,7 @@ export class Home {
   /** La barca cresce con le aree: un pezzo nuovo per ogni passaggio di livello. */
   get miglioramenti() { return this.viaggio.livelli.reduce((t,l) => t+l,0); }
   readonly pezzoBarca = pezzoBarca;
-  avanti(a:number) { return avanzamento(a,this.viaggio.livelli[a],this.viaggio.fatte); }
+  avanti(a:number) { return avanzamento(a,this.viaggio.livelli[a],this.viaggio.fatte,this.viaggio.gia); }
   get areePronte() { return aree.map((_,a) => a).filter(a => this.avanti(a).pronta); }
   areaLivello = 0;
   passaLivello(a:number) {
@@ -278,9 +367,11 @@ export class Home {
   }
   /** Dalla festa per il nuovo livello alle missioni dell'area. */
   nuoveMissioni() {
-    this.ambiti = [...new Set([this.areaLivello,...this.selezione.map(areaDi)])];
-    this.vai('missioni');
-    this.filtro = this.areaLivello;
+    const a = this.areaLivello;
+    this.ambiti = [...new Set([a,...this.selezione.map(areaDi)])];
+    this.filtro = a;
+    if (abitudiniArea(a,this.viaggio.livelli[a],this.viaggio.fatte,true).length) this.chiedi([a],true);
+    else this.vai('missioni');
   }
   /** Esito delle missioni della settimana registrata, area per area. */
   segniArea(a:number) {
@@ -319,6 +410,7 @@ export class Home {
     const m = this.viaggio.attiva;
     switch (fase) {
       case 'missioni': return this.ambiti.length > 0;
+      case 'abitudini': return this.daChiedere.length > 0;
       case 'eta': case 'proposta': return this.selezione.length > 0;
       case 'trovate': return this.trovate.length > 0;
       case 'verifica': return !!this.lettura;
@@ -340,7 +432,7 @@ export class Home {
     switch (this.fase) {
       case 'equipaggio': return this.viaggio.attiva ? -1 : 0;
       case 'scelta': case 'altro': case 'trovate': return 1;
-      case 'missioni': return 2;
+      case 'abitudini': case 'missioni': return 2;
       case 'eta': return 3;
       case 'proposta': return 4;
       default: return -1;
@@ -447,6 +539,7 @@ export class Home {
       if (this.fase !== 'altro') return;
       const unite = frasi.join(' ').toLowerCase();
       if (!core || cercaParoleSegnale(core,frasi).length || /ricatt|minacc|bullism|suicid|adesc|autoles|morire|foto intim|farmi male|farsi male|fa male|ferirsi/.test(unite)) {
+        this.consiglio = [];
         this.vai('aiuto');
         return;
       }
@@ -505,7 +598,7 @@ export class Home {
       tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela, regali:this.viaggio.regali ?? 0,
       // Se la settimana è già chiusa, la copia compilata riparte da prima: rileggerla non conta due volte.
       equipaggio:m.equipaggio?.map((x,p) => ({...x,punti:m.apertura?.punti[p] ?? x.punti})),
-      livelli:this.viaggio.livelli, fatte:m.apertura?.fatte ?? this.viaggio.fatte, responsabili:m.responsabili};
+      livelli:this.viaggio.livelli, fatte:m.apertura?.fatte ?? this.viaggio.fatte, gia:this.viaggio.gia, responsabili:m.responsabili};
   }
   async stampa(formato:'pdf'|'word'='pdf') {
     if (this.attesa) return;
@@ -708,13 +801,22 @@ export class Home {
     this.daSalvare = true;
   }
   conta(n:number) { return n.toString(2).split('1').length - 1; }
+  /** Via le risposte degli adulti e le aree già chieste. */
+  private dimentica() {
+    this.daChiedere = [];
+    this.chieste.clear();
+    this.risposte = {};
+    this.consiglio = [];
+  }
   confermaFoglio() {
     const righe = this.lettura!.temi.flatMap(id => etichetteCasa(this.lettura!.ruoli).map((_,p) => this.segni[rigaCasa(id,p)] ?? 0));
     if (!this.foglioVuoto && righe.every(r => r <= 0)) {
       this.foglioVuoto = true;
       return;
     }
-    const {tappe,vela,pagina,regali,livelli,fatte,equipaggio,vecchio,...m} = this.lettura!;
+    const {tappe,vela,pagina,regali,livelli,fatte,gia,equipaggio,vecchio,...m} = this.lettura!;
+    // Il foglio può essere di un'altra famiglia: le risposte non passano dall'una all'altra.
+    if (this.lettura!.serie !== this.viaggio.attiva?.serie) this.dimentica();
     this.regaloSettimana = -1;
     const segni = [...this.segni];
     const nomi = etichetteCasa(m.ruoli);
@@ -733,7 +835,7 @@ export class Home {
     this.aBordo = true;
     this.classeNota = true;
     this.scelto = 0;
-    this.salva({tappe,vela,regali:regali ?? 0,livelli:livelli ?? nuovoViaggio().livelli,fatte:svolte,
+    this.salva({tappe,vela,regali:regali ?? 0,livelli:livelli ?? nuovoViaggio().livelli,fatte:svolte,gia:gia ?? [],
       attiva:{...m,equipaggio:persone,tema:m.temi[0],segni}});
     this.vai('bilancio');
   }
@@ -837,6 +939,7 @@ export class Home {
     this.azzeraFoto();
     this.regaloSettimana = -1;
     this.viaggio = nuovoViaggio();
+    this.dimentica();
     this.classeNota = false;
     this.vai('equipaggio');
     this.provenienza = undefined;

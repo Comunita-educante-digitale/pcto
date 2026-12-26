@@ -5,6 +5,7 @@ import { matriceQr } from './qr';
 import { geometriaCasa, schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
 import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, temi as missioni, unaTantum } from './missioni';
 import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
+import { abitudini, abitudiniArea, domandeSentinella, sentinelle, valutaSentinelle } from './abitudini';
 import { leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
@@ -282,6 +283,68 @@ describe('Missioni una tantum, livelli ed equipaggio nel QR', () => {
       temi:[6,7,11,13,14,15],responsabili:{},fatte:Array.from({length:numeroMissioni},(_,i) => i)});
     expect(leggiSemplice(codice)?.fatte?.length).toBe(numeroMissioni);
     expect(matriceQr(codice).length <= 69).toBe(true);
+  });
+});
+
+describe('Cosa fate già', () => {
+  it('ogni missione di partenza e di livello ha la sua abitudine; le nate no', () => {
+    missioni.forEach((_,id) => expect(id in abitudini).toBe(!Object.values(generate).includes(id)));
+  });
+  it('non ripropone ciò che si fa già e calcola il livello su ciò che resta', () => {
+    const cinque = aree[3].proposte;
+    expect(proposteArea(3,0,[],[cinque[0]]).includes(cinque[0])).toBe(false);
+    expect(avanzamento(3,0,[],cinque.slice(0,3)).servono).toBe(2);
+    expect(avanzamento(3,0,[],cinque.slice(0,3)).pronta).toBe(false);
+    expect(avanzamento(3,0,cinque.slice(3),cinque.slice(0,3)).pronta).toBe(true);
+    const tutte = avanzamento(3,0,[],cinque);
+    expect([tutte.pronta,tutte.percento,tutte.totale]).toEqual([true,100,0]);
+  });
+  it('se la stazione di ricarica c’è già, propone di controllare se funziona', () => {
+    const proposte = proposteArea(1,0,[],[14]);
+    expect([proposte.includes(14),proposte.includes(39)]).toEqual([false,true]);
+  });
+  it('chiede le missioni fino al livello raggiunto, o solo quelle nuove', () => {
+    expect(abitudiniArea(0,0,[7])).toEqual([16,6,8,29,2]);
+    expect(abitudiniArea(0,1,[],true)).toEqual([44,45,46]);
+    expect(abitudiniArea(0,3,[],true)).toEqual([]);
+  });
+  it('sta nel QR (RS8); senza abitudini il foglio resta RS7', () => {
+    const f = {inizio:new Date(2027,2,1).getTime(),tappe:1,temi:[0,14],medie:false,taglia:0,vela:0,serie:'G1A000',pagina:0,
+      ruoli:[0,3],prima:senzaRegistro(2),regali:0,livelli:[0,0,0,0,0,0,0,0],fatte:[2],responsabili:{}};
+    expect(codiceSemplice(f).slice(0,4)).toBe('RS7-');
+    expect(leggiSemplice(codiceSemplice(f))?.gia).toEqual([]);
+    const codice = codiceSemplice({...f,gia:[1,7,38,83]});
+    expect(codice.slice(0,4)).toBe('RS8-');
+    expect(leggiSemplice(codice)?.gia).toEqual([1,7,38,83]);
+    expect(leggiSemplice(codice)?.fatte).toEqual([2]);
+    expect(leggiSemplice(codice.replace('RS8','RS7'))).toBeNull();
+    const gia = Object.keys(abitudini).map(Number);
+    const storico = Array.from({length:12},(_,w) => ({temi:[0,1,2,3,4,5],conteggi:Array.from({length:60},(_,k) => (k+w)%8)}));
+    const pieno = codiceSemplice({...f,ruoli:Array.from({length:10},(_,p) => p),prima:senzaRegistro(10),tappe:12,storico,
+      temi:[6,7,11,13,14,15],fatte:Array.from({length:numeroMissioni},(_,i) => i),gia});
+    expect(leggiSemplice(pieno)?.gia).toEqual(gia);
+    expect(matriceQr(pieno).length <= 69).toBe(true);
+  });
+});
+
+describe('Domande sentinella', () => {
+  const chiedi = (scelte:number[], risposte:Record<string,boolean> = {}) => domandeSentinella(CORE,scelte,risposte);
+  it('una o due per area, con testi del foglio core', () => {
+    sentinelle.forEach((ids,a) => expect(chiedi([a]).map(d => d.id)).toEqual(ids));
+    expect(chiedi(aree.map((_,a) => a)).length).toBe(8);
+  });
+  it('un segnale grave basta da solo', () => {
+    const r = {S5:true};
+    expect(valutaSentinelle(CORE,chiedi([4],r),r).livello).toBe('chiamata');
+    expect(chiedi([4],r).length).toBe(2);
+  });
+  it('gli altri aprono gli approfondimenti e contano solo insieme', () => {
+    expect(chiedi([0],{S1:true}).map(d => d.id)).toEqual(['S1','T23','S8','S2']);
+    expect(valutaSentinelle(CORE,chiedi([0],{S1:true}),{S1:true}).livello).toBe('nessuno');
+    const tre = {S1:true,T23:true,S2:true};
+    expect(valutaSentinelle(CORE,chiedi([0],tre),tre).livello).toBe('pilota');
+    const ritirate = {S1:false,T23:true,S8:true};
+    expect(valutaSentinelle(CORE,chiedi([0],ritirate),ritirate).livello).toBe('nessuno');
   });
 });
 

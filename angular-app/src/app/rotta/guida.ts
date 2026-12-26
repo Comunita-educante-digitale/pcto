@@ -11,14 +11,14 @@ import { Component, ElementRef, viewChild } from '@angular/core';
           <button class="chiudi" (click)="finestra.close()" aria-label="Chiudi la guida">✕</button>
         </header>
         <ol>
-          <li><strong>Scegliete</strong> chi partecipa e da una a sei missioni.</li>
+          <li><strong>Scegliete</strong> chi partecipa, dite cosa fate già e scegliete da una a sei missioni.</li>
           <li><strong>Stampate il foglio</strong>, oppure usatelo in Word o in Documenti Google.</li>
           <li><strong>Segnate i cerchi</strong> per sette giorni: ognuno ha la sua riga, adulti compresi.</li>
           <li><strong>Fotografate il foglio</strong> e guardate dove è arrivata la barca.</li>
         </ol>
         <h3>Domande comuni</h3>
         <details><summary>Dove restano i nostri dati?</summary>
-          <p>Nel foglio. Il QR contiene missioni, giorni segnati, livelli, regali e avatar, con i ruoli e senza nomi. Il sito non usa registrazione e non invia i vostri fogli a un server.</p></details>
+          <p>Nel foglio. Il QR contiene missioni, abitudini che avevate già, giorni segnati, livelli, regali e avatar, con i ruoli e senza nomi. Le risposte alle domande per gli adulti non ci finiscono mai. Il sito non usa registrazione e non invia i vostri fogli a un server.</p></details>
         <details><summary>Abbiamo chiuso la pagina: è perso tutto?</summary>
           <p>No, se avete il foglio o il file scaricato: toccate «Scansiona il foglio» o «Carica Word o PDF» e riprendete da lì. Si perdono solo le modifiche fatte dopo l’ultimo documento scaricato.</p></details>
         <details><summary>Abbiamo dimenticato un giorno</summary>
@@ -28,7 +28,7 @@ import { Component, ElementRef, viewChild } from '@angular/core';
         <details><summary>La foto non viene letta</summary>
           <p>Mettete il foglio su un piano scuro, in buona luce, e inquadrate i quattro quadrati agli angoli. Se non basta, inserite il codice stampato in fondo alla pagina.</p></details>
         <details><summary>Che cosa sono i livelli?</summary>
-          <p>Ogni area parte dal livello 0. Quando avete superato almeno il 70% delle sue missioni potete passare al livello successivo: arrivano una medaglia, un pezzo nuovo per la barca e altre missioni.</p></details>
+          <p>Ogni area parte dal livello 0. Quando avete superato almeno il 70% delle sue missioni, senza contare le cose che facevate già, potete passare al livello successivo: arrivano una medaglia, un pezzo nuovo per la barca e altre missioni.</p></details>
         <button class="fine" (click)="finestra.close()">Ho capito</button>
       </div>
     </dialog>

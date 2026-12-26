@@ -2,10 +2,15 @@
 
 Anteprima: https://comunita-educante-digitale.github.io/pcto/rotta-digitale-usabile/
 Versione di partenza: https://comunita-educante-digitale.github.io/pcto/rotta-digitale-semplice/
-I fogli stampati da una versione si leggono anche nell’altra.
+I fogli della versione semplice si leggono qui. Il contrario vale solo se non sono state segnate
+abitudini in «Cosa fate già?» (codice RS7); con le abitudini il codice è RS8.
 
 ## Da fare
 
+- [ ] **Far validare le domande sentinella** a un pediatra o a uno psicologo: testi, soglie e messaggi
+  (`angular-app/public/rotta-core.json`) e scelta delle domande per area
+  (`angular-app/src/app/rotta/abitudini.ts`). Sono ipotesi, non uno strumento clinico.
+- [ ] Rileggere le 79 frasi di «Cosa fate già?» (`angular-app/src/app/rotta/abitudini.ts`).
 - [ ] **Rivedere i testi delle 45 missioni nuove** (livelli 1 e 2, missioni generate): sono bozze da far
   leggere alla scuola. Si trovano in `angular-app/src/app/rotta/missioni.ts`.
 - [ ] **Provare il foglio con una famiglia vera**: stampa, penna, foto con il telefono.
@@ -16,6 +21,8 @@ I fogli stampati da una versione si leggono anche nell’altra.
 
 ## Fatto
 
+- [x] «Cosa fate già?» dopo la scelta delle aree: le abitudini segnate non si propongono e restano nel QR.
+- [x] Una o due domande sentinella per area, solo per gli adulti: le risposte non vanno sul foglio né nel QR.
 - [x] Revisione di usabilità (10 euristiche di Nielsen): Indietro del telefono, pagina di aiuto senza
   perdite, avviso prima di chiudere, passi, guida «Come funziona», messaggi d’errore, «Tutti i giorni».
 - [x] Medaglia 🏅 e invito a riprovare ☠️ sulle aree della schermata iniziale.

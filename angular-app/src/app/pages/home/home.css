@@ -419,3 +419,29 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
 .esempio svg { flex:none; }
 .esempio .intro { margin:0; }
 @media(max-width:760px) { .passo { gap:12px; } .passo .primario { padding-inline:18px; flex:none; } }
+
+/* Cosa fate già e domande per gli adulti */
+.gruppo > summary { font-size:16px; padding:10px 0; }
+.contenuto .gruppo { margin-top:8px; }
+.abitudine {
+  display:flex; align-items:center; gap:12px; width:100%; min-height:48px; margin-bottom:8px; padding:10px 14px;
+  background:#fffefa; border:1px solid #daddd3; border-radius:14px; font-size:15px; font-weight:500; line-height:1.35;
+}
+.abitudine::before {
+  content:''; flex:none; width:24px; height:24px; border:2px solid var(--acqua); border-radius:7px;
+  text-align:center; line-height:20px; font-weight:700;
+}
+.abitudine[aria-pressed=true] { background:#e5f5ef; border-color:var(--acqua); }
+.abitudine[aria-pressed=true]::before { content:'✓'; color:white; background:var(--acqua); }
+/* Il pulsante sta in fondo, non fisso: le domande per gli adulti non vanno saltate per sbaglio. */
+.passo.fermo { position:static; }
+.fatte { margin-top:14px; }
+.adulti { margin-top:22px; }
+.adulti > p { margin:0 0 6px; }
+.sentinella { border-top:1px solid #dae7e1; padding:12px 0; }
+.sentinella p { margin:0 0 8px; font-weight:650; }
+.sentinella .chips button { min-width:72px; text-align:center; }
+.seguito { padding-left:14px; border-left:3px solid #a3c9bf; }
+.contatto { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; }
+.contatto small { display:block; }
+.contatto a { color:var(--acqua); padding:11px 0; flex:none; }

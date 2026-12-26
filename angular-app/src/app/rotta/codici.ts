@@ -93,6 +93,8 @@ export interface FoglioSemplice {
   livelli?: number[];
   /** Missioni superate almeno una volta, in ordine crescente. */
   fatte?: number[];
+  /** Cose che la famiglia faceva già prima di cominciare: non diventano missioni. */
+  gia?: number[];
   /** Chi ha detto «Lo faccio io»: missione una tantum → posto nell'equipaggio. */
   responsabili?: Record<number,number>;
   /** Foglio stampato prima delle missioni una tantum: ogni missione ha sette cerchi per persona. */
@@ -186,9 +188,11 @@ export function codiceSemplice(f: FoglioSemplice): string {
     const equipaggio = f.ruoli.map((r,p) => scriviAvatar(f.equipaggio?.[p] ?? nuovoMarinaio(r,p))).join('');
     const livelli = aree.reduce((t,_,a) => t+(f.livelli?.[a] ?? 0)*4**a,0);
     const incarichi = f.temi.filter(id => unaTantum.has(id)).map(id => base36(f.responsabili?.[id] ?? 10)).join('');
-    const dati = ['RS7',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
+    // RS8 ha un campo in più, «cosa fate già». Senza abitudini segnate resta RS7, leggibile anche dalla versione semplice.
+    const gia = f.gia ?? [];
+    const dati = [gia.length ? 'RS8' : 'RS7',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
       f.serie,base36(f.pagina ?? 0),base36(f.regali ?? 0).padStart(4,'0'),
-      equipaggio,base36(livelli).padStart(4,'0'),scriviFatte(f.fatte ?? []),incarichi || 'X',
+      equipaggio,base36(livelli).padStart(4,'0'),scriviFatte(f.fatte ?? []),...(gia.length ? [scriviFatte(gia)] : []),incarichi || 'X',
       scriviStorico(storico,totale) || '0'].join('-');
     return dati+'-'+controlloFoglio(dati);
   }
@@ -268,11 +272,13 @@ function daMaschere(prima:number[], temi:number[], persone:number): SettimanaPas
   return [{temi:usate.length ? usate : presenti,conteggi:usate.flatMap(id => Array.from({length:persone},(_,p) => conta(Math.max(0,prima[rigaCasa(id,p)]))))}];
 }
 
-/** RS7: equipaggio, livelli, missioni fatte e responsabili stanno prima dello storico. */
+/** RS7: equipaggio, livelli, missioni fatte e responsabili stanno prima dello storico. RS8 aggiunge le abitudini dopo le fatte. */
 function leggiCasa(s:string): FoglioSemplice | null {
-  const forma = /^RS7-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[0-9A-Z]{4}-[0-9A-Z]{3,30}-[0-9A-Z]{4}-[0-9A-V]{1,20}-(X|[0-9A]{1,6})-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/;
+  const forma = /^RS[78]-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[0-9A-Z]{4}-[0-9A-Z]{3,30}-[0-9A-Z]{4}(?:-[0-9A-V]{1,20}){1,2}-(X|[0-9A]{1,6})-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/;
   if (!forma.test(s) || controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
   const parti = s.split('-');
+  if (parti.length !== (s.startsWith('RS8') ? 16 : 15)) return null;
+  const gia = s.startsWith('RS8') ? leggiFatte(parti.splice(12,1)[0]) : [];
   const base = ['RS2',...parti.slice(1,5),'0'].join('-');
   const f = leggiSemplice(base+'-'+controlloFoglio(base));
   const ruoli = [...parti[5]].map(c => parseInt(c,36));
@@ -283,7 +289,7 @@ function leggiCasa(s:string): FoglioSemplice | null {
   const fatte = leggiFatte(parti[11]);
   const passato = leggiStorico(parti[13],n);
   if (!f || !passato || parti[9].length !== n*3 || sommaLivelli >= 4**aree.length) return null;
-  if (pagina >= pagineCasa(f.temi,n).length || fatte.some(id => id >= numeroMissioni)) return null;
+  if (pagina >= pagineCasa(f.temi,n).length || [...fatte,...gia].some(id => id >= numeroMissioni)) return null;
   if (passato.storico.length+(passato.totale?.settimane ?? 0) > f.tappe) return null;
   // Un regalo per settimana conclusa; il foglio compilato può già contenere quello della settimana stessa.
   if (!(regali < 1 << regaliBarca.length) || contaRegali(regali) > f.tappe+1) return null;
@@ -295,12 +301,12 @@ function leggiCasa(s:string): FoglioSemplice | null {
   if (incarichi.length !== singole.length || [...incarichi].some(c => c !== 'A' && Number(c) >= n)) return null;
   const responsabili = Object.fromEntries(singole.flatMap((id,i) => incarichi[i] === 'A' ? [] : [[id,Number(incarichi[i])]]));
   return {...f,ruoli,pagina,serie:parti[6],prima:senzaRegistro(n),regali,
-    equipaggio:equipaggio as AvatarFoglio[],livelli,fatte,responsabili,...passato,vecchio:undefined};
+    equipaggio:equipaggio as AvatarFoglio[],livelli,fatte,gia,responsabili,...passato,vecchio:undefined};
 }
 
 export function leggiSemplice(codice: string): FoglioSemplice | null {
   const s = codice.trim().toUpperCase();
-  if (s.startsWith('RS7-')) return leggiCasa(s);
+  if (s.startsWith('RS7-') || s.startsWith('RS8-')) return leggiCasa(s);
   if (s.startsWith('RS4-') || s.startsWith('RS5-') || s.startsWith('RS6-')) {
     const nuovo = !s.startsWith('RS4-');
     const cifre = s.startsWith('RS6-') ? 4 : 2;
