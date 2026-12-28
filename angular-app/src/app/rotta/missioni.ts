@@ -33,7 +33,7 @@ const classiche = [
   {
     missione: 'Spazio per concentrarsi',
     regola: 'STUDIO SENZA DISTRAZIONI',
-    piena: 'Prima dei compiti scegliamo un intervallo senza notifiche. Teniamo a portata di mano solo ciò che serve per studiare. Anche gli adulti silenziano il telefono.',
+    piena: 'Durante i compiti il telefono resta in un’altra stanza: anche vicino e spento distrae. Sulla scrivania solo ciò che serve. Anche gli adulti silenziano il telefono.',
     breve: 'Scegliamo un esercizio e teniamo i telefoni lontani fino alla fine. Poi facciamo una pausa.',
     minima: 'Prima di iniziare, spegniamo insieme le notifiche di una sola app.',
     piccoli: 'Disegniamo il cartello «Sto pensando» e mettiamolo sulla scrivania durante il primo esercizio.',
@@ -80,7 +80,7 @@ const estensioni = [
   ["ACQUISTI IN-APP RENDICONTATI", "Quanto costa davvero?", "Analisi delle microtransazioni", "Esaminare costi e vantaggi degli acquisti in-app.", "Troviamo il prezzo in euro di un oggetto del gioco, senza comprarlo."],
   ["SVEGLIA TRADIZIONALE", "Una sveglia senza telefono", "Sveglia senza smartphone", "Utilizzare una sveglia dedicata al posto del telefono.", "Proviamo una sveglia al posto dello smartphone per una mattina."],
   ["NO PROFILI PUBBLICI", "Chi vede il mio profilo?", "Chi vede il profilo?", "Verificare le impostazioni di visibilità.", "Guardiamo insieme chi può vedere un profilo di un adulto."],
-  ["PAUSA OCCHI", "Occhi in pausa", "Guarda lontano", "Distogliere lo sguardo dagli schermi a intervalli regolari.", "Alziamo gli occhi dallo schermo e guardiamo in lontananza."],
+  ["PAUSA OCCHI", "Occhi in pausa", "", "Ogni 20 minuti di schermo guardiamo per 20 secondi qualcosa a circa 6 metri di distanza.", "Alziamo gli occhi dallo schermo e guardiamo in lontananza."],
   ["COMPITI PRIMA DEGLI SCHERMI", "Prima i compiti, poi il gioco", "Prima il dovere", "Completare i compiti prima dell'intrattenimento digitale.", "Scegliamo un compito da finire prima di giocare."],
   ["NO CYBERBULLISMO / GENTILEZZA", "Chat più gentili", "Messaggi gentili", "Esercitarsi nella comunicazione rispettosa.", "Riscriviamo insieme un messaggio che potrebbe ferire."],
   ["SCONOSCIUTI FUORI DALLE CHAT", "Se scrive uno sconosciuto", "Simulazione di contatto", "Analizzare esempi di messaggi provenienti da sconosciuti.", "Facciamo una prova: non rispondo e chiamo un adulto di fiducia."],
@@ -115,7 +115,7 @@ const successive: Nuova[] = [
   nuova("REPORT GUARDATO INSIEME", "Il nostro obiettivo di tempo", "Guardiamo insieme il tempo di utilizzo, scegliamo un’app da usare meno e scriviamo l’obiettivo.", 16, true),
   nuova("SPEGNIMENTO SERALE", "Il rito della buonanotte", "Ogni sera ripetiamo lo stesso rito senza schermi: lettura, musica o quattro chiacchiere.", 1),
   nuova("SVEGLIA TRADIZIONALE", "Mattina senza schermi", "Dal risveglio all’uscita di casa lasciamo gli schermi spenti.", 22),
-  nuova("ATTIVITÀ FISICA DI GRUPPO", "Mezz’ora di movimento", "Ci muoviamo per almeno mezz’ora: a piedi, in bici, ballando o giocando.", 10),
+  nuova("ATTIVITÀ FISICA DI GRUPPO", "Un’ora di movimento", "Ci muoviamo almeno un’ora al giorno, anche a pezzi: a piedi, in bici, con lo sport o giocando all’aperto.", 10),
   nuova("ACQUISTI IN-APP RENDICONTATI", "Il patto degli acquisti", "Scriviamo insieme quanto si può spendere nei giochi e chi deve dire di sì prima di ogni acquisto.", 21, true),
   nuova("STOP SE C'È NERVOSISMO", "Mi fermo prima di arrabbiarmi", "Se sale il nervosismo mettiamo in pausa, beviamo un bicchiere d’acqua e decidiamo dopo se riprendere.", 2),
   nuova("CO-VIEWING OBBLIGATORIO", "Un adulto prova il gioco", "Un adulto prova il gioco preferito dei ragazzi e si fa spiegare le regole.", 11, true),
@@ -151,9 +151,29 @@ const successive: Nuova[] = [
   nuova("USCITA REALE/SETTIMANA", "Un’altra famiglia a bordo", "Invitiamo un’altra famiglia per un pomeriggio senza schermi e raccontiamo cosa abbiamo imparato.", 63, true),
   nuova("CREIAMO QUALCOSA INSIEME", "Creo più di quanto guardo", "Usiamo una parte del tempo online per creare o imparare qualcosa, non solo per guardare.", 66),
   nuova("INSEGNA QUALCOSA AI GENITORI", "Aiutante digitale", "I ragazzi aiutano un nonno, un vicino o un amico con qualcosa di digitale.", 67, true),
+  // 84-85: dalla guida ai genitori (privacy: sharenting; cyberbullismo: il ruolo del difensore).
+  nuova("NIENTE SCREENSHOT SENZA PERMESSO", "Prima di pubblicare, chiediamo", "Noi adulti rivediamo con i figli le loro foto che abbiamo pubblicato: togliamo quelle che non vogliono e d’ora in poi chiediamo prima.", -1, true),
+  nuova("NO CYBERBULLISMO / GENTILEZZA", "Dalla parte di chi viene preso in giro", "Parliamo di cosa fare se online qualcuno viene preso in giro: niente like, niente inoltri, un messaggio in privato a chi la subisce e un adulto avvisato.", -1, true),
 ];
 export const temi = [...classiche, ...estensioni, ...successive];
 export const numeroMissioni = temi.length;
+
+/** «Da sapere»: una frase per missione, presa dalle schede della guida ai genitori (cartelle Drive della Comunità). */
+const daiSocial = 'In Italia ci si può iscrivere da soli ai social dai 14 anni. Prima serve il consenso dei genitori.';
+const schermiSera = 'La luce degli schermi la sera può ritardare il sonno.';
+const ascolto = 'Chi teme di perdere il telefono tende a nascondere i problemi. Prima ascoltate, poi decidete insieme.';
+const telefonoVicino = 'La sola presenza del telefono, anche spento, toglie attenzione allo studio.';
+const difensori = 'Il bullismo diminuisce quando in un gruppo aumentano i ragazzi che difendono chi viene colpito.';
+export const daSapere: Record<number,string> = {
+  1: schermiSera, 14: schermiSera, 47: schermiSera, 3: telefonoVicino, 54: telefonoVicino, 5: ascolto, 58: ascolto,
+  2: 'Smettere è difficile anche perché molte app e molti giochi sono progettati per trattenerci.',
+  13: 'I filtri aiutano, ma non sono infallibili: funzionano insieme al dialogo.',
+  15: daiSocial, 23: daiSocial,
+  17: 'I pediatri italiani (SIP) consigliano di aspettare almeno i 13 anni per lo smartphone personale.',
+  32: 'Dopo ogni interruzione serve tempo per ritrovare la concentrazione.',
+  49: 'È la quantità di movimento che l’OMS raccomanda ogni giorno dai 5 ai 17 anni.',
+  84: 'Una foto pubblicata oggi può restare visibile per anni.', 26: difensori, 85: difensori,
+};
 
 /** Missioni che si svolgono una volta sola. Il tipo di una missione non cambia mai: decide come si legge il foglio. */
 export const unaTantum = new Set([6, 7, 11, 13, 14, 15, 16, 18, 21, 23, 28, 30, 32, 33, 38,
@@ -161,7 +181,7 @@ export const unaTantum = new Set([6, 7, 11, 13, 14, 15, 16, 18, 21, 23, 28, 30, 
 /** Missione una tantum completata → missione ricorrente che ne nasce. */
 export const generate: Record<number,number> = {14:39, 7:40, 6:41, 11:42, 32:43};
 /** Missione da cui parte un’altra; -1 se non ce n’è una. */
-export const parteDa = (id:number): number => { const t = temi[id]; return 'dopo' in t ? Number(t.dopo) : -1; };
+export const parteDa = (id:number): number => { const t = temi[id]; return 'dopo' in t ? Math.max(-1,Number(t.dopo)) : -1; };
 const icone = [
   "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2",
   "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11ZM17 2v6m-3-3h6",
@@ -183,8 +203,8 @@ export const aree = [
   { titolo:"Sonno e benessere", cerca:/dorm|nott|sonno|lett[o]|sera|sveglia|occhi|movimento|stanc|umore|ansia/, proposte:[1, 14, 22, 24, 10, 29], simbolo:icone[1] },
   { titolo:"Videogiochi e acquisti", cerca:/gioch|gioc[oa]|gaming|playstation|xbox|litig|rabbia|console|fortnite|acquist|spes|soldi|roblox/, proposte:[2, 11, 21, 17, 34, 7], simbolo:icone[2] },
   { titolo:"Studio e concentrazione", cerca:/studi|compit|scuol|concentr|distraz|notific|attenzione/, proposte:[3, 25, 32, 24, 6], simbolo:icone[3] },
-  { titolo:"Social e relazioni", cerca:/social|chat|parl|messagg|tiktok|instagram|insult|esclus|comment/, proposte:[5, 26, 20, 27, 23, 29], simbolo:icone[4] },
-  { titolo:"Sicurezza e privacy", cerca:/privacy|foto|sconosciut|sicurezz|password|filt[r]|protez|profil|account|primo telefono|smartphone|internet|inappropriat/, proposte:[18, 13, 15, 27, 17, 30, 20, 23, 11], simbolo:icone[5] },
+  { titolo:"Social e relazioni", cerca:/social|chat|parl|messagg|tiktok|instagram|insult|esclus|comment/, proposte:[5, 26, 20, 27, 23, 29, 85], simbolo:icone[4] },
+  { titolo:"Sicurezza e privacy", cerca:/privacy|foto|sconosciut|sicurezz|password|filt[r]|protez|profil|account|primo telefono|smartphone|internet|inappropriat/, proposte:[18, 13, 15, 27, 17, 30, 20, 23, 11, 84], simbolo:icone[5] },
   { titolo:"Tempo insieme in famiglia", cerca:/cen[ae]|pranz|tavol|past[oi]|colazione|insieme|uscir|uscit|amic|sol[oa]|sport|aperto|passeg|noia|genitor|famigl/, proposte:[0, 4, 9, 19, 8, 10, 34, 12], simbolo:icone[6] },
   { titolo:"Autonomia e competenze", cerca:/notizi|fake|fonti|crea|autonom|impar|video|online|rete|contenut|competenz|applicaz/, proposte:[35, 36, 31, 37, 38, 12, 28, 33], simbolo:icone[7] },
 ].map((a,i) => ({...a, avanti:[[0,1,2].map(k => 44+i*3+k), [0,1].map(k => 68+i*2+k)]}));

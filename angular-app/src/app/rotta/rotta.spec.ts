@@ -3,7 +3,7 @@ import { regaliBarca, comprimiStorico, budgetStorico, etichetteCasa, rigaCasa, p
 import { Membro, Riga, Rotta, Settimana, areePersistenti, calcolaMare, membriDellaRiga, settimanaVuota } from './stato';
 import { matriceQr } from './qr';
 import { geometriaCasa, schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
-import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, temi as missioni, unaTantum } from './missioni';
+import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, parteDa, temi as missioni, unaTantum } from './missioni';
 import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
 import { leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
@@ -332,10 +332,10 @@ describe('Domande sentinella', () => {
   const esito = (scelte:number[], r:Record<string,number>) => valutaSentinelle(CORE,chiedi(scelte,r),r);
   it('una o due per area, con testi del foglio core', () => {
     sentinelle.forEach((ids,a) => expect(chiedi([a]).map(d => d.id)).toEqual(ids));
-    expect(chiedi(aree.map((_,a) => a)).length).toBe(8);
+    expect(chiedi(aree.map((_,a) => a)).length).toBe(new Set(sentinelle.flat()).size);
   });
   it('un «Sì» apre le altre domande dell’area, poi durata, frequenza e conseguenze', () => {
-    expect(chiedi([0],{S1:1}).map(d => d.id)).toEqual(['S1','S2','T23','S8','S9','S10','durata:dipendenza','frequenza:dipendenza','conseguenze:dipendenza']);
+    expect(chiedi([0],{S1:1}).map(d => d.id)).toEqual(['S1','S2','T23','S8','S10','S15','durata:dipendenza','frequenza:dipendenza','conseguenze:dipendenza']);
     expect(chiedi([0],{S1:0}).length).toBe(2);
   });
   it('un segnale breve e occasionale: da tenere d’occhio, senza consiglio', () => {
@@ -343,7 +343,7 @@ describe('Domande sentinella', () => {
     expect(esito([0],r).consiglio.length).toBe(0);
     expect(esito([0],r).osservare.map(a => a.id)).toEqual(['dipendenza']);
   });
-  it('se dura da almeno un mese e succede quasi ogni giorno o pesa, consigliamo il pediatra', () => {
+  it('se dura da qualche settimana e succede quasi ogni giorno o pesa, consigliamo il pediatra', () => {
     expect(esito([0],{S1:1,'durata:dipendenza':1,'frequenza:dipendenza':2}).consiglio.map(a => a.id)).toEqual(['dipendenza']);
     expect(esito([0],{S1:1,'durata:dipendenza':2,'conseguenze:dipendenza':1}).consiglio.map(a => a.id)).toEqual(['dipendenza']);
     expect(esito([0],{S1:1,'durata:dipendenza':0,'frequenza:dipendenza':2,'conseguenze:dipendenza':1}).consiglio.length).toBe(0);
@@ -372,7 +372,31 @@ describe('Domande sentinella', () => {
     const p = promemoriaPediatra(CORE,d,r,valutaSentinelle(CORE,d,r).consiglio);
     expect(p.length).toBe(1);
     expect(p[0].titolo).toBe('Staccarsi dagli schermi');
-    expect(p[0].righe.map(x => x.risposta)).toEqual(['Sì','Sì','Da 1 a 3 mesi','Quasi ogni giorno']);
+    expect(p[0].righe.map(x => x.risposta)).toEqual(['Sì','Sì','Da qualche settimana','Quasi ogni giorno']);
+  });
+});
+
+describe('Integrazioni dalla guida ai genitori', () => {
+  it('tolleranza, serenità da soli e immagine corporea entrano nelle domande', () => {
+    expect(domandeSentinella(CORE,[0],{S1:1}).map(d => d.id)).toContain('S15');
+    expect(domandeSentinella(CORE,[6],{S4:1}).map(d => d.id)).toContain('S16');
+    expect(valutaSentinelle(CORE,domandeSentinella(CORE,[7],{S17:1}),{S17:1}).consiglio.map(a => a.id)).toEqual(['salute-mentale']);
+  });
+  it('le due missioni nuove sono una tantum, senza missione madre, nella loro area', () => {
+    for (const [id,area] of [[84,5],[85,4]]) {
+      expect(unaTantum.has(id)).toBe(true);
+      expect(parteDa(id)).toBe(-1);
+      expect(aree[area].proposte.includes(id)).toBe(true);
+      expect(id in abitudini).toBe(true);
+    }
+  });
+  it('i segnali di uso problematico sono i sei della scheda', () => {
+    expect(CORE.segnali.find(a => a.id === 'dipendenza')!.segnali.filter(s => !s.startsWith('R-')).sort()).toEqual(['S1','S10','S15','S2','S8','T23']);
+  });
+  it('ogni consiglio porta a contatti che esistono', () => {
+    expect(CORE.approfondimenti_adulti!.consigli!.length).toBe(3);
+    CORE.segnali.forEach(a => a.destinatari.forEach(d =>
+      expect([...CORE.contatti_locali_tipi,...CORE.contatti_nazionali].some(c => c.id === d)).toBe(true)));
   });
 });
 

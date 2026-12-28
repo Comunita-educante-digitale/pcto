@@ -13,7 +13,7 @@ import { AreaSegnale, Contatto, RottaCore, RottaCoreService, cercaParoleSegnale 
 import { FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, pagineCasa, codiceSemplice } from '../../rotta/codici';
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
 import { Aspetto, Marinaio, gradi, grado, nuovoMarinaio, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
-import { aree, areeDaCategoria, areaDi, generate, isole, missioniArea, parteDa, temi, unaTantum } from '../../rotta/missioni';
+import { aree, areeDaCategoria, areaDi, daSapere, generate, isole, missioniArea, parteDa, temi, unaTantum } from '../../rotta/missioni';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, titoloArea, valutaSentinelle, Risposte, aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
 const sorprese = [
   'Piegate una barchetta di carta e datele un nome insieme.',
@@ -54,6 +54,11 @@ interface Viaggio {
   gia: number[];
   attiva?: Missione;
 }
+/** «10-16», «12» o vuoto: vero se l'attività può andare bene per 4ª-5ª primaria (fino a 10 anni) o per le medie. */
+const etaAdatta = (eta: string | number | undefined, medie: boolean) => {
+  const minima = parseInt(String(eta ?? ''),10);
+  return Number.isNaN(minima) || minima <= (medie ? 13 : 10);
+};
 const nuovoViaggio = (): Viaggio => ({tappe:0,vela:0,regali:0,livelli:aree.map(() => 0),fatte:[],gia:[]});
 const equipaggioIniziale = () => [0,1,3].map(nuovoMarinaio);
 @Component({
@@ -173,6 +178,11 @@ export class Home {
     return promemoriaPediatra(this.foglioCore,this.domandeAdulti,this.risposte,this.consiglio.filter(a => a.destinatari.includes('pediatra')));
   }
   titoloArea(a:AreaSegnale) { return this.foglioCore ? titoloArea(this.foglioCore,a) : a.area; }
+  /** Indicazioni della guida da seguire a casa; il bilancio di salute vale solo se consigliamo il pediatra. */
+  get consigliCasa() {
+    const consigli = this.foglioCore?.approfondimenti_adulti?.consigli ?? [];
+    return this.promemoria.length ? consigli : consigli.slice(1);
+  }
   get domandePediatra() { return this.foglioCore?.approfondimenti_adulti?.domande_pediatra ?? []; }
   readonly oggi = new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
   /** Stampa solo il promemoria: una copia temporanea del riquadro, tolta appena finita la stampa. */
@@ -338,13 +348,15 @@ export class Home {
   scheda(i:number, m: Missione = this.bozza) {
     const t = temi[i];
     const catalogo = this.catalogo();
-    const idee = Object.values(catalogo?.activities ?? {}).filter(a => a.regola === t.regola);
+    const collegate = Object.values(catalogo?.activities ?? {}).filter(a => a.regola === t.regola);
+    // Le schede indicano l'età di ogni attività: con la classe nota si tengono quelle adatte.
+    const idee = this.classeNota ? collegate.filter(a => etaAdatta(a.eta,m.medie)) : collegate;
     const domande = (catalogo?.testQuestions ?? []).filter(q => q.se_si === t.regola || q.se_no === t.regola);
     const fonte = catalogo?.rules[t.regola];
     let gesto = t.piena;
     let idea = '';
     if ('attivita' in t) {
-      const attivita = idee.find(a => a.nome === t.attivita);
+      const attivita = collegate.find(a => a.nome === t.attivita);
       if (attivita?.descrizione && attivita.descrizione.length <= 125) gesto = attivita.descrizione;
       if (m.taglia === 1 && !/^una volta/i.test(gesto)) {
         gesto = 'Una volta questa settimana: ' + gesto.charAt(0).toLowerCase() + gesto.slice(1);
@@ -355,7 +367,7 @@ export class Home {
       gesto = [t.piena,t.breve,t.minima][m.taglia];
       idea = m.medie ? t.grandi : t.piccoli;
     }
-    return {i,titolo:t.missione,gesto,idea,fonte,idee,domande,una:unaTantum.has(i)};
+    return {i,titolo:t.missione,gesto,idea,sapere:daSapere[i],fonte,idee,domande,una:unaTantum.has(i)};
   }
   get schede() {
     const m = this.corrente;

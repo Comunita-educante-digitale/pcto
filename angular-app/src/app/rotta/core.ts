@@ -122,6 +122,9 @@ export interface ApprofondimentiAdulti {
   conseguenze: { testo: string };
   parlato: { testo: string };
   domande_pediatra: string[];
+  /** Indicazioni pratiche della guida, mostrate insieme al consiglio. */
+  consigli?: string[];
+  fonti?: string;
 }
 
 /** Esito della valutazione dei segnali: mai un punteggio, solo le aree e il livello. */

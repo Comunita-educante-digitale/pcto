@@ -211,11 +211,12 @@
                   <span>{{m.gesto}}</span>
                   @if (origine(i); as nota) { <small>{{nota}}</small> }
                 </button>
-                @if (m.domande.length || m.idee.length) {
+                @if (m.sapere || m.domande.length || m.idee.length) {
                   <details>
                     <summary>Spunti per parlarne</summary>
+                    @if (m.sapere) { <p><b>💡 Da sapere</b> · {{m.sapere}}</p> }
                     @for (q of m.domande; track $index) { <p class="domanda">{{q.domanda}}</p> }
-                    @for (a of m.idee; track $index) { <p class="attivita"><b>{{a.nome}}</b> · {{a.descrizione}}</p> }
+                    @for (a of m.idee; track $index) { <p class="attivita"><b>{{a.nome}}</b> · {{a.descrizione}} @if (a.approccio) { <a class="perche" [href]="a.approccio" target="_blank" rel="noopener noreferrer">Perché funziona →</a> }</p> }
                   </details>
                 }
               </article>
@@ -264,7 +265,7 @@
                 @if (segnaliAdulti.consiglio.length) {
                   <p class="avviso">Grazie. Prima delle missioni vi daremo un consiglio, con un promemoria da portare al pediatra.</p>
                 } @else if (segnaliAdulti.osservare.length) {
-                  <p class="avviso">Grazie. Per ora tenetelo d’occhio e partite dalle missioni. Se dura più di un mese, o pesa su scuola, sonno o amicizie, parlatene con il pediatra.</p>
+                  <p class="avviso">Grazie. Per ora tenetelo d’occhio e partite dalle missioni. Se dura da qualche settimana, o pesa su scuola, sonno o amicizie, parlatene con il pediatra.</p>
                 }
               </div>
               <small>Queste risposte restano in questa pagina: non finiscono sul foglio né nel QR.</small>
@@ -335,12 +336,18 @@
           @if (consiglio.length) {
             <p class="sopra">Prima delle missioni</p>
             <h1 tabindex="-1">{{titoloConsiglio}}</h1>
-            <p class="intro">Da quello che avete raccontato, vale la pena chiedere un parere. Non è una diagnosi e non è un giudizio su di voi: è il primo passo, il più semplice.</p>
+            <p class="intro">{{promemoria.length ? 'Da quello che avete raccontato, vale la pena chiedere un parere. Non è una diagnosi e non è un giudizio su di voi: è il primo passo, il più semplice.' : 'Quello che avete raccontato non si risolve da soli. Non è colpa vostra né di vostro figlio: c’è chi se ne occupa ogni giorno.'}}</p>
             @for (a of consiglio; track a.id) {
               <article class="consiglio">
                 <h2>{{titoloArea(a)}}</h2>
                 <p>{{a.messaggio_famiglia}}</p>
                 @if (a.messaggio_ragazzo) { <p><strong>Da dire a vostro figlio o vostra figlia:</strong> «{{a.messaggio_ragazzo}}»</p> }
+              </article>
+            }
+            @if (consigliCasa.length) {
+              <article class="consiglio">
+                <h2>Intanto, a casa</h2>
+                <ul>@for (c of consigliCasa; track c) { <li>{{c}}</li> }</ul>
               </article>
             }
             @if (promemoria.length) {
@@ -369,7 +376,7 @@
             }
             <p>L’app non avvisa nessuno e non scrive queste risposte sul foglio: decidete voi se e quando parlarne.</p>
             <button class="opzione" (click)="dalleAbitudini()">Continuiamo con le missioni</button>
-            <small class="nota">Le missioni vi accompagnano anche mentre aspettate la visita. Se c’è un pericolo immediato: <a href="tel:112">112</a>; per un minore in difficoltà: <a href="tel:114">114</a>.</small>
+            <small class="nota">{{promemoria.length ? 'Le missioni vi accompagnano anche mentre aspettate la visita.' : 'Le missioni possono aspettare: prima chiedete aiuto.'}} Se c’è un pericolo immediato: <a href="tel:112">112</a>; per un minore in difficoltà: <a href="tel:114">114</a>.</small>
             <button class="link" (click)="vai('abitudini')">Cambia le risposte</button>
             <a class="link" routerLink="/rotta/pilota">Tutti i contatti</a>
           } @else {
@@ -612,9 +619,10 @@
               }
               <details>
                 <summary>Idee e fonti</summary>
+                @if (m.sapere) { <p><b>💡 Da sapere</b> · {{m.sapere}}</p> }
                 <p>{{m.idea}}</p>
                 @for (q of m.domande; track $index) { <p>{{q.domanda}}</p> }
-                @for (a of m.idee; track $index) { <p><b>{{a.nome}}</b> · {{a.descrizione}}</p> }
+                @for (a of m.idee; track $index) { <p><b>{{a.nome}}</b> · {{a.descrizione}} @if (a.approccio) { <a class="perche" [href]="a.approccio" target="_blank" rel="noopener noreferrer">Perché funziona →</a> }</p> }
                 @if (m.fonte; as r) { <a [href]="r.linkRaccomandazione" target="_blank" rel="noopener noreferrer">Milano · {{r.raccomandazione}}</a> }
               </details>
             </article>

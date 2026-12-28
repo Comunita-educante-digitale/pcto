@@ -9,7 +9,7 @@ export const abitudini: Record<number,string> = {
   0: 'Ceniamo senza telefoni, adulti compresi',
   1: 'Spegniamo gli schermi un’ora prima di dormire',
   2: 'Decidiamo prima quando finisce il gioco, e ci fermiamo',
-  3: 'Durante i compiti le notifiche sono spente',
+  3: 'Durante i compiti il telefono sta in un’altra stanza',
   4: 'Ogni giorno passiamo un po’ di tempo insieme senza schermi',
   5: 'Parliamo spesso di quello che vediamo online',
   6: 'In casa c’è una zona dove gli schermi non entrano',
@@ -30,7 +30,7 @@ export const abitudini: Record<number,string> = {
   21: 'Sappiamo quanto costano gli acquisti nei giochi',
   22: 'Ci alziamo con una sveglia, non con il telefono',
   23: 'Sappiamo chi può vedere i nostri profili',
-  24: 'Facciamo pause per riposare gli occhi',
+  24: 'Facciamo pause regolari per riposare gli occhi',
   25: 'Prima finiamo i compiti, poi accendiamo gli schermi',
   26: 'Parliamo di come scrivere messaggi rispettosi',
   27: 'I ragazzi sanno cosa fare se scrive uno sconosciuto',
@@ -50,7 +50,7 @@ export const abitudini: Record<number,string> = {
   46: 'Abbiamo un obiettivo di tempo per le app',
   47: 'Ogni sera abbiamo un rito senza schermi',
   48: 'Al mattino gli schermi restano spenti fino all’uscita',
-  49: 'Ci muoviamo almeno mezz’ora al giorno',
+  49: 'Ci muoviamo almeno un’ora al giorno',
   50: 'Abbiamo regole scritte per gli acquisti nei giochi',
   51: 'Quando sale il nervosismo mettiamo in pausa',
   52: 'Un adulto ha provato i giochi preferiti dei ragazzi',
@@ -85,6 +85,8 @@ export const abitudini: Record<number,string> = {
   81: 'Abbiamo già invitato un’altra famiglia senza schermi',
   82: 'Online creiamo e impariamo, non guardiamo soltanto',
   83: 'I ragazzi aiutano altri con le cose digitali',
+  84: 'Noi adulti chiediamo ai figli prima di pubblicare loro foto',
+  85: 'I ragazzi sanno come aiutare chi viene preso in giro online',
 };
 
 /** Missioni di cui chiedere «lo fate già?»: tutte quelle fino al livello raggiunto, o solo le nuove. */
@@ -99,7 +101,7 @@ export function abitudiniArea(area: number, livello: number, fatte: number[], so
  * nel foglio core (`rotta-core.json`) e sono ipotesi da validare con pediatri e psicologi.
  */
 export const sentinelle: string[][] = [
-  ['S1','S2'], ['S8','S7'], ['S1','S5'], ['S2','S8'], ['S3','S5'], ['S5','S6'], ['S4'], ['S6']
+  ['S1','S2'], ['S8','S7'], ['S1','S5'], ['S2','S8'], ['S3','S5'], ['S5','S6'], ['S4'], ['S6','S17']
 ];
 /** Domande del questionario dei genitori che sono anche segnali: il «Sì» è il segnale. */
 const dalQuestionario: Record<string,string> = {
@@ -176,7 +178,7 @@ export interface EsitoAdulti {
 
 /**
  * Mai un punteggio. Il consiglio nasce dai segnali gravi, dalla soglia dell'area oppure
- * da un segnale che dura da almeno un mese e succede quasi ogni giorno o pesa sulla vita di tutti i giorni.
+ * da un segnale che dura da qualche settimana e succede quasi ogni giorno o pesa sulla vita di tutti i giorni.
  */
 export function valutaSentinelle(core: RottaCore, domande: Sentinella[], risposte: Risposte): EsitoAdulti {
   const affermate = domande.filter(d => !d.id.includes(':') && risposte[d.id] === 1);

@@ -7,6 +7,9 @@ abitudini in «Cosa fate già?» (codice RS7); con le abitudini il codice è RS8
 
 ## Da fare
 
+- [ ] **Età e social**: le schede danno riferimenti diversi (Tisseron 11-12 anni accompagnati, legge 14, SIP
+  smartphone dai 13 e social il più tardi possibile). Nell’app ci sono legge e SIP: la scuola confermi.
+- [ ] Decidere se chiedere anche dei ragazzi che partecipano alle offese online: oggi si chiede solo di chi le subisce.
 - [ ] **Far validare le domande per gli adulti** a un pediatra o a uno psicologo: domande, sottodomande,
   regola del consiglio e messaggi sono in `angular-app/public/rotta-core.json` (`domande_segnale`, `segnali`,
   `approfondimenti_adulti`); l’abbinamento alle aree in `angular-app/src/app/rotta/abitudini.ts`.
@@ -22,6 +25,8 @@ abitudini in «Cosa fate già?» (codice RS7); con le abitudini il codice è RS8
 
 ## Fatto
 
+- [x] Verifica con le tre cartelle Drive della Comunità (8 categorie, 3 modelli, 25 attività): segnali e tempi
+  allineati alle schede, «Da sapere» nelle missioni, link «Perché funziona», attività filtrate per età.
 - [x] Sottodomande per gli adulti (altri segnali, da quanto, quanto spesso, conseguenze) da cui nasce il
   consiglio di parlarne con il pediatra, con un promemoria senza nomi da stampare a parte.
 - [x] «Cosa fate già?» dopo la scelta delle aree: le abitudini segnate non si propongono e restano nel QR.

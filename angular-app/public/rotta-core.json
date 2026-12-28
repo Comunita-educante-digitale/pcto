@@ -314,13 +314,14 @@
   "segnali": [
     {
       "id": "dipendenza",
-      "area": "Dipendenza / uso problematico",
+      "area": "Uso problematico degli schermi",
       "categoria": "dipendenza",
       "tipo": "cumulativo",
       "soglia": 3,
       "livello": "pilota",
       "destinatari": [
-        "pediatra"
+        "pediatra",
+        "consultorio"
       ],
       "segnali": [
         "T23",
@@ -328,11 +329,11 @@
         "S2",
         "S8",
         "R-dip",
-        "S9",
-        "S10"
+        "S10",
+        "S15"
       ],
       "messaggio_famiglia": "Avete notato più segnali di uso difficile da gestire. Le regole da sole potrebbero non bastare: parlarne con il pediatra è il primo passo.",
-      "evidenze": "Segnali della scheda «Dipendenza v4», vicini ai criteri ICD-11; soglia 3 su 6 ipotesi."
+      "evidenze": "Sono i sei segnali della scheda «Dipendenza dai dispositivi digitali»: irritabilità senza dispositivo (T23), bisogno di sempre più tempo (S15), tentativi falliti di ridurre (S1), abbandono di interessi (S2), calo del sonno o della scuola (S8), uso nonostante le conseguenze (S10). Solo il gaming disorder è una diagnosi (ICD-11); per il resto si parla di uso problematico. Soglia 3 su 6: ipotesi."
     },
     {
       "id": "cyberbullismo",
@@ -348,7 +349,7 @@
         "S3",
         "R-bull"
       ],
-      "messaggio_famiglia": "Quello che avete raccontato merita un aiuto in più. La scuola ha un referente per il cyberbullismo (L. 71/2017): non dovete gestirlo da soli.",
+      "messaggio_famiglia": "Quello che avete raccontato merita un aiuto in più. Conservate le prove (screenshot) prima di cancellare, segnalate alla piattaforma e parlatene con la scuola: ogni istituto ha un referente per il cyberbullismo (L. 71/2017, aggiornata dalla L. 70/2024). Vale la pena segnalare anche i casi che sembrano lievi.",
       "messaggio_ragazzo": "Non è colpa tua. Parlane con un adulto di cui ti fidi. Puoi anche chiamare il 19696, è gratuito."
     },
     {
@@ -360,17 +361,19 @@
       "livello": "pilota",
       "destinatari": [
         "pediatra",
-        "scuola"
+        "scuola",
+        "consultorio"
       ],
       "segnali": [
         "S4",
         "T31",
         "R-iso",
         "S13",
-        "S14"
+        "S14",
+        "S16"
       ],
-      "messaggio_famiglia": "Il ritiro che descrivete dura da un po'. Vale la pena parlarne con il pediatra o con lo sportello d'ascolto della scuola.",
-      "evidenze": "Un mese è una soglia prudenziale (ipotesi)."
+      "messaggio_famiglia": "Il ritiro che descrivete dura da un po'. Stare da soli non è un problema in sé: conta se vostro figlio sembra sereno. Se non lo è, vale la pena parlarne con il pediatra o con lo sportello d'ascolto della scuola.",
+      "evidenze": "Scheda «Isolamento sociale»: rifiuto sistematico di uscire, perdita di interesse per le attività con altri, ritiro che dura da settimane; la domanda utile è «sembra sereno mentre lo fa?». Il ritiro va distinto dalla dipendenza da internet (Lancini)."
     },
     {
       "id": "contatti",
@@ -389,7 +392,7 @@
       "deboli": [
         "T33"
       ],
-      "messaggio_famiglia": "Richieste di foto, segreti o soldi da parte di qualcuno conosciuto online sono un reato, non un problema di regole. Contattate subito la Polizia Postale o il 114.",
+      "messaggio_famiglia": "Richieste di foto, segreti o soldi da parte di qualcuno conosciuto online non sono un problema di regole: possono essere un reato. Conservate i messaggi e contattate subito la Polizia Postale o il 114.",
       "messaggio_ragazzo": "Non è colpa tua e non sei nei guai. Non rispondere e non cancellare niente: mostralo subito a un adulto di cui ti fidi o chiama il 19696."
     },
     {
@@ -416,13 +419,15 @@
       "livello": "pilota",
       "destinatari": [
         "pediatra",
+        "uonpia",
         "114"
       ],
       "segnali": [
         "S7",
-        "R-umore"
+        "R-umore",
+        "S17"
       ],
-      "messaggio_famiglia": "Quando un figlio dice di volersi fare del male o di non valere niente, serve parlarne subito con il pediatra. Se c'è un pericolo immediato chiamate il 112.",
+      "messaggio_famiglia": "Quando un figlio dice di volersi fare del male o di non valere niente, o cambia il modo di mangiare per come vede il proprio corpo, serve parlarne subito con il pediatra: qui conta un professionista, non una guida. Se c'è un pericolo immediato chiamate il 112.",
       "messaggio_ragazzo": "Quello che senti conta. Parlane oggi con un adulto di cui ti fidi, oppure chiama il 19696: rispondono ragazzi e adulti preparati, gratis."
     },
     {
@@ -466,7 +471,7 @@
     },
     {
       "id": "S4",
-      "testo": "Da più di un mese evita amici e uscite anche quando lo invitano?",
+      "testo": "Evita quasi sempre amici e uscite, anche quando lo invitano?",
       "area": "isolamento"
     },
     {
@@ -493,11 +498,6 @@
       "area": "salute-fisica"
     },
     {
-      "id": "S9",
-      "testo": "Usa gli schermi di nascosto, o non dice la verità su quanto li usa?",
-      "area": "dipendenza"
-    },
-    {
       "id": "S10",
       "testo": "Continua a usarli anche quando vede che gli creano problemi con i compiti, il sonno o gli amici?",
       "area": "dipendenza"
@@ -509,7 +509,7 @@
     },
     {
       "id": "S12",
-      "testo": "Di notte tiene telefono o tablet in camera?",
+      "testo": "Di notte tiene telefono o tablet in camera, o risponde ai messaggi?",
       "area": "salute-fisica"
     },
     {
@@ -519,8 +519,24 @@
     },
     {
       "id": "S14",
-      "testo": "Sono calati i voti o la voglia di andare a scuola?",
+      "testo": "Vede gli altri ragazzi solo online, e sempre meno?",
       "area": "isolamento"
+    },
+    {
+      "id": "S15",
+      "testo": "Ha bisogno di sempre più tempo sullo schermo per sentirsi soddisfatto?",
+      "area": "dipendenza"
+    },
+    {
+      "id": "S16",
+      "testo": "Quando sta da solo, sembra triste o in difficoltà, più che sereno?",
+      "area": "isolamento"
+    },
+    {
+      "id": "S17",
+      "testo": "Ha cambiato il modo di mangiare, o si preoccupa molto del proprio corpo per quello che vede online?",
+      "area": "salute-mentale",
+      "sensibile": true
     }
   ],
   "domande_test_segnale": {
@@ -628,6 +644,11 @@
       "id": "consultorio",
       "nome": "Consultorio familiare",
       "note": "Accesso diretto e gratuito per genitori e ragazzi."
+    },
+    {
+      "id": "uonpia",
+      "nome": "Neuropsichiatria dell'infanzia e dell'adolescenza (UONPIA)",
+      "note": "Servizio pubblico: chiedete al pediatra come arrivarci."
     }
   ],
   "test_ragazzi": {
@@ -955,13 +976,13 @@
   },
   "approfondimenti_adulti": {
     "nota": "Domande che si aprono dopo un «Sì». Non sono un test: servono a capire se consigliare di parlarne con il pediatra e a preparare un promemoria per la visita. Ipotesi da validare con pediatri e psicologi.",
-    "regola": "Per le aree che contano insieme (uso difficile, sonno, isolamento) si consiglia il pediatra se i segnali raggiungono la soglia, oppure se anche un solo segnale dura da almeno un mese e succede quasi ogni giorno o pesa su scuola, sonno, amicizie o umore. Riferimenti: criteri OMS per il disturbo da gioco (ICD-11: perdita di controllo, priorità, continuazione nonostante le conseguenze, compromissione); raccomandazioni SIP 2026 sui media digitali. La soglia di un mese è prudenziale: il consiglio non è una diagnosi.",
+    "regola": "Per le aree che contano insieme (uso difficile, sonno, isolamento) si consiglia il pediatra se i segnali raggiungono la soglia, oppure se anche un solo segnale dura da qualche settimana e succede quasi ogni giorno o pesa su scuola, sonno, amicizie o umore. La durata viene dalle schede «Salute mentale» («se persiste con intensità crescente per settimane», «se supera qualche settimana») e «Isolamento sociale» («dura da settimane, non da qualche giorno»). Frequenza e combinazione dei criteri sono un'ipotesi da validare. Il consiglio non è una diagnosi.",
     "durata": {
       "testo": "Da quanto tempo succede?",
       "opzioni": [
-        "Da meno di un mese",
-        "Da 1 a 3 mesi",
-        "Da più di 3 mesi"
+        "Da qualche giorno",
+        "Da qualche settimana",
+        "Da più di un mese"
       ]
     },
     "frequenza": {
@@ -992,6 +1013,12 @@
       "contenuti": "Contenuti che turbano",
       "salute-mentale": "Come si sente",
       "salute-fisica": "Sonno e stanchezza"
-    }
+    },
+    "consigli": [
+      "Il pediatra vede i ragazzi ai bilanci di salute fino ai 14 anni: potete parlarne lì, oppure chiedere una visita prima.",
+      "Non togliete il telefono per punizione: chi teme di perderlo smette di raccontare.",
+      "Chiedete con curiosità, non con sospetto: cosa fa online e con chi."
+    ],
+    "fonti": "Guida ai genitori della Comunità Educante Digitale: schede delle 8 categorie, teoria, normativa; schede Tisseron, Rivoltella, Custodi Digitali."
   }
 }
