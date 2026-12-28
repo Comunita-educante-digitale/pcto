@@ -27,6 +27,8 @@ import { Component, ElementRef, viewChild } from '@angular/core';
           <p>Scaricate il Word e scrivete una X nelle celle. Oppure copiate la tabella su un quaderno e, a fine settimana, riaprite il file scaricato per riportare i cerchi.</p></details>
         <details><summary>La foto non viene letta</summary>
           <p>Mettete il foglio su un piano scuro, in buona luce, e inquadrate i quattro quadrati agli angoli. Se non basta, inserite il codice stampato in fondo alla pagina.</p></details>
+        <details><summary>Da che età i social?</summary>
+          <p>Dai 14 anni: è la nostra indicazione ed è anche l’età in cui la legge italiana permette di iscriversi da soli.</p></details>
         <details><summary>Che cosa sono i livelli?</summary>
           <p>Ogni area parte dal livello 0. Quando avete superato almeno il 70% delle sue missioni, senza contare le cose che facevate già, potete passare al livello successivo: arrivano una medaglia, un pezzo nuovo per la barca e altre missioni.</p></details>
         <button class="fine" (click)="finestra.close()">Ho capito</button>

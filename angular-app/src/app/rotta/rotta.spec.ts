@@ -330,7 +330,7 @@ describe('Cosa fate già', () => {
 describe('Domande sentinella', () => {
   const chiedi = (scelte:number[], risposte:Record<string,number> = {}) => domandeSentinella(CORE,scelte,risposte);
   const esito = (scelte:number[], r:Record<string,number>) => valutaSentinelle(CORE,chiedi(scelte,r),r);
-  it('una o due per area, con testi del foglio core', () => {
+  it('una o due per area, tre per i social, con testi del foglio core', () => {
     sentinelle.forEach((ids,a) => expect(chiedi([a]).map(d => d.id)).toEqual(ids));
     expect(chiedi(aree.map((_,a) => a)).length).toBe(new Set(sentinelle.flat()).size);
   });
@@ -364,7 +364,26 @@ describe('Domande sentinella', () => {
     expect(esito([1],{S7:1}).consiglio.map(a => a.id)).toEqual(['salute-mentale']);
     expect(chiedi([1],{S7:1}).map(d => d.id)).toContain('parlato:salute-mentale');
     expect(esito([4],{S5:1}).consiglio[0].livello).toBe('chiamata');
-    expect(chiedi([4],{S5:1}).length).toBe(2);
+    expect(chiedi([4],{S5:1}).length).toBe(3);
+  });
+  it('chi partecipa alle offese: un like da solo si affronta in casa, il resto anche con la scuola', () => {
+    expect(chiedi([4],{S18:1}).map(d => d.id)).toEqual(['S3','S18','S19','S20','S5']);
+    const like = esito([4],{S18:1,S19:0,S20:0});
+    expect([like.consiglio.length,like.osservare.map(a => a.id)]).toEqual([0,['offese-fatte']]);
+    for (const r of [{S18:1,S19:1},{S18:1,S20:1}]) {
+      expect(esito([4],r).consiglio.map(a => a.destinatari)).toEqual([['scuola']]);
+    }
+    expect(esito([4],{S18:0,S19:1,S20:1}).consiglio.length).toBe(0);
+    expect(esito([4],{S3:1,S18:1,S19:1}).consiglio.map(a => a.id)).toEqual(['cyberbullismo','offese-fatte']);
+  });
+  it('l’aspetto da solo si osserva; se cambia il modo di mangiare consigliamo subito il pediatra', () => {
+    expect(chiedi([7],{S21:1}).map(d => d.id)).toEqual(['S6','S21','S17']);
+    expect(esito([7],{S21:1}).osservare.map(a => a.id)).toEqual(['salute-mentale']);
+    expect(esito([7],{S21:1,S17:1}).consiglio.map(a => a.id)).toEqual(['salute-mentale']);
+    expect(chiedi([7],{S21:1,S17:1}).map(d => d.id)).toContain('durata:salute-mentale');
+  });
+  it('il check dei genitori resta con le sue otto domande', () => {
+    expect(CORE.domande_segnale.filter(d => !d.solo_missioni).map(d => d.id)).toEqual(['S1','S2','S3','S4','S5','S6','S7','S8']);
   });
   it('il promemoria riporta solo i «Sì» e le sottodomande, senza nomi', () => {
     const r = {S1:1,S2:0,T23:1,'durata:dipendenza':1,'frequenza:dipendenza':2};
@@ -377,10 +396,9 @@ describe('Domande sentinella', () => {
 });
 
 describe('Integrazioni dalla guida ai genitori', () => {
-  it('tolleranza, serenità da soli e immagine corporea entrano nelle domande', () => {
+  it('tolleranza e serenità da soli entrano nelle domande', () => {
     expect(domandeSentinella(CORE,[0],{S1:1}).map(d => d.id)).toContain('S15');
     expect(domandeSentinella(CORE,[6],{S4:1}).map(d => d.id)).toContain('S16');
-    expect(valutaSentinelle(CORE,domandeSentinella(CORE,[7],{S17:1}),{S17:1}).consiglio.map(a => a.id)).toEqual(['salute-mentale']);
   });
   it('le due missioni nuove sono una tantum, senza missione madre, nella loro area', () => {
     for (const [id,area] of [[84,5],[85,4]]) {

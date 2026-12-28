@@ -47,6 +47,8 @@ export interface AreaSegnale {
   deboli?: string[];
   messaggio_famiglia: string;
   messaggio_ragazzo?: string;
+  /** Cosa fare quando c'è un «Sì», ma non abbastanza per un consiglio. */
+  messaggio_osservare?: string;
   evidenze?: string;
 }
 
@@ -55,6 +57,10 @@ export interface DomandaSegnale {
   testo: string;
   area: string;
   sensibile?: boolean;
+  /** Sottodomande che si aprono con un «Sì», al posto di quelle comuni all'area. */
+  apre?: string[];
+  /** Si chiede solo nel percorso delle missioni, non nel check dei genitori. */
+  solo_missioni?: boolean;
 }
 
 export interface OpzioneRagazzi {

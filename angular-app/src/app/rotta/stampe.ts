@@ -168,14 +168,14 @@ export function paginaBussola(doc: jsPDF, stato: StatoFamiglia | null, core: Rot
   const locali = stato?.contattiLocali || [];
   for (const tipo of core.contatti_locali_tipi) {
     const salvati = locali.filter(c => c.tipo === tipo.id);
-    testo(doc, tipo.nome, 18, y, { size: 9, bold: true });
+    const hTipo = testo(doc, tipo.nome, 18, y, { size: 9, bold: true, maxW: 63 });
     if (salvati.length) {
       testo(doc, salvati.map(c => `${c.nome} ${c.telefono} ${c.note}`).join(' · '), 85, y, { size: 8.5, maxW: 108 });
     } else {
       doc.setDrawColor(180, 186, 198);
       doc.line(85, y + 0.5, 192, y + 0.5);
     }
-    y += 8;
+    y += Math.max(8, hTipo + 4);
   }
 
   const yEm = PAGINA.h - 52;

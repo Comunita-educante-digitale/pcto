@@ -46,7 +46,7 @@ export class CheckGenitori {
 
   readonly core = signal<RottaCore | null>(null);
   readonly indice = signal(0);
-  readonly domande = computed<DomandaSegnale[]>(() => this.core()?.domande_segnale || []);
+  readonly domande = computed<DomandaSegnale[]>(() => (this.core()?.domande_segnale || []).filter(d => !d.solo_missioni));
   readonly domanda = computed(() => this.domande()[this.indice()] ?? null);
   private notati = new Set((this.route.snapshot.queryParamMap.get('segnali') || '').split(',').filter(Boolean));
 

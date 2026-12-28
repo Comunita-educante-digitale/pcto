@@ -353,6 +353,26 @@
       "messaggio_ragazzo": "Non è colpa tua. Parlane con un adulto di cui ti fidi. Puoi anche chiamare il 19696, è gratuito."
     },
     {
+      "id": "offese-fatte",
+      "area": "Cyberbullismo: chi partecipa",
+      "categoria": "cyberbullismo",
+      "tipo": "cumulativo",
+      "soglia": 2,
+      "livello": "pilota",
+      "destinatari": [
+        "scuola"
+      ],
+      "segnali": [
+        "S18",
+        "S19",
+        "S20"
+      ],
+      "messaggio_famiglia": "Accorgersene è già un primo passo, e non vuol dire che vostro figlio sia cattivo. Parlate di conseguenze concrete e chiedete: «Come ti sentiresti se lo ricevessi tu?». Il referente per il cyberbullismo della scuola può aiutarvi a rimediare. Dai 14 anni la legge prevede l’ammonimento del questore, e anche i genitori possono essere chiamati a risponderne.",
+      "messaggio_ragazzo": "Puoi ancora rimediare: smetti, togli quello che hai pubblicato e chiedi scusa. Ti aiuto io.",
+      "messaggio_osservare": "Anche un like o un inoltro è partecipare. Parlatene con calma e chiedete: «Come ti sentiresti se lo ricevessi tu?».",
+      "evidenze": "Scheda «Cyberbullismo»: autore, aiutante attivo, spettatore. Niente etichette (Iannaccone). La soglia di 2 è un’ipotesi da validare."
+    },
+    {
       "id": "isolamento",
       "area": "Isolamento",
       "categoria": "isolamento",
@@ -428,7 +448,11 @@
         "S17"
       ],
       "messaggio_famiglia": "Quando un figlio dice di volersi fare del male o di non valere niente, o cambia il modo di mangiare per come vede il proprio corpo, serve parlarne subito con il pediatra: qui conta un professionista, non una guida. Se c'è un pericolo immediato chiamate il 112.",
-      "messaggio_ragazzo": "Quello che senti conta. Parlane oggi con un adulto di cui ti fidi, oppure chiama il 19696: rispondono ragazzi e adulti preparati, gratis."
+      "messaggio_ragazzo": "Quello che senti conta. Parlane oggi con un adulto di cui ti fidi, oppure chiama il 19696: rispondono ragazzi e adulti preparati, gratis.",
+      "deboli": [
+        "S21"
+      ],
+      "messaggio_osservare": "Valorizzate quello che sa fare, non l’aspetto, ed evitate commenti sul corpo, anche positivi. Se cambia il modo di mangiare, parlatene subito con il pediatra."
     },
     {
       "id": "salute-fisica",
@@ -500,43 +524,86 @@
     {
       "id": "S10",
       "testo": "Continua a usarli anche quando vede che gli creano problemi con i compiti, il sonno o gli amici?",
-      "area": "dipendenza"
+      "area": "dipendenza",
+      "solo_missioni": true
     },
     {
       "id": "S11",
       "testo": "Al mattino fa fatica ad alzarsi, o è stanco a scuola?",
-      "area": "salute-fisica"
+      "area": "salute-fisica",
+      "solo_missioni": true
     },
     {
       "id": "S12",
       "testo": "Di notte tiene telefono o tablet in camera, o risponde ai messaggi?",
-      "area": "salute-fisica"
+      "area": "salute-fisica",
+      "solo_missioni": true
     },
     {
       "id": "S13",
       "testo": "Passa molto più tempo chiuso in camera di prima?",
-      "area": "isolamento"
+      "area": "isolamento",
+      "solo_missioni": true
     },
     {
       "id": "S14",
       "testo": "Vede gli altri ragazzi solo online, e sempre meno?",
-      "area": "isolamento"
+      "area": "isolamento",
+      "solo_missioni": true
     },
     {
       "id": "S15",
       "testo": "Ha bisogno di sempre più tempo sullo schermo per sentirsi soddisfatto?",
-      "area": "dipendenza"
+      "area": "dipendenza",
+      "solo_missioni": true
     },
     {
       "id": "S16",
       "testo": "Quando sta da solo, sembra triste o in difficoltà, più che sereno?",
-      "area": "isolamento"
+      "area": "isolamento",
+      "solo_missioni": true
     },
     {
       "id": "S17",
-      "testo": "Ha cambiato il modo di mangiare, o si preoccupa molto del proprio corpo per quello che vede online?",
+      "testo": "Ha cambiato il modo di mangiare per come vede il proprio corpo?",
       "area": "salute-mentale",
-      "sensibile": true
+      "sensibile": true,
+      "solo_missioni": true
+    },
+    {
+      "id": "S18",
+      "testo": "Ha partecipato online a prese in giro o esclusioni, anche solo con un like o inoltrando un messaggio?",
+      "area": "offese-fatte",
+      "sensibile": true,
+      "apre": [
+        "S19",
+        "S20"
+      ],
+      "solo_missioni": true
+    },
+    {
+      "id": "S19",
+      "testo": "Ha scritto o pubblicato in prima persona offese, foto o video contro qualcuno?",
+      "area": "offese-fatte",
+      "sensibile": true,
+      "solo_missioni": true
+    },
+    {
+      "id": "S20",
+      "testo": "È successo più volte contro la stessa persona?",
+      "area": "offese-fatte",
+      "sensibile": true,
+      "solo_missioni": true
+    },
+    {
+      "id": "S21",
+      "testo": "Si preoccupa molto del proprio aspetto, per esempio usa sempre i filtri o rifiuta le foto al naturale?",
+      "area": "salute-mentale",
+      "sensibile": true,
+      "apre": [
+        "S17"
+      ],
+      "solo_missioni": true
     }
   ],
   "domande_test_segnale": {
@@ -638,7 +705,7 @@
     {
       "id": "scuola",
       "nome": "Scuola: sportello d'ascolto e referente cyberbullismo",
-      "note": "Ogni comunità compila il foglio CONTATTI con nomi e orari."
+      "note": "Chiedete in segreteria chi è il referente e quando riceve."
     },
     {
       "id": "consultorio",
@@ -1012,7 +1079,8 @@
       "contatti": "Richieste da persone conosciute online",
       "contenuti": "Contenuti che turbano",
       "salute-mentale": "Come si sente",
-      "salute-fisica": "Sonno e stanchezza"
+      "salute-fisica": "Sonno e stanchezza",
+      "offese-fatte": "Quando è nostro figlio a offendere"
     },
     "consigli": [
       "Il pediatra vede i ragazzi ai bilanci di salute fino ai 14 anni: potete parlarne lì, oppure chiedere una visita prima.",

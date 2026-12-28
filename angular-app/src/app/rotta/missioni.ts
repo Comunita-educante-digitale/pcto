@@ -159,13 +159,14 @@ export const temi = [...classiche, ...estensioni, ...successive];
 export const numeroMissioni = temi.length;
 
 /** «Da sapere»: una frase per missione, presa dalle schede della guida ai genitori (cartelle Drive della Comunità). */
-const daiSocial = 'In Italia ci si può iscrivere da soli ai social dai 14 anni. Prima serve il consenso dei genitori.';
+const daiSocial = 'La nostra indicazione: social dai 14 anni. È anche l’età in cui la legge italiana permette di iscriversi da soli.';
 const schermiSera = 'La luce degli schermi la sera può ritardare il sonno.';
 const ascolto = 'Chi teme di perdere il telefono tende a nascondere i problemi. Prima ascoltate, poi decidete insieme.';
 const telefonoVicino = 'La sola presenza del telefono, anche spento, toglie attenzione allo studio.';
 const difensori = 'Il bullismo diminuisce quando in un gruppo aumentano i ragazzi che difendono chi viene colpito.';
 export const daSapere: Record<number,string> = {
-  1: schermiSera, 14: schermiSera, 47: schermiSera, 3: telefonoVicino, 54: telefonoVicino, 5: ascolto, 58: ascolto,
+  1: schermiSera, 14: schermiSera, 47: schermiSera, 3: telefonoVicino, 54: telefonoVicino, 5: ascolto,
+  58: 'Invece di «quante ore sei stato online?» provate con «hai visto qualcosa che ti ha turbato?».',
   2: 'Smettere è difficile anche perché molte app e molti giochi sono progettati per trattenerci.',
   13: 'I filtri aiutano, ma non sono infallibili: funzionano insieme al dialogo.',
   15: daiSocial, 23: daiSocial,

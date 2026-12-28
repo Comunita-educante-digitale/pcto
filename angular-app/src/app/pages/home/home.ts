@@ -168,9 +168,41 @@ export class Home {
     this.vai('missioni');
     this.filtro = this.soloNuove ? this.areaLivello : -1;
   }
-  /** Un consiglio, mai un allarme: di solito il pediatra; per ricatti e adescamento la Polizia Postale. */
-  get titoloConsiglio() {
-    return this.consiglio.some(a => a.destinatari.includes('pediatra')) ? 'Vi consigliamo di parlarne con il pediatra' : 'Vi consigliamo di chiedere aiuto';
+  /** A chi porta il consiglio: ricatti e adescamento prima di tutto, poi il pediatra, poi la scuola. */
+  private versoChi(aree:AreaSegnale[]): 'aiuto' | 'pediatra' | 'scuola' {
+    if (aree.some(a => a.livello === 'chiamata')) return 'aiuto';
+    return aree.some(a => a.destinatari.includes('pediatra')) ? 'pediatra' : 'scuola';
+  }
+  /** Un consiglio, mai un allarme. */
+  get testiConsiglio() {
+    return {
+      aiuto: {
+        titolo:'Vi consigliamo di chiedere aiuto',
+        intro:'Quello che avete raccontato non si risolve da soli. Non è colpa vostra né di vostro figlio: c’è chi se ne occupa ogni giorno.',
+        missioni:'Le missioni possono aspettare: prima chiedete aiuto.'
+      },
+      pediatra: {
+        titolo:'Vi consigliamo di parlarne con il pediatra',
+        intro:'Da quello che avete raccontato, vale la pena chiedere un parere. Non è una diagnosi e non è un giudizio su di voi: è il primo passo, il più semplice.',
+        missioni:'Le missioni vi accompagnano anche mentre aspettate la visita.'
+      },
+      scuola: {
+        titolo:'Vi consigliamo di parlarne con la scuola',
+        intro:'Prima però parlatene in casa, con calma. Capita a molti ragazzi, e si può rimediare: non è un’etichetta.',
+        missioni:'Le missioni sui social e sulle relazioni possono aiutarvi.'
+      }
+    }[this.versoChi(this.consiglio)];
+  }
+  /** Riga sotto le domande: prepara a quello che verrà dopo. */
+  get avvisoAdulti() {
+    const {consiglio,osservare} = this.segnaliAdulti;
+    if (consiglio.length) return {
+      aiuto:'Grazie. Prima delle missioni vi diciamo a chi chiedere aiuto.',
+      pediatra:'Grazie. Prima delle missioni vi daremo un consiglio, con un promemoria da portare al pediatra.',
+      scuola:'Grazie. Prima delle missioni vi daremo un consiglio su come parlarne in casa e con la scuola.'
+    }[this.versoChi(consiglio)];
+    return osservare.some(a => !a.messaggio_osservare)
+      ? 'Grazie. Per ora tenetelo d’occhio e partite dalle missioni. Se dura da qualche settimana, o pesa su scuola, sonno o amicizie, parlatene con il pediatra.' : '';
   }
   get urgente() { return this.consiglio.some(a => a.livello === 'chiamata'); }
   get promemoria() {

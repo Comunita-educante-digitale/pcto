@@ -250,7 +250,7 @@
           @if (domandeAdulti.length) {
             <article class="adulti">
               <h2>{{domandeAdulti.length === 1 ? 'Una domanda' : 'Qualche domanda'}} per gli adulti</h2>
-              <p>Pensate ai ragazzi di casa. Se rispondete «Sì», vi faremo qualche domanda in più per capire se conviene sentire il pediatra. Potete anche non rispondere.</p>
+              <p>Pensate ai ragazzi di casa. Se rispondete «Sì», vi faremo qualche domanda in più per capire se può servirvi un consiglio. Potete anche non rispondere.</p>
               @for (d of domandeAdulti; track d.id) {
                 <div class="sentinella" [class.seguito]="d.seguito" role="group" [attr.aria-labelledby]="'domanda-'+d.id">
                   <p [id]="'domanda-'+d.id">{{d.testo}}</p>
@@ -262,10 +262,9 @@
                 </div>
               }
               <div role="status">
-                @if (segnaliAdulti.consiglio.length) {
-                  <p class="avviso">Grazie. Prima delle missioni vi daremo un consiglio, con un promemoria da portare al pediatra.</p>
-                } @else if (segnaliAdulti.osservare.length) {
-                  <p class="avviso">Grazie. Per ora tenetelo d’occhio e partite dalle missioni. Se dura da qualche settimana, o pesa su scuola, sonno o amicizie, parlatene con il pediatra.</p>
+                @if (avvisoAdulti; as testo) { <p class="avviso">{{testo}}</p> }
+                @for (a of segnaliAdulti.osservare; track a.id) {
+                  @if (a.messaggio_osservare; as testo) { <p class="avviso">{{testo}}</p> }
                 }
               </div>
               <small>Queste risposte restano in questa pagina: non finiscono sul foglio né nel QR.</small>
@@ -335,8 +334,8 @@
         @case ('aiuto') {
           @if (consiglio.length) {
             <p class="sopra">Prima delle missioni</p>
-            <h1 tabindex="-1">{{titoloConsiglio}}</h1>
-            <p class="intro">{{promemoria.length ? 'Da quello che avete raccontato, vale la pena chiedere un parere. Non è una diagnosi e non è un giudizio su di voi: è il primo passo, il più semplice.' : 'Quello che avete raccontato non si risolve da soli. Non è colpa vostra né di vostro figlio: c’è chi se ne occupa ogni giorno.'}}</p>
+            <h1 tabindex="-1">{{testiConsiglio.titolo}}</h1>
+            <p class="intro">{{testiConsiglio.intro}}</p>
             @for (a of consiglio; track a.id) {
               <article class="consiglio">
                 <h2>{{titoloArea(a)}}</h2>
@@ -376,7 +375,7 @@
             }
             <p>L’app non avvisa nessuno e non scrive queste risposte sul foglio: decidete voi se e quando parlarne.</p>
             <button class="opzione" (click)="dalleAbitudini()">Continuiamo con le missioni</button>
-            <small class="nota">{{promemoria.length ? 'Le missioni vi accompagnano anche mentre aspettate la visita.' : 'Le missioni possono aspettare: prima chiedete aiuto.'}} Se c’è un pericolo immediato: <a href="tel:112">112</a>; per un minore in difficoltà: <a href="tel:114">114</a>.</small>
+            <small class="nota">{{testiConsiglio.missioni}} Se c’è un pericolo immediato: <a href="tel:112">112</a>; per un minore in difficoltà: <a href="tel:114">114</a>.</small>
             <button class="link" (click)="vai('abitudini')">Cambia le risposte</button>
             <a class="link" routerLink="/rotta/pilota">Tutti i contatti</a>
           } @else {

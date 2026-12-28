@@ -97,11 +97,11 @@ export function abitudiniArea(area: number, livello: number, fatte: number[], so
 }
 
 /**
- * Domande sentinella: una o due per area, nell'ordine delle aree. Testi, soglie e messaggi stanno
+ * Domande sentinella: una o due per area (tre per i social), nell'ordine delle aree. Testi, soglie e messaggi stanno
  * nel foglio core (`rotta-core.json`) e sono ipotesi da validare con pediatri e psicologi.
  */
 export const sentinelle: string[][] = [
-  ['S1','S2'], ['S8','S7'], ['S1','S5'], ['S2','S8'], ['S3','S5'], ['S5','S6'], ['S4'], ['S6','S17']
+  ['S1','S2'], ['S8','S7'], ['S1','S5'], ['S2','S8'], ['S3','S18','S5'], ['S5','S6'], ['S4'], ['S6','S21']
 ];
 /** Domande del questionario dei genitori che sono anche segnali: il «Sì» è il segnale. */
 const dalQuestionario: Record<string,string> = {
@@ -143,6 +143,7 @@ const segnaliArea = (a: AreaSegnale) => [...a.segnali,...(a.deboli ?? [])].filte
  * Domande da mostrare, raggruppate per area. Un «Sì» apre le altre domande dell'area e poi
  * da quanto tempo, quanto spesso e con quali conseguenze. Per le aree gravi si chiede da quanto
  * tempo e se ne ha parlato: il consiglio c'è comunque, le risposte servono al promemoria.
+ * Una domanda con `apre` nel foglio core apre invece solo le sottodomande indicate lì.
  */
 export function domandeSentinella(core: RottaCore, scelte: number[], risposte: Risposte): Sentinella[] {
   const base = [...new Set(scelte.flatMap(a => sentinelle[a]))].filter(id => testoSegnale(core,id) && areaSegnale(core,id));
@@ -151,8 +152,15 @@ export function domandeSentinella(core: RottaCore, scelte: number[], risposte: R
   return gruppi.flatMap(area => {
     const proprie = base.filter(id => areaSegnale(core,id) === area);
     const domande: Sentinella[] = proprie.map(id => ({id,testo:testoSegnale(core,id),seguito:false,opzioni:SINO,area:area.id}));
-    if (!proprie.some(id => risposte[id] === 1)) return domande;
     const seguito = (id: string, testo: string, opzioni = SINO): Sentinella => ({id,testo,seguito:true,opzioni,area:area.id});
+    const apre = (id: string) => core.domande_segnale.find(d => d.id === id)?.apre;
+    const affermate = proprie.filter(id => risposte[id] === 1);
+    const mirate = affermate.flatMap(id => apre(id) ?? []).filter(id => !base.includes(id));
+    mirate.forEach(id => domande.push(seguito(id,testoSegnale(core,id))));
+    // Le sottodomande comuni valgono per i «Sì» senza un seguito proprio, o quando il seguito è un segnale grave.
+    const comuni = affermate.some(id => !apre(id))
+      || (area.tipo === 'immediato' && mirate.some(id => risposte[id] === 1 && area.segnali.includes(id)));
+    if (!comuni) return domande;
     if (area.tipo === 'cumulativo') {
       segnaliArea(area).filter(id => !base.includes(id) && testoSegnale(core,id))
         .forEach(id => domande.push(seguito(id,testoSegnale(core,id))));
