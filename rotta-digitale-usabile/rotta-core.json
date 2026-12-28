@@ -327,7 +327,9 @@
         "S1",
         "S2",
         "S8",
-        "R-dip"
+        "R-dip",
+        "S9",
+        "S10"
       ],
       "messaggio_famiglia": "Avete notato più segnali di uso difficile da gestire. Le regole da sole potrebbero non bastare: parlarne con il pediatra è il primo passo.",
       "evidenze": "Segnali della scheda «Dipendenza v4», vicini ai criteri ICD-11; soglia 3 su 6 ipotesi."
@@ -363,7 +365,9 @@
       "segnali": [
         "S4",
         "T31",
-        "R-iso"
+        "R-iso",
+        "S13",
+        "S14"
       ],
       "messaggio_famiglia": "Il ritiro che descrivete dura da un po'. Vale la pena parlarne con il pediatra o con lo sportello d'ascolto della scuola.",
       "evidenze": "Un mese è una soglia prudenziale (ipotesi)."
@@ -433,10 +437,14 @@
       ],
       "segnali": [
         "S8",
-        "T19"
+        "T19",
+        "S11"
       ],
       "messaggio_famiglia": "Il sonno sembra risentire degli schermi da settimane. Il pediatra può aiutarvi a capire quante ore servono e cosa cambiare.",
-      "evidenze": "Carter et al., 2016; 9-11 ore raccomandate per i 6-13 anni."
+      "evidenze": "Carter et al., 2016; 9-11 ore raccomandate per i 6-13 anni.",
+      "deboli": [
+        "S12"
+      ]
     }
   ],
   "domande_segnale": [
@@ -483,6 +491,36 @@
       "id": "S8",
       "testo": "Da settimane dorme meno di 8 ore a causa degli schermi?",
       "area": "salute-fisica"
+    },
+    {
+      "id": "S9",
+      "testo": "Usa gli schermi di nascosto, o non dice la verità su quanto li usa?",
+      "area": "dipendenza"
+    },
+    {
+      "id": "S10",
+      "testo": "Continua a usarli anche quando vede che gli creano problemi con i compiti, il sonno o gli amici?",
+      "area": "dipendenza"
+    },
+    {
+      "id": "S11",
+      "testo": "Al mattino fa fatica ad alzarsi, o è stanco a scuola?",
+      "area": "salute-fisica"
+    },
+    {
+      "id": "S12",
+      "testo": "Di notte tiene telefono o tablet in camera?",
+      "area": "salute-fisica"
+    },
+    {
+      "id": "S13",
+      "testo": "Passa molto più tempo chiuso in camera di prima?",
+      "area": "isolamento"
+    },
+    {
+      "id": "S14",
+      "testo": "Sono calati i voti o la voglia di andare a scuola?",
+      "area": "isolamento"
     }
   ],
   "domande_test_segnale": {
@@ -914,5 +952,46 @@
   "oltre_raccomandazioni": {
     "titolo": "Oltre le Raccomandazioni: una proposta della comunità",
     "testo": "Le Raccomandazioni di Milano si fermano alla secondaria di primo grado. Per le superiori la comunità propone il «comodato»: il telefono resta della famiglia e le regole di famiglia valgono finché si vive insieme. Attenzione: è il dispositivo a essere della famiglia, non la SIM, che per il filtro AGCOM resta intestata al ragazzo."
+  },
+  "approfondimenti_adulti": {
+    "nota": "Domande che si aprono dopo un «Sì». Non sono un test: servono a capire se consigliare di parlarne con il pediatra e a preparare un promemoria per la visita. Ipotesi da validare con pediatri e psicologi.",
+    "regola": "Per le aree che contano insieme (uso difficile, sonno, isolamento) si consiglia il pediatra se i segnali raggiungono la soglia, oppure se anche un solo segnale dura da almeno un mese e succede quasi ogni giorno o pesa su scuola, sonno, amicizie o umore. Riferimenti: criteri OMS per il disturbo da gioco (ICD-11: perdita di controllo, priorità, continuazione nonostante le conseguenze, compromissione); raccomandazioni SIP 2026 sui media digitali. La soglia di un mese è prudenziale: il consiglio non è una diagnosi.",
+    "durata": {
+      "testo": "Da quanto tempo succede?",
+      "opzioni": [
+        "Da meno di un mese",
+        "Da 1 a 3 mesi",
+        "Da più di 3 mesi"
+      ]
+    },
+    "frequenza": {
+      "testo": "Quanto spesso?",
+      "opzioni": [
+        "Ogni tanto",
+        "Più volte alla settimana",
+        "Quasi ogni giorno"
+      ]
+    },
+    "conseguenze": {
+      "testo": "Pesa sulla scuola, sul sonno, sulle amicizie o sull’umore?"
+    },
+    "parlato": {
+      "testo": "Ne ha parlato con voi o con un altro adulto?"
+    },
+    "domande_pediatra": [
+      "È normale per la sua età?",
+      "Cosa possiamo cambiare a casa, da subito?",
+      "Serve sentire anche uno specialista? Chi, e dove?",
+      "Quando ci rivediamo per capire se va meglio?"
+    ],
+    "titoli": {
+      "dipendenza": "Staccarsi dagli schermi",
+      "cyberbullismo": "Offese e prese in giro online",
+      "isolamento": "Amici e uscite",
+      "contatti": "Richieste da persone conosciute online",
+      "contenuti": "Contenuti che turbano",
+      "salute-mentale": "Come si sente",
+      "salute-fisica": "Sonno e stanchezza"
+    }
   }
 }
