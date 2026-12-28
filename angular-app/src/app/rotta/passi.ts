@@ -22,7 +22,7 @@ import { Component, input, output } from '@angular/core';
   styles: `
     nav { margin: 0 0 20px; }
     p { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #385960; }
-    ol { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0; margin: 0; }
+    ol { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; margin: 0; }
     li { position: relative; }
     li + li::before { content: ''; position: absolute; top: 17px; right: calc(50% + 15px); left: calc(-50% + 15px); height: 2px; background: #cfd9d1; }
     li.fatto::before, li.qui::before { background: #086961; }
@@ -43,5 +43,5 @@ import { Component, input, output } from '@angular/core';
 export class RdPassi {
   readonly attuale = input(0);
   readonly vai = output<number>();
-  readonly passi = ['Equipaggio', 'Aree', 'Missioni', 'Classe', 'Foglio'];
+  readonly passi = ['Equipaggio', 'Aree', 'Missioni', 'Foglio'];
 }

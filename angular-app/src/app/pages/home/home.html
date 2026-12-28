@@ -79,13 +79,14 @@
         @case ('equipaggio') {
           <p class="sopra">Prima di partire</p>
           <h1 tabindex="-1">Chi sale <em>a bordo?</em></h1>
-          <p class="intro">Ognuno crea il proprio avatar. Chi rispetta gli impegni della settimana lo vede migliorare.</p>
+          <p class="intro">Ognuno crea il proprio avatar. Per i ragazzi indicate anche la classe: le missioni cambiano con l’età.</p>
           <div class="equipaggio">
             @for (nome of etichette(gruppo); track $index; let p = $index) {
               <button [attr.aria-pressed]="scelto === p" (click)="scelto = p">
                 <rd-avatar [chi]="equipaggio[p]"/>
                 {{nome}}
                 <small>{{grado(equipaggio[p].punti).nome}}</small>
+                @if (eRagazzo(equipaggio[p].ruolo)) { <small class="scuola">{{classiScuola[equipaggio[p].classe ?? 0].nome || 'Classe?'}}</small> }
               </button>
             }
             @if (equipaggio.length < limiteCasa) {
@@ -105,6 +106,14 @@
                 </select>
                 <button [disabled]="equipaggio.length === 1" (click)="sbarca(scelto)">Rimuovi</button>
               </div>
+              @if (eRagazzo(chi.ruolo)) {
+                <label class="etichetta" for="classe">Che classe fa?</label>
+                <div class="persona">
+                  <select id="classe" #classe [attr.aria-invalid]="classeMancante && !chi.classe" (change)="aggiorna(scelto,{classe:classe.selectedIndex})">
+                    @for (c of classiScuola; track $index; let k = $index) { <option [selected]="(chi.classe ?? 0) === k">{{c.nome || 'Scegliete la classe'}}</option> }
+                  </select>
+                </div>
+              }
               <div class="chips">
                 @for (v of vociAspetto; track v.chiave) {
                   <button [attr.aria-label]="'Cambia '+v.nome.toLowerCase()" (click)="prossimo(scelto,v.chiave)">{{v.nome}} ↻</button>
@@ -118,8 +127,9 @@
             </div>
           </article>
           @if (viaggio.attiva?.ruoli && !stessaCasa) { <small>Se cambiate i partecipanti o il loro ordine, il confronto con le settimane precedenti riparte da zero.</small> }
+          @if (classeMancante) { <p class="avviso errore" role="alert">Manca la classe di: {{classiMancanti}}. Sceglietela qui sopra per continuare.</p> }
           <button class="primario" (click)="salpa()">{{aBordo ? 'Fatto' : 'Salpiamo →'}}</button>
-          <small class="nota">Gli avatar si salvano nel QR del foglio, con i ruoli e senza nomi. Potete cambiarli quando volete.</small>
+          <small class="nota">Avatar, ruoli e classi si salvano nel QR del foglio, senza nomi. Potete cambiarli quando volete.</small>
         }
         @case ('livello') {
           <p class="sopra">{{aree[areaLivello].titolo}}</p>
@@ -187,6 +197,16 @@
               }
             </div>
           } @else { <p class="sopra">{{aree[ambiti[0]].titolo}}</p> }
+          @if (regoleEta.length) {
+            <details class="regole-eta">
+              <summary>Le regole di partenza per la vostra età</summary>
+              @for (g of regoleEta; track g.titolo) {
+                <h3>{{g.titolo}}</h3>
+                <ul>@for (v of g.voci; track v.nome) { <li><b>{{v.nome}}.</b> {{v.testo}}</li> }</ul>
+              }
+              <small>Dalle Raccomandazioni di Milano. Valgono sempre, qualunque missione scegliate.</small>
+            </details>
+          }
           @for (a of giaPronte; track a) {
             <article class="pronta">
               <h2>{{aree[a].titolo}}: le fate già tutte</h2>
@@ -231,7 +251,7 @@
           }
           <div class="passo">
             <span role="status">{{selezione.length === 0 ? 'Toccate almeno una missione' : selezione.length === 6 ? '6 su 6: per cambiare, toglietene una' : selezione.length+' su 6 scelte'}}</span>
-            <button class="primario" [disabled]="!selezione.length" (click)="vai(classeNota ? 'proposta' : 'eta')">Continua →</button>
+            <button class="primario" [disabled]="!selezione.length" (click)="vai('proposta')">Continua →</button>
           </div>
         }
         @case ('abitudini') {
@@ -386,14 +406,6 @@
             <button class="link" (click)="torna()">Torna all’inizio</button>
           }
         }
-        @case ('eta') {
-          <p class="sopra">Una settimana insieme</p>
-          <h1 tabindex="-1">Che classe frequenta?</h1>
-          <p class="intro">Ci aiuta a scegliere un’attività adatta. Se ci sono più figli, pensate al più piccolo.</p>
-          <button class="opzione" [attr.aria-pressed]="classeNota && !bozza.medie" (click)="classe(false)">4ª o 5ª primaria</button>
-          <button class="opzione" [attr.aria-pressed]="classeNota && bozza.medie" (click)="classe(true)">Scuola media</button>
-          <button class="link" (click)="vai('missioni')">Cambia la selezione</button>
-        }
         @case ('scansione') {
           <p class="sopra">Dal foglio alla barca</p>
           <h1 tabindex="-1">Riprendete la settimana</h1>
@@ -429,7 +441,7 @@
             <button class="link" [disabled]="attesa" (click)="azzeraFoto()">Ricomincia</button>
           }
           <small>Usate la foto originale del telefono, non quella inoltrata in chat: con molte settimane il QR è più fitto.</small>
-          <small>L’app legge i file qui, senza inviarli a un server. Il QR ricorda missioni, livelli, medaglie e avatar, senza nomi né cookie.</small>
+          <small>L’app legge i file qui, senza inviarli a un server. Il QR ricorda missioni, livelli, medaglie, avatar e classi, senza nomi né cookie.</small>
           @if (viaggio.attiva && !viaggio.attiva.esito) {
             <button class="opzione" [disabled]="attesa" (click)="verifica(foglio)">Compila a mano la settimana in corso</button>
           }
@@ -562,9 +574,10 @@
           @if (fase === 'proposta') {
             <p class="intro">Ognuno ha la sua riga per ogni missione, adulti compresi. Quelle una tantum hanno un solo cerchio per tutti.</p>
             <article>
-              <h2>A bordo: {{etichette(gruppo).join(', ')}}</h2>
-              <p>{{pagine}} {{pagine===1?'pagina':'pagine'}} A4 · {{bozza.medie ? 'scuola media' : '4ª o 5ª primaria'}}</p>
-              <button class="link" (click)="vai('equipaggio')">Cambia equipaggio</button>
+              <h2>A bordo: {{aBordoConClasse}}</h2>
+              <p>{{pagine}} {{pagine===1?'pagina':'pagine'}} A4</p>
+              @if (ragazziSenzaClasse.length) { <p>Manca la classe dei ragazzi: aggiungetela, così le missioni sono adatte all’età.</p> }
+              <button class="link" (click)="vai('equipaggio')">Cambia equipaggio o classe</button>
             </article>
             @if (viaggio.attiva && !viaggio.attiva.esito) { <p>La nuova selezione sostituirà quella in corso.</p> }
             @if (senzaIncarico; as n) {
@@ -576,7 +589,6 @@
               <button (click)="accetta('word')">Scarica Word<br>anche per Google Docs</button>
             </div>
             <button class="link" (click)="rivedi()">Cambia missioni</button>
-            <button class="link" (click)="vai('eta')">Cambia classe</button>
           } @else {
             <div role="status">
               @if (attesa) { <p class="avviso carica">Prepariamo il documento…</p> }
@@ -628,7 +640,7 @@
           }
         }
       }
-      @if (viaggio.attiva && ['scelta','missioni','eta','proposta','altro','trovate'].includes(fase)) {
+      @if (viaggio.attiva && ['scelta','missioni','proposta','altro','trovate'].includes(fase)) {
         <button class="link" (click)="torna()">{{viaggio.attiva.esito ? 'Torna alla sorpresa' : 'Torna alla missione in corso'}}</button>
       }
       @if (fase==='bilancio' || fase==='esito') {

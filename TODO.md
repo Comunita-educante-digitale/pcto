@@ -2,11 +2,14 @@
 
 Anteprima: https://comunita-educante-digitale.github.io/pcto/rotta-digitale-usabile/
 Versione di partenza: https://comunita-educante-digitale.github.io/pcto/rotta-digitale-semplice/
-I fogli della versione semplice si leggono qui. Il contrario vale solo se non sono state segnate
-abitudini in «Cosa fate già?» (codice RS7); con le abitudini il codice è RS8.
+I fogli della versione semplice si leggono qui. Il contrario di solito no: dal codice RS9 il foglio
+contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Da fare
 
+- [ ] **Primaria e medie**: rivedere con la scuola la prima proposta di regole diverse (`perClasse` in
+  `angular-app/src/app/rotta/missioni.ts`, 10 missioni; dotazioni D1-D4 in `rotta-core.json`) e decidere se
+  alcune missioni vanno tolte alla primaria e se cambiare i giorni richiesti.
 - [ ] **Far validare le domande per gli adulti** a un pediatra o a uno psicologo: domande, sottodomande,
   regola del consiglio e messaggi sono in `angular-app/public/rotta-core.json` (`domande_segnale`, `segnali`,
   `approfondimenti_adulti`); l’abbinamento alle aree in `angular-app/src/app/rotta/abitudini.ts`.
@@ -22,6 +25,8 @@ abitudini in «Cosa fate già?» (codice RS7); con le abitudini il codice è RS8
 
 ## Fatto
 
+- [x] Classe scelta per ogni ragazzo insieme all’equipaggio e salvata nel QR (RS9); tolta la schermata «Classe».
+- [x] Regole di partenza e testi di 10 missioni diversi per primaria e medie; con figli in entrambe si vedono tutti e due.
 - [x] Deciso: social dai 14 anni («Da sapere» e guida «Come funziona»).
 - [x] Domanda su chi partecipa alle offese online: un like da solo si affronta in casa, il resto anche con la scuola.
 - [x] Verifica con le tre cartelle Drive della Comunità (8 categorie, 3 modelli, 25 attività): segnali e tempi

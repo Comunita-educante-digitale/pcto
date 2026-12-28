@@ -3,10 +3,10 @@ import { regaliBarca, comprimiStorico, budgetStorico, etichetteCasa, rigaCasa, p
 import { Membro, Riga, Rotta, Settimana, areePersistenti, calcolaMare, membriDellaRiga, settimanaVuota } from './stato';
 import { matriceQr } from './qr';
 import { geometriaCasa, schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
-import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, parteDa, temi as missioni, unaTantum } from './missioni';
+import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, parteDa, perClasse, temi as missioni, unaTantum } from './missioni';
 import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
-import { leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
+import { classiScuola, fasceFamiglia, leggiAvatar, nuovoMarinaio, scriviAvatar, senzaClasse } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
 declare const CORE: RottaCore;
@@ -324,6 +324,43 @@ describe('Cosa fate già', () => {
       temi:[6,7,11,13,14,15],fatte:Array.from({length:numeroMissioni},(_,i) => i),gia});
     expect(leggiSemplice(pieno)?.gia).toEqual(gia);
     expect(matriceQr(pieno).length <= 69).toBe(true);
+  });
+});
+
+describe('Classe di ogni ragazzo', () => {
+  const con = (ruolo:number, classe?:number) => ({...nuovoMarinaio(ruolo,0),classe});
+  it('figli in scuole diverse danno due fasce; gli adulti non contano', () => {
+    expect(fasceFamiglia([con(0),con(2,3),con(3,5)])).toEqual(['primaria','medie']);
+    expect(fasceFamiglia([con(0),con(3,4)])).toEqual(['medie']);
+    expect(fasceFamiglia([con(0),con(1)])).toEqual([]);
+    expect(fasceFamiglia([con(3)],true)).toEqual(['medie']);
+    expect(senzaClasse([con(0),con(2,3),con(3)])).toEqual([2]);
+  });
+  it('sta nel QR (RS9), anche con il foglio più pieno', () => {
+    const ruoli = [0,2,3];
+    const f = {inizio:new Date(2027,2,1).getTime(),tappe:1,temi:[0,14],medie:false,taglia:0,vela:0,serie:'C1A55E',pagina:0,
+      ruoli,prima:senzaRegistro(3),regali:0,livelli:[0,0,0,0,0,0,0,0],fatte:[2],responsabili:{},
+      equipaggio:[con(0),con(2,3),con(3,5)]};
+    for (const gia of [[],[1,83]]) {
+      const codice = codiceSemplice({...f,gia});
+      const letto = leggiSemplice(codice)!;
+      expect(codice.slice(0,4)).toBe('RS9-');
+      expect(letto.equipaggio!.map(a => a.classe ?? 0)).toEqual([0,3,5]);
+      expect([letto.gia,letto.fatte]).toEqual([gia,[2]]);
+      expect(leggiSemplice(codice.replace('RS9','RS8'))).toBeNull();
+    }
+    const tutti = Object.keys(abitudini).map(Number);
+    const storico = Array.from({length:12},(_,w) => ({temi:[0,1,2,3,4,5],conteggi:Array.from({length:60},(_,k) => (k+w)%8)}));
+    const pieno = codiceSemplice({...f,ruoli:Array(10).fill(3),equipaggio:Array.from({length:10},() => con(3,classiScuola.length-1)),
+      prima:senzaRegistro(10),tappe:12,storico,temi:[6,7,11,13,14,15],fatte:Array.from({length:numeroMissioni},(_,i) => i),gia:tutti});
+    expect(leggiSemplice(pieno)?.equipaggio?.every(a => a.classe === 7)).toBe(true);
+    expect(matriceQr(pieno).length <= 73).toBe(true);
+  });
+  it('i testi per classe sono brevi: sul foglio possono comparire entrambi', () => {
+    Object.entries(perClasse).forEach(([id,testi]) => {
+      expect(Number(id) < numeroMissioni).toBe(true);
+      expect(testi.join('').length <= 165).toBe(true);
+    });
   });
 });
 

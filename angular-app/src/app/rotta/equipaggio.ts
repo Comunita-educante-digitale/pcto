@@ -13,10 +13,37 @@ export interface AvatarFoglio extends Aspetto {
   punti: number;
   /** Ha segnalato di avere dormito poco: l'avatar ha le occhiaie fino alla settimana dopo. */
   stanco: boolean;
+  /** Classe dei ragazzi: posizione in `classiScuola`; 0 o assente se non è stata indicata. */
+  classe?: number;
 }
 export interface Marinaio extends AvatarFoglio {
   ruolo: number;
 }
+
+/** Ruoli dei ragazzi: Figlia, Figlio, Ragazza, Ragazzo (indici di `ruoliCasa`). */
+export const ruoliRagazzi = [2, 3, 6, 7];
+export const eRagazzo = (ruolo: number) => ruoliRagazzi.includes(ruolo);
+/** La posizione finisce nel QR: si può solo aggiungere in fondo. `eta`: età più alta della classe. */
+export const classiScuola = [
+  { nome: '', eta: 0 },
+  { nome: 'Più piccolo della 4ª primaria', eta: 9 },
+  { nome: '4ª primaria', eta: 10 },
+  { nome: '5ª primaria', eta: 11 },
+  { nome: '1ª media', eta: 12 },
+  { nome: '2ª media', eta: 13 },
+  { nome: '3ª media', eta: 14 },
+  { nome: 'Superiori', eta: 18 },
+];
+export type FasciaScuola = 'primaria' | 'medie';
+const primaMedia = 4;
+export const fasciaClasse = (classe: number): FasciaScuola => classe >= primaMedia ? 'medie' : 'primaria';
+/** Fasce presenti in famiglia. I fogli vecchi hanno una sola indicazione per tutti (`medie`). */
+export function fasceFamiglia(persone: Marinaio[], medie = false): FasciaScuola[] {
+  const presenti = persone.filter(x => eRagazzo(x.ruolo)).map(x => x.classe ? fasciaClasse(x.classe) : medie ? 'medie' : 'primaria');
+  return (['primaria', 'medie'] as const).filter(f => presenti.includes(f));
+}
+/** Posti dei ragazzi di cui non sappiamo la classe. */
+export const senzaClasse = (persone: Marinaio[]) => persone.flatMap((x, p) => eRagazzo(x.ruolo) && !x.classe ? [p] : []);
 
 export const pelli = ['#fbe0cb', '#f0c39d', '#d69a6c', '#a3683f', '#6b412a'];
 export const capelli = ['#2b2320', '#6b3f24', '#d9a441', '#b5522b', '#b9b8b4', '#3f6fa8'];

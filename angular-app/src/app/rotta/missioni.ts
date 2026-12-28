@@ -158,6 +158,24 @@ const successive: Nuova[] = [
 export const temi = [...classiche, ...estensioni, ...successive];
 export const numeroMissioni = temi.length;
 
+/**
+ * Testo della missione secondo la classe: [primaria, medie]. Prima proposta, da rivedere con la scuola.
+ * Riferimenti: dotazioni D1-D4 del foglio core (Raccomandazioni di Milano), schede «Contenuti» e Tisseron.
+ * Frasi brevi: se in famiglia ci sono entrambe le fasce, sul foglio compaiono tutte e due.
+ */
+export const perClasse: Record<number,[string,string]> = {
+  3: ['Compiti in una stanza comune, con telefoni e tablet altrove.', 'Durante i compiti il telefono resta in un’altra stanza: anche spento distrae.'],
+  13: ['Controlliamo che filtri e blocchi funzionino sui dispositivi di casa.', 'Controlliamo insieme i filtri e che la SIM sia intestata al figlio.'],
+  15: ['Facciamo l’elenco degli account dei giochi: li gestisce un adulto.', 'Decidiamo insieme quando un adulto può vedere gli account. Mai di nascosto.'],
+  17: ['Un’app nuova la installa un adulto, dopo averla guardata insieme.', 'Chi vuole un’app nuova spiega a cosa serve, poi si decide insieme.'],
+  23: ['Guardiamo insieme chi vede il profilo di un adulto.', 'Controlliamo chi vede i nostri profili in giochi e chat.'],
+  27: ['Se scrive qualcuno che non conosciamo, chiamiamo subito un adulto.', 'A uno sconosciuto non rispondiamo e non mandiamo foto: lo diciamo a un adulto.'],
+  32: ['Spegniamo le notifiche di giochi e video sui dispositivi di casa.', 'Scegliamo insieme quali notifiche tenere e spegniamo le altre.'],
+  57: ['Decidiamo tre regole per scrivere agli amici dal telefono di un adulto.', 'Scriviamo tre regole per le chat: cosa non si manda, quando si esce, a chi si chiede aiuto.'],
+  59: ['Un adulto crea password lunghe e diverse e le conserva.', 'Creiamo password lunghe e diverse e attiviamo la verifica in due passaggi.'],
+  72: ['Un adulto avvisa dieci minuti prima, poi i ragazzi spengono da soli.', 'I ragazzi iniziano e finiscono nel tempo deciso, senza che nessuno lo ricordi.'],
+};
+
 /** «Da sapere»: una frase per missione, presa dalle schede della guida ai genitori (cartelle Drive della Comunità). */
 const daiSocial = 'La nostra indicazione: social dai 14 anni. È anche l’età in cui la legge italiana permette di iscriversi da soli.';
 const schermiSera = 'La luce degli schermi la sera può ritardare il sonno.';

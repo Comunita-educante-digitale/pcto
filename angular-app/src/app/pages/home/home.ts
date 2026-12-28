@@ -12,8 +12,8 @@ import { AreaSegnale, Contatto, RottaCore, RottaCoreService, cercaParoleSegnale 
 
 import { FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, pagineCasa, codiceSemplice } from '../../rotta/codici';
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
-import { Aspetto, Marinaio, gradi, grado, nuovoMarinaio, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
-import { aree, areeDaCategoria, areaDi, daSapere, generate, isole, missioniArea, parteDa, temi, unaTantum } from '../../rotta/missioni';
+import { Aspetto, FasciaScuola, Marinaio, classiScuola, eRagazzo, fasceFamiglia, senzaClasse, gradi, grado, nuovoMarinaio, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
+import { aree, areeDaCategoria, areaDi, daSapere, generate, isole, missioniArea, parteDa, perClasse, temi, unaTantum } from '../../rotta/missioni';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, titoloArea, valutaSentinelle, Risposte, aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
 const sorprese = [
   'Piegate una barchetta di carta e datele un nome insieme.',
@@ -22,7 +22,7 @@ const sorprese = [
   'Cercate nel cielo una costellazione e inventatele un nome.',
   'Disegnate una mappa dei vostri posti preferiti e scegliete la prossima gita.'
 ];
-type Fase = 'equipaggio' | 'livello' | 'scelta' | 'abitudini' | 'missioni' | 'altro' | 'trovate' | 'aiuto' | 'eta' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
+type Fase = 'equipaggio' | 'livello' | 'scelta' | 'abitudini' | 'missioni' | 'altro' | 'trovate' | 'aiuto' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
 type Esito = 'facile' | 'cosi' | 'difficile';
 interface Missione {
   tema: number; // compatibilità con la prima versione
@@ -54,10 +54,10 @@ interface Viaggio {
   gia: number[];
   attiva?: Missione;
 }
-/** «10-16», «12» o vuoto: vero se l'attività può andare bene per 4ª-5ª primaria (fino a 10 anni) o per le medie. */
-const etaAdatta = (eta: string | number | undefined, medie: boolean) => {
+/** «10-16», «12» o vuoto: vero se almeno uno dei ragazzi ha già l'età per cui è pensata l'attività. */
+const etaAdatta = (eta: string | number | undefined, massima: number) => {
   const minima = parseInt(String(eta ?? ''),10);
-  return Number.isNaN(minima) || minima <= (medie ? 13 : 10);
+  return Number.isNaN(minima) || minima <= massima;
 };
 const nuovoViaggio = (): Viaggio => ({tappe:0,vela:0,regali:0,livelli:aree.map(() => 0),fatte:[],gia:[]});
 const equipaggioIniziale = () => [0,1,3].map(nuovoMarinaio);
@@ -257,8 +257,10 @@ export class Home {
   private readonly vista = inject(ChangeDetectorRef);
   /** Vero se ci sono scelte o correzioni che non sono ancora in un documento scaricato. */
   daSalvare = false;
-  /** La classe è già stata indicata: non la richiediamo ogni settimana. */
-  classeNota = false;
+  readonly classiScuola = classiScuola;
+  readonly eRagazzo = eRagazzo;
+  /** Vero dopo «Salpiamo» se manca la classe di un ragazzo. */
+  classeMancante = false;
   errore = false;
   codiceAperto = false;
   /** Primo tocco su «Conferma» con tutti i cerchi vuoti: chiediamo se è voluto. */
@@ -285,10 +287,12 @@ export class Home {
   /** Aggiorna una persona; se l'equipaggio è quello della settimana in corso, anche lì. */
   aggiorna(p:number, modifica:Partial<Marinaio>) {
     const stessa = this.stessaCasa && !('ruolo' in modifica);
+    if (modifica.ruolo !== undefined && !eRagazzo(modifica.ruolo)) modifica = {...modifica,classe:0};
     this.equipaggio = this.equipaggio.map((m,i) => i === p ? {...m,...modifica} : m);
+    if (!this.ragazziSenzaClasse.length) this.classeMancante = false;
     this.daSalvare = true;
     const attiva = this.viaggio.attiva;
-    if (stessa && attiva) this.salva({...this.viaggio,attiva:{...attiva,equipaggio:this.equipaggio}});
+    if (stessa && attiva) this.salva({...this.viaggio,attiva:{...attiva,equipaggio:this.equipaggio,medie:this.soloMedie(attiva.medie)}});
   }
   prossimo(p:number, chiave:keyof Aspetto) {
     this.aggiorna(p,{[chiave]:(this.equipaggio[p][chiave]+1) % opzioniAspetto[chiave]});
@@ -321,7 +325,37 @@ export class Home {
     this.scelto = posto;
     this.sceso = undefined;
   }
+  get classiMancanti() { return this.ragazziSenzaClasse.map(p => etichetteCasa(this.gruppo)[p]).join(', '); }
+  get ragazziSenzaClasse() { return senzaClasse(this.equipaggio); }
+  /** Persone e fasce di scuola di una missione: quelle del foglio in corso o dell'equipaggio che si sta preparando. */
+  private fasce(m:Missione): FasciaScuola[] {
+    const persone = m === this.viaggio.attiva ? m.equipaggio : this.equipaggio;
+    return persone ? fasceFamiglia(persone,m.medie) : [m.medie ? 'medie' : 'primaria'];
+  }
+  private soloMedie(medie:boolean) { return fasceFamiglia(this.equipaggio,medie).join() === 'medie'; }
+  /** «Figlio (1ª media)»: serve solo sullo schermo, sul foglio la classe non è scritta. */
+  get aBordoConClasse() {
+    return etichetteCasa(this.gruppo).map((nome,p) => {
+      const classe = classiScuola[this.equipaggio[p].classe ?? 0].nome;
+      return classe ? `${nome} (${classe})` : nome;
+    }).join(', ');
+  }
+  /** Regole di partenza per l'età dei ragazzi, dalle dotazioni del foglio core. */
+  get regoleEta() {
+    const dotazioni = this.foglioCore?.dotazioni ?? [];
+    return this.fasce(this.bozza).map(fascia => ({
+      titolo:fascia === 'medie' ? 'Per chi fa le medie' : 'Per chi fa la primaria',
+      voci:dotazioni.map(d => ({nome:d.nome,testo:d[fascia]}))
+    }));
+  }
   salpa() {
+    const [manca] = this.ragazziSenzaClasse;
+    if (manca !== undefined) {
+      this.scelto = manca;
+      this.classeMancante = true;
+      requestAnimationFrame(() => document.getElementById('classe')?.focus());
+      return;
+    }
     const attiva = this.viaggio.attiva;
     const prima = this.provenienza;
     // Chi è passato solo a ritoccare un avatar torna dov'era; altrimenti serve un foglio nuovo.
@@ -382,7 +416,9 @@ export class Home {
     const catalogo = this.catalogo();
     const collegate = Object.values(catalogo?.activities ?? {}).filter(a => a.regola === t.regola);
     // Le schede indicano l'età di ogni attività: con la classe nota si tengono quelle adatte.
-    const idee = this.classeNota ? collegate.filter(a => etaAdatta(a.eta,m.medie)) : collegate;
+    const fasce = this.fasce(m);
+    const eta = Math.max(0,...this.equipaggio.map(x => classiScuola[x.classe ?? 0].eta));
+    const idee = eta ? collegate.filter(a => etaAdatta(a.eta,eta)) : collegate;
     const domande = (catalogo?.testQuestions ?? []).filter(q => q.se_si === t.regola || q.se_no === t.regola);
     const fonte = catalogo?.rules[t.regola];
     let gesto = t.piena;
@@ -394,12 +430,19 @@ export class Home {
         gesto = 'Una volta questa settimana: ' + gesto.charAt(0).toLowerCase() + gesto.slice(1);
       }
       if (m.taglia === 2) gesto = t.minima;
-      idea = m.medie ? 'Lasciamo decidere ai ragazzi come organizzarsi. Cosa serve da noi adulti?' : 'Facciamo vedere come si fa e poi proviamo insieme.';
+      idea = this.perFascia(fasce,'Facciamo vedere come si fa e poi proviamo insieme.','Lasciamo decidere ai ragazzi come organizzarsi. Cosa serve da noi adulti?');
     } else {
       gesto = [t.piena,t.breve,t.minima][m.taglia];
-      idea = m.medie ? t.grandi : t.piccoli;
+      idea = this.perFascia(fasce,t.piccoli,t.grandi);
     }
+    const adattato = perClasse[i];
+    if (adattato && fasce.length && !m.taglia) gesto = this.perFascia(fasce,...adattato);
     return {i,titolo:t.missione,gesto,idea,sapere:daSapere[i],fonte,idee,domande,una:unaTantum.has(i)};
+  }
+  /** Un solo testo se i ragazzi sono tutti nella stessa scuola, altrimenti tutti e due. */
+  private perFascia(fasce:FasciaScuola[], primaria:string, medie:string) {
+    if (fasce.length === 2) return `Primaria: ${primaria} Medie: ${medie}`;
+    return fasce[0] === 'medie' ? medie : primaria;
   }
   get schede() {
     const m = this.corrente;
@@ -478,7 +521,7 @@ export class Home {
     switch (fase) {
       case 'missioni': return this.ambiti.length > 0;
       case 'abitudini': return this.daChiedere.length > 0;
-      case 'eta': case 'proposta': return this.selezione.length > 0;
+      case 'proposta': return this.selezione.length > 0;
       case 'trovate': return this.trovate.length > 0;
       case 'verifica': return !!this.lettura;
       case 'livello': return this.viaggio.livelli[this.areaLivello] > 0;
@@ -500,19 +543,13 @@ export class Home {
       case 'equipaggio': return this.viaggio.attiva ? -1 : 0;
       case 'scelta': case 'altro': case 'trovate': return 1;
       case 'abitudini': case 'missioni': return 2;
-      case 'eta': return 3;
-      case 'proposta': return 4;
+      case 'proposta': return 3;
       default: return -1;
     }
   }
   vaiPasso(n: number) {
     if (n === 2) this.rivedi();
-    else this.vai((['equipaggio','scelta','missioni','eta'] as const)[n]);
-  }
-  classe(medie: boolean) {
-    this.bozza = {...this.bozza,medie};
-    this.classeNota = true;
-    this.vai('proposta');
+    else this.vai((['equipaggio','scelta','missioni'] as const)[n]);
   }
   /** Una tantum ancora senza nessuno che abbia detto «Lo faccio io». */
   get senzaIncarico() {
@@ -562,7 +599,6 @@ export class Home {
     const m = this.viaggio.attiva!;
     const temi = this.prossime(m);
     this.bozza = {...m,temi,tema:temi[0] ?? 0};
-    this.classeNota = true;
     if (m.esito) this.bozza = {...this.bozza,esito:undefined,responsabili:{}};
   }
   /** Missioni per la settimana dopo: via le una tantum già fatte, dentro quelle che ne sono nate. */
@@ -652,7 +688,7 @@ export class Home {
     const prossima = new Date(m?.inizio ?? oggi);
     if (m?.esito) prossima.setDate(prossima.getDate()+7);
     const inizio = m ? (m.esito ? Math.max(oggi,prossima.setHours(0,0,0,0)) : m.inizio) : oggi;
-    this.salva({...this.viaggio, attiva:{...this.bozza, ruoli, equipaggio:this.equipaggio, responsabili, serie, ...passato, inizio,
+    this.salva({...this.viaggio, attiva:{...this.bozza, medie:this.soloMedie(this.bozza.medie), ruoli, equipaggio:this.equipaggio, responsabili, serie, ...passato, inizio,
       taglia:0, esito:undefined, segni:undefined, apertura:undefined}});
     this.aBordo = true;
     this.vai('attiva');
@@ -900,7 +936,6 @@ export class Home {
     const persone = m.ruoli?.map((r,p) => ({...nuovoMarinaio(r,p),...equipaggio?.[p]}));
     this.equipaggio = persone ?? equipaggioIniziale();
     this.aBordo = true;
-    this.classeNota = true;
     this.scelto = 0;
     this.salva({tappe,vela,regali:regali ?? 0,livelli:livelli ?? nuovoViaggio().livelli,fatte:svolte,gia:gia ?? [],
       attiva:{...m,equipaggio:persone,tema:m.temi[0],segni}});
@@ -1007,7 +1042,7 @@ export class Home {
     this.regaloSettimana = -1;
     this.viaggio = nuovoViaggio();
     this.dimentica();
-    this.classeNota = false;
+    this.classeMancante = false;
     this.vai('equipaggio');
     this.provenienza = undefined;
     this.daSalvare = false;

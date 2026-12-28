@@ -1,3 +1,4 @@
+import { ruoliRagazzi } from './equipaggio';
 import { aree, generate, missioniArea, temi, unaTantum } from './missioni';
 
 export * from './abitudini';
@@ -16,8 +17,6 @@ export function statoMare(quota: number): 0 | 1 | 2 {
   return quota >= sogliaCalmo ? 0 : quota >= sogliaMosso ? 1 : 2;
 }
 
-/** Ruoli dei ragazzi: Figlia, Figlio, Ragazza, Ragazzo (indici di `ruoliCasa`). */
-const ruoliRagazzi = [2, 3, 6, 7];
 /** Chi decide se la missione è superata: i ragazzi; se non ce ne sono, tutti i partecipanti. */
 export function decisivi(ruoli: number[] | undefined): number[] {
   const tutti = (ruoli ?? [0]).map((_,p) => p);

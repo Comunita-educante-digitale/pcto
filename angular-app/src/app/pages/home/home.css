@@ -458,3 +458,15 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
 .sentinella .chips button { min-width:72px; text-align:center; }
 .consiglio ul { margin:4px 0 0; padding-left:20px; font-size:15px; }
 .perche { font-size:13px; white-space:nowrap; }
+
+/* Classe dei ragazzi e regole per età */
+.equipaggio .scuola { color:var(--acqua); font-weight:650; }
+select[aria-invalid=true] { border:2px solid #b4472c; }
+select:focus-visible { outline:3px solid #9c5200; outline-offset:2px; }
+.editor .etichetta { margin:0; }
+.editor .etichetta + .persona { margin:4px 0 10px; }
+.contenuto .regole-eta { margin:0 0 16px; background:#eef6f3; border-radius:14px; padding:4px 14px; }
+.regole-eta summary { padding:11px 0; }
+.regole-eta h3 { font:750 15px 'DM Sans',sans-serif; margin:8px 0 4px; }
+.regole-eta ul { margin:0 0 10px; padding-left:20px; color:var(--inchiostro); }
+.regole-eta small { display:block; padding-bottom:10px; }

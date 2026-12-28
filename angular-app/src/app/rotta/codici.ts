@@ -1,6 +1,6 @@
 import { Fascia } from './core';
 import { Mare } from './stato';
-import { AvatarFoglio, leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
+import { AvatarFoglio, classiScuola, leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
 import { livelloMassimo } from './gioco';
 import { aree, numeroMissioni, unaTantum } from './missioni';
 
@@ -188,11 +188,13 @@ export function codiceSemplice(f: FoglioSemplice): string {
     const equipaggio = f.ruoli.map((r,p) => scriviAvatar(f.equipaggio?.[p] ?? nuovoMarinaio(r,p))).join('');
     const livelli = aree.reduce((t,_,a) => t+(f.livelli?.[a] ?? 0)*4**a,0);
     const incarichi = f.temi.filter(id => unaTantum.has(id)).map(id => base36(f.responsabili?.[id] ?? 10)).join('');
-    // RS8 ha un campo in più, «cosa fate già». Senza abitudini segnate resta RS7, leggibile anche dalla versione semplice.
+    // RS8 aggiunge «cosa fate già», RS9 anche la classe di ogni ragazzo (una cifra per persona).
+    const classi = f.ruoli.map((_,p) => f.equipaggio?.[p]?.classe ?? 0).join('');
+    const conClassi = /[1-9]/.test(classi);
     const gia = f.gia ?? [];
-    const dati = [gia.length ? 'RS8' : 'RS7',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
+    const dati = [conClassi ? 'RS9' : gia.length ? 'RS8' : 'RS7',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
       f.serie,base36(f.pagina ?? 0),base36(f.regali ?? 0).padStart(4,'0'),
-      equipaggio,base36(livelli).padStart(4,'0'),scriviFatte(f.fatte ?? []),...(gia.length ? [scriviFatte(gia)] : []),incarichi || 'X',
+      equipaggio,base36(livelli).padStart(4,'0'),scriviFatte(f.fatte ?? []),...(gia.length || conClassi ? [scriviFatte(gia)] : []),...(conClassi ? [classi] : []),incarichi || 'X',
       scriviStorico(storico,totale) || '0'].join('-');
     return dati+'-'+controlloFoglio(dati);
   }
@@ -272,13 +274,15 @@ function daMaschere(prima:number[], temi:number[], persone:number): SettimanaPas
   return [{temi:usate.length ? usate : presenti,conteggi:usate.flatMap(id => Array.from({length:persone},(_,p) => conta(Math.max(0,prima[rigaCasa(id,p)]))))}];
 }
 
-/** RS7: equipaggio, livelli, missioni fatte e responsabili stanno prima dello storico. RS8 aggiunge le abitudini dopo le fatte. */
+/** RS7: equipaggio, livelli, missioni fatte e responsabili stanno prima dello storico. RS8 aggiunge le abitudini dopo le fatte, RS9 anche le classi. */
 function leggiCasa(s:string): FoglioSemplice | null {
-  const forma = /^RS[78]-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[0-9A-Z]{4}-[0-9A-Z]{3,30}-[0-9A-Z]{4}(?:-[0-9A-V]{1,20}){1,2}-(X|[0-9A]{1,6})-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/;
+  const forma = /^RS[789]-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[0-9A-Z]{4}-[0-9A-Z]{3,30}-[0-9A-Z]{4}(?:-[0-9A-V]{1,20}){1,3}-(X|[0-9A]{1,6})-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/;
   if (!forma.test(s) || controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
   const parti = s.split('-');
-  if (parti.length !== (s.startsWith('RS8') ? 16 : 15)) return null;
-  const gia = s.startsWith('RS8') ? leggiFatte(parti.splice(12,1)[0]) : [];
+  const versione = Number(s[2]);
+  if (parti.length !== 8+versione) return null;
+  const gia = versione >= 8 ? leggiFatte(parti.splice(12,1)[0]) : [];
+  const classi = versione >= 9 ? [...parti.splice(12,1)[0]].map(Number) : [];
   const base = ['RS2',...parti.slice(1,5),'0'].join('-');
   const f = leggiSemplice(base+'-'+controlloFoglio(base));
   const ruoli = [...parti[5]].map(c => parseInt(c,36));
@@ -295,6 +299,8 @@ function leggiCasa(s:string): FoglioSemplice | null {
   if (!(regali < 1 << regaliBarca.length) || contaRegali(regali) > f.tappe+1) return null;
   const equipaggio = parti[9].match(/.../g)!.map(leggiAvatar);
   if (equipaggio.some(a => !a)) return null;
+  if (versione >= 9 && (classi.length !== n || classi.some(c => !(c < classiScuola.length)))) return null;
+  classi.forEach((classe,p) => { if (classe) equipaggio[p]!.classe = classe; });
   const livelli = aree.map((_,a) => Math.min(livelloMassimo,Math.floor(sommaLivelli/4**a)%4));
   const singole = f.temi.filter(id => unaTantum.has(id));
   const incarichi = parti[12] === 'X' ? '' : parti[12];
@@ -306,7 +312,7 @@ function leggiCasa(s:string): FoglioSemplice | null {
 
 export function leggiSemplice(codice: string): FoglioSemplice | null {
   const s = codice.trim().toUpperCase();
-  if (s.startsWith('RS7-') || s.startsWith('RS8-')) return leggiCasa(s);
+  if (/^RS[789]-/.test(s)) return leggiCasa(s);
   if (s.startsWith('RS4-') || s.startsWith('RS5-') || s.startsWith('RS6-')) {
     const nuovo = !s.startsWith('RS4-');
     const cifre = s.startsWith('RS6-') ? 4 : 2;
