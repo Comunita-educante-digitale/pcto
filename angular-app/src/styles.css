@@ -875,3 +875,12 @@ footer {
 .autocomplete-item.active {
   background: #F4F8F6;
 }
+
+/* Rotta Digitale: «Stampa il promemoria» stampa solo il riquadro per il pediatra. */
+#foglio-promemoria { display: none; }
+@media print {
+  body.stampa-promemoria > :not(#foglio-promemoria) { display: none !important; }
+  body.stampa-promemoria { background: white; }
+  #foglio-promemoria { display: block; margin: 0; padding: 0; border: 0; font: 13pt/1.5 'DM Sans', sans-serif; color: #103e49; }
+  #foglio-promemoria button, #foglio-promemoria small { display: none; }
+}

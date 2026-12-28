@@ -108,6 +108,20 @@ export interface RottaCore {
   premi: string[];
   livelli_timone: { livello: number; nome: string; descrizione: string }[];
   oltre_raccomandazioni: { titolo: string; testo: string };
+  /** Sottodomande per gli adulti dopo un «Sì»: durata, frequenza, conseguenze. */
+  approfondimenti_adulti?: ApprofondimentiAdulti;
+}
+
+export interface ApprofondimentiAdulti {
+  nota: string;
+  regola: string;
+  /** Nome di ogni area in parole semplici: non deve sembrare una diagnosi. */
+  titoli: Record<string, string>;
+  durata: { testo: string; opzioni: string[] };
+  frequenza: { testo: string; opzioni: string[] };
+  conseguenze: { testo: string };
+  parlato: { testo: string };
+  domande_pediatra: string[];
 }
 
 /** Esito della valutazione dei segnali: mai un punteggio, solo le aree e il livello. */

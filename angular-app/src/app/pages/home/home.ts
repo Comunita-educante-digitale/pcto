@@ -14,7 +14,7 @@ import { FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, com
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
 import { Aspetto, Marinaio, gradi, grado, nuovoMarinaio, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
 import { aree, areeDaCategoria, areaDi, generate, isole, missioniArea, parteDa, temi, unaTantum } from '../../rotta/missioni';
-import { abitudini, abitudiniArea, domandeSentinella, valutaSentinelle, aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
+import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, titoloArea, valutaSentinelle, Risposte, aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
 const sorprese = [
   'Piegate una barchetta di carta e datele un nome insieme.',
   'Inventate un saluto segreto che solo la vostra famiglia conosce.',
@@ -110,7 +110,7 @@ export class Home {
   private soloNuove = false;
   private chieste = new Set<number>();
   /** Risposte alle domande sentinella: solo in questa pagina, mai sul foglio né nel QR. */
-  risposte: Record<string,boolean> = {};
+  risposte: Risposte = {};
   private foglioCore?: RottaCore;
   consiglio: AreaSegnale[] = [];
   /** Un'area già affrontata non si richiede ogni settimana: lo dicono le missioni scritte sul foglio. */
@@ -144,18 +144,17 @@ export class Home {
   get domandeAdulti() {
     return this.foglioCore && !this.soloNuove ? domandeSentinella(this.foglioCore,this.daChiedere,this.risposte) : [];
   }
-  rispostaAdulti(id:string, valore:boolean) {
+  rispostaAdulti(id:string, valore:number) {
     const {[id]:attuale, ...altre} = this.risposte;
     this.risposte = attuale === valore ? altre : {...altre,[id]:valore};
   }
   get segnaliAdulti() {
     const domande = this.domandeAdulti;
-    const valutati = this.foglioCore ? valutaSentinelle(this.foglioCore,domande,this.risposte).aree.map(x => x.area) : [];
-    return {aree:valutati,lievi:!valutati.length && domande.some(d => this.risposte[d.id])};
+    return this.foglioCore ? valutaSentinelle(this.foglioCore,domande,this.risposte) : {consiglio:[],osservare:[]};
   }
   fineAbitudini() {
     this.daChiedere.forEach(a => this.chieste.add(a));
-    this.consiglio = this.segnaliAdulti.aree;
+    this.consiglio = this.segnaliAdulti.consiglio;
     if (this.consiglio.length) this.vai('aiuto');
     else this.dalleAbitudini();
   }
@@ -164,8 +163,32 @@ export class Home {
     this.vai('missioni');
     this.filtro = this.soloNuove ? this.areaLivello : -1;
   }
+  /** Un consiglio, mai un allarme: di solito il pediatra; per ricatti e adescamento la Polizia Postale. */
+  get titoloConsiglio() {
+    return this.consiglio.some(a => a.destinatari.includes('pediatra')) ? 'Vi consigliamo di parlarne con il pediatra' : 'Vi consigliamo di chiedere aiuto';
+  }
   get urgente() { return this.consiglio.some(a => a.livello === 'chiamata'); }
-  /** Con chi parlarne: se è urgente prima i numeri nazionali, altrimenti le figure vicine. */
+  get promemoria() {
+    if (!this.foglioCore) return [];
+    return promemoriaPediatra(this.foglioCore,this.domandeAdulti,this.risposte,this.consiglio.filter(a => a.destinatari.includes('pediatra')));
+  }
+  titoloArea(a:AreaSegnale) { return this.foglioCore ? titoloArea(this.foglioCore,a) : a.area; }
+  get domandePediatra() { return this.foglioCore?.approfondimenti_adulti?.domande_pediatra ?? []; }
+  readonly oggi = new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+  /** Stampa solo il promemoria: una copia temporanea del riquadro, tolta appena finita la stampa. */
+  stampaPromemoria(riquadro:HTMLElement) {
+    document.getElementById('foglio-promemoria')?.remove();
+    const copia = riquadro.cloneNode(true) as HTMLElement;
+    copia.id = 'foglio-promemoria';
+    document.body.append(copia);
+    document.body.classList.add('stampa-promemoria');
+    addEventListener('afterprint',() => {
+      copia.remove();
+      document.body.classList.remove('stampa-promemoria');
+    },{once:true});
+    print();
+  }
+  /** Con chi parlarne: per ricatti e adescamento prima i numeri nazionali, altrimenti le figure vicine. */
   get contattiConsiglio(): Contatto[] {
     if (!this.foglioCore) return [];
     const ids = new Set(this.consiglio.flatMap(a => a.destinatari));

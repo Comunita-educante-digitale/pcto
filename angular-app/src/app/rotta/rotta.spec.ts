@@ -5,7 +5,7 @@ import { matriceQr } from './qr';
 import { geometriaCasa, schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
 import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, temi as missioni, unaTantum } from './missioni';
 import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
-import { abitudini, abitudiniArea, domandeSentinella, sentinelle, valutaSentinelle } from './abitudini';
+import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
 import { leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
@@ -328,23 +328,51 @@ describe('Cosa fate già', () => {
 });
 
 describe('Domande sentinella', () => {
-  const chiedi = (scelte:number[], risposte:Record<string,boolean> = {}) => domandeSentinella(CORE,scelte,risposte);
+  const chiedi = (scelte:number[], risposte:Record<string,number> = {}) => domandeSentinella(CORE,scelte,risposte);
+  const esito = (scelte:number[], r:Record<string,number>) => valutaSentinelle(CORE,chiedi(scelte,r),r);
   it('una o due per area, con testi del foglio core', () => {
     sentinelle.forEach((ids,a) => expect(chiedi([a]).map(d => d.id)).toEqual(ids));
     expect(chiedi(aree.map((_,a) => a)).length).toBe(8);
   });
-  it('un segnale grave basta da solo', () => {
-    const r = {S5:true};
-    expect(valutaSentinelle(CORE,chiedi([4],r),r).livello).toBe('chiamata');
-    expect(chiedi([4],r).length).toBe(2);
+  it('un «Sì» apre le altre domande dell’area, poi durata, frequenza e conseguenze', () => {
+    expect(chiedi([0],{S1:1}).map(d => d.id)).toEqual(['S1','S2','T23','S8','S9','S10','durata:dipendenza','frequenza:dipendenza','conseguenze:dipendenza']);
+    expect(chiedi([0],{S1:0}).length).toBe(2);
   });
-  it('gli altri aprono gli approfondimenti e contano solo insieme', () => {
-    expect(chiedi([0],{S1:true}).map(d => d.id)).toEqual(['S1','T23','S8','S2']);
-    expect(valutaSentinelle(CORE,chiedi([0],{S1:true}),{S1:true}).livello).toBe('nessuno');
-    const tre = {S1:true,T23:true,S2:true};
-    expect(valutaSentinelle(CORE,chiedi([0],tre),tre).livello).toBe('pilota');
-    const ritirate = {S1:false,T23:true,S8:true};
-    expect(valutaSentinelle(CORE,chiedi([0],ritirate),ritirate).livello).toBe('nessuno');
+  it('un segnale breve e occasionale: da tenere d’occhio, senza consiglio', () => {
+    const r = {S1:1,'durata:dipendenza':0,'frequenza:dipendenza':0};
+    expect(esito([0],r).consiglio.length).toBe(0);
+    expect(esito([0],r).osservare.map(a => a.id)).toEqual(['dipendenza']);
+  });
+  it('se dura da almeno un mese e succede quasi ogni giorno o pesa, consigliamo il pediatra', () => {
+    expect(esito([0],{S1:1,'durata:dipendenza':1,'frequenza:dipendenza':2}).consiglio.map(a => a.id)).toEqual(['dipendenza']);
+    expect(esito([0],{S1:1,'durata:dipendenza':2,'conseguenze:dipendenza':1}).consiglio.map(a => a.id)).toEqual(['dipendenza']);
+    expect(esito([0],{S1:1,'durata:dipendenza':0,'frequenza:dipendenza':2,'conseguenze:dipendenza':1}).consiglio.length).toBe(0);
+    expect(esito([0],{S1:1,S2:1,T23:1}).consiglio.map(a => a.id)).toEqual(['dipendenza']);
+  });
+  it('un segnale debole si chiede ma da solo non basta', () => {
+    expect(esito([1],{S8:1,S12:1}).consiglio.length).toBe(0);
+    expect(esito([1],{S8:1,S11:1}).consiglio.map(a => a.id)).toEqual(['salute-fisica']);
+  });
+  it('il sonno apre le domande sul sonno, senza doppioni quando conta in due aree', () => {
+    expect(chiedi([1],{S8:1}).map(d => d.id)).toEqual(['S8','T19','S11','S12','durata:salute-fisica','frequenza:salute-fisica','conseguenze:salute-fisica','S7']);
+    aree.forEach((_,a) => aree.forEach((_,c) => {
+      const ids = chiedi([a,c],{S1:1,S2:1,S3:1,S4:1,S6:1,S7:1,S8:1}).map(d => d.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }));
+  });
+  it('i segnali gravi bastano da soli; per i ricatti nessuna domanda in più', () => {
+    expect(esito([1],{S7:1}).consiglio.map(a => a.id)).toEqual(['salute-mentale']);
+    expect(chiedi([1],{S7:1}).map(d => d.id)).toContain('parlato:salute-mentale');
+    expect(esito([4],{S5:1}).consiglio[0].livello).toBe('chiamata');
+    expect(chiedi([4],{S5:1}).length).toBe(2);
+  });
+  it('il promemoria riporta solo i «Sì» e le sottodomande, senza nomi', () => {
+    const r = {S1:1,S2:0,T23:1,'durata:dipendenza':1,'frequenza:dipendenza':2};
+    const d = chiedi([0],r);
+    const p = promemoriaPediatra(CORE,d,r,valutaSentinelle(CORE,d,r).consiglio);
+    expect(p.length).toBe(1);
+    expect(p[0].titolo).toBe('Staccarsi dagli schermi');
+    expect(p[0].righe.map(x => x.risposta)).toEqual(['Sì','Sì','Da 1 a 3 mesi','Quasi ogni giorno']);
   });
 });
 

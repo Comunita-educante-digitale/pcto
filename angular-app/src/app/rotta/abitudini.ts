@@ -1,4 +1,4 @@
-import { EsitoSegnali, RottaCore, valutaSegnali } from './core';
+import { AreaSegnale, RottaCore, valutaSegnali } from './core';
 import { aree } from './missioni';
 
 /**
@@ -101,34 +101,105 @@ export function abitudiniArea(area: number, livello: number, fatte: number[], so
 export const sentinelle: string[][] = [
   ['S1','S2'], ['S8','S7'], ['S1','S5'], ['S2','S8'], ['S3','S5'], ['S5','S6'], ['S4'], ['S6']
 ];
-/** Approfondimenti presi dal questionario dei genitori: anche qui il «Sì» è il segnale. */
-const approfondimenti: Record<string,string> = {
+/** Domande del questionario dei genitori che sono anche segnali: il «Sì» è il segnale. */
+const dalQuestionario: Record<string,string> = {
   T19: 'Usa lo smartphone o guarda la TV fino a tarda notte prima di dormire?',
   T23: 'Notate sbalzi d’umore, rabbia o forte stress quando chiedete di spegnere i dispositivi?',
   T31: 'Preferisce passare il tempo libero online da solo piuttosto che uscire con i coetanei?',
 };
-export interface Sentinella { id: string; testo: string; seguito: boolean }
+export interface Opzione { testo: string; valore: number }
+export interface Sentinella {
+  id: string;
+  testo: string;
+  /** Si è aperta dopo un «Sì». */
+  seguito: boolean;
+  opzioni: Opzione[];
+  /** Area del foglio core (`segnali[].id`). */
+  area: string;
+}
+/** Risposte: 1 = sì, 0 = no; per durata e frequenza, l'indice dell'opzione. Mai sul foglio né nel QR. */
+export type Risposte = Record<string,number>;
+const SINO: Opzione[] = [{testo:'Sì',valore:1},{testo:'No',valore:0}];
+const scala = (opzioni: string[]): Opzione[] => opzioni.map((testo,valore) => ({testo,valore}));
+
+/** Area di una domanda: quella scritta nel foglio core (il sonno, per esempio, conta anche per l'uso difficile). */
+const areaSegnale = (core: RottaCore, id: string) => {
+  const area = core.domande_segnale.find(d => d.id === id)?.area;
+  return core.segnali.find(a => area ? a.id === area : a.segnali.includes(id));
+};
+const testoSegnale = (core: RottaCore, id: string) =>
+  core.domande_segnale.find(d => d.id === id)?.testo ?? dalQuestionario[id];
+/** Sottodomande comuni a tutta l'area: hanno un identificativo con il nome dell'area. */
+export const durataDi = (area: string) => 'durata:'+area;
+export const frequenzaDi = (area: string) => 'frequenza:'+area;
+export const conseguenzeDi = (area: string) => 'conseguenze:'+area;
+export const parlatoDi = (area: string) => 'parlato:'+area;
+/** I segnali deboli si chiedono e finiscono nel promemoria, ma non contano. */
+const segnaliArea = (a: AreaSegnale) => [...a.segnali,...(a.deboli ?? [])].filter(id => !id.startsWith('R-'));
 
 /**
- * Domande da mostrare. Un «Sì» a un segnale che conta solo insieme ad altri apre gli altri
- * della stessa area; quelli gravi bastano da soli.
+ * Domande da mostrare, raggruppate per area. Un «Sì» apre le altre domande dell'area e poi
+ * da quanto tempo, quanto spesso e con quali conseguenze. Per le aree gravi si chiede da quanto
+ * tempo e se ne ha parlato: il consiglio c'è comunque, le risposte servono al promemoria.
  */
-export function domandeSentinella(core: RottaCore, scelte: number[], risposte: Record<string,boolean>): Sentinella[] {
-  const testo = (id: string) => core.domande_segnale.find(d => d.id === id)?.testo ?? approfondimenti[id];
-  const base = [...new Set(scelte.flatMap(a => sentinelle[a]))].filter(testo);
-  const elenco: Sentinella[] = [];
-  const aggiungi = (id: string, seguito: boolean) => {
-    if (testo(id) && !elenco.some(d => d.id === id)) elenco.push({id,testo:testo(id),seguito});
-  };
-  for (const id of base) {
-    aggiungi(id,false);
-    const area = core.segnali.find(a => a.id === core.domande_segnale.find(d => d.id === id)?.area);
-    if (!risposte[id] || area?.tipo !== 'cumulativo') continue;
-    area.segnali.filter(s => !base.includes(s)).forEach(s => aggiungi(s,true));
-  }
-  return elenco;
+export function domandeSentinella(core: RottaCore, scelte: number[], risposte: Risposte): Sentinella[] {
+  const base = [...new Set(scelte.flatMap(a => sentinelle[a]))].filter(id => testoSegnale(core,id) && areaSegnale(core,id));
+  const gruppi = [...new Set(base.map(id => areaSegnale(core,id)!))];
+  const piu = core.approfondimenti_adulti;
+  return gruppi.flatMap(area => {
+    const proprie = base.filter(id => areaSegnale(core,id) === area);
+    const domande: Sentinella[] = proprie.map(id => ({id,testo:testoSegnale(core,id),seguito:false,opzioni:SINO,area:area.id}));
+    if (!proprie.some(id => risposte[id] === 1)) return domande;
+    const seguito = (id: string, testo: string, opzioni = SINO): Sentinella => ({id,testo,seguito:true,opzioni,area:area.id});
+    if (area.tipo === 'cumulativo') {
+      segnaliArea(area).filter(id => !base.includes(id) && testoSegnale(core,id))
+        .forEach(id => domande.push(seguito(id,testoSegnale(core,id))));
+      if (piu) {
+        domande.push(seguito(durataDi(area.id),piu.durata.testo,scala(piu.durata.opzioni)));
+        domande.push(seguito(frequenzaDi(area.id),piu.frequenza.testo,scala(piu.frequenza.opzioni)));
+        domande.push(seguito(conseguenzeDi(area.id),piu.conseguenze.testo));
+      }
+    } else if (piu && area.livello !== 'chiamata') {
+      domande.push(seguito(durataDi(area.id),piu.durata.testo,scala(piu.durata.opzioni)));
+      domande.push(seguito(parlatoDi(area.id),piu.parlato.testo));
+    }
+    return domande;
+  });
 }
 
-/** Valuta solo le risposte alle domande visibili: mai un punteggio, solo se serve parlarne con qualcuno. */
-export const valutaSentinelle = (core: RottaCore, domande: Sentinella[], risposte: Record<string,boolean>): EsitoSegnali =>
-  valutaSegnali(core,domande.filter(d => risposte[d.id]).map(d => d.id));
+export interface EsitoAdulti {
+  /** Aree per cui consigliamo di parlarne con qualcuno (il pediatra, o la Polizia Postale per i ricatti). */
+  consiglio: AreaSegnale[];
+  /** Aree con qualche «Sì», ma per ora senza consiglio: da tenere d'occhio. */
+  osservare: AreaSegnale[];
+}
+
+/**
+ * Mai un punteggio. Il consiglio nasce dai segnali gravi, dalla soglia dell'area oppure
+ * da un segnale che dura da almeno un mese e succede quasi ogni giorno o pesa sulla vita di tutti i giorni.
+ */
+export function valutaSentinelle(core: RottaCore, domande: Sentinella[], risposte: Risposte): EsitoAdulti {
+  const affermate = domande.filter(d => !d.id.includes(':') && risposte[d.id] === 1);
+  const si = affermate.map(d => d.id);
+  const scelte = new Set(valutaSegnali(core,si).aree.map(x => x.area.id));
+  const toccate = core.segnali.filter(a => affermate.some(d => d.area === a.id));
+  for (const a of toccate) {
+    if (a.tipo !== 'cumulativo' || !si.some(id => a.segnali.includes(id))) continue;
+    const dura = (risposte[durataDi(a.id)] ?? 0) >= 1;
+    const pesa = risposte[frequenzaDi(a.id)] === 2 || risposte[conseguenzeDi(a.id)] === 1;
+    if (dura && pesa) scelte.add(a.id);
+  }
+  return {consiglio:core.segnali.filter(a => scelte.has(a.id)),osservare:toccate.filter(a => !scelte.has(a.id))};
+}
+
+export const titoloArea = (core: RottaCore, area: AreaSegnale) => core.approfondimenti_adulti?.titoli[area.id] ?? area.area;
+
+/** Promemoria per la visita: solo ciò che avete risposto, con le vostre parole, senza nomi. */
+export function promemoriaPediatra(core: RottaCore, domande: Sentinella[], risposte: Risposte, consiglio: AreaSegnale[]) {
+  return consiglio.map(area => ({
+    titolo: titoloArea(core,area),
+    righe: domande.filter(d => d.area === area.id && risposte[d.id] !== undefined
+      && (d.opzioni !== SINO || risposte[d.id] === 1 || d.id.includes(':')))
+      .map(d => ({domanda:d.testo,risposta:d.opzioni.find(o => o.valore === risposte[d.id])!.testo}))
+  }));
+}

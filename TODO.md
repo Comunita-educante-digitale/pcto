@@ -7,9 +7,10 @@ abitudini in «Cosa fate già?» (codice RS7); con le abitudini il codice è RS8
 
 ## Da fare
 
-- [ ] **Far validare le domande sentinella** a un pediatra o a uno psicologo: testi, soglie e messaggi
-  (`angular-app/public/rotta-core.json`) e scelta delle domande per area
-  (`angular-app/src/app/rotta/abitudini.ts`). Sono ipotesi, non uno strumento clinico.
+- [ ] **Far validare le domande per gli adulti** a un pediatra o a uno psicologo: domande, sottodomande,
+  regola del consiglio e messaggi sono in `angular-app/public/rotta-core.json` (`domande_segnale`, `segnali`,
+  `approfondimenti_adulti`); l’abbinamento alle aree in `angular-app/src/app/rotta/abitudini.ts`.
+  Sono ipotesi, non uno strumento clinico.
 - [ ] Rileggere le 79 frasi di «Cosa fate già?» (`angular-app/src/app/rotta/abitudini.ts`).
 - [ ] **Rivedere i testi delle 45 missioni nuove** (livelli 1 e 2, missioni generate): sono bozze da far
   leggere alla scuola. Si trovano in `angular-app/src/app/rotta/missioni.ts`.
@@ -21,6 +22,8 @@ abitudini in «Cosa fate già?» (codice RS7); con le abitudini il codice è RS8
 
 ## Fatto
 
+- [x] Sottodomande per gli adulti (altri segnali, da quanto, quanto spesso, conseguenze) da cui nasce il
+  consiglio di parlarne con il pediatra, con un promemoria senza nomi da stampare a parte.
 - [x] «Cosa fate già?» dopo la scelta delle aree: le abitudini segnate non si propongono e restano nel QR.
 - [x] Una o due domande sentinella per area, solo per gli adulti: le risposte non vanno sul foglio né nel QR.
 - [x] Revisione di usabilità (10 euristiche di Nielsen): Indietro del telefono, pagina di aiuto senza

@@ -445,3 +445,14 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
 .contatto { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; }
 .contatto small { display:block; }
 .contatto a { color:var(--acqua); padding:11px 0; flex:none; }
+
+/* Consiglio e promemoria per il pediatra: toni calmi, nessun rosso */
+.consiglio { background:#eef6f3; border-color:#a3c9bf; }
+.consiglio h2 { font-size:16px; margin-bottom:4px; }
+.consiglio p { margin:0 0 6px; }
+.promemoria { border:2px dashed #a3c9bf; }
+.promemoria h3 { font:750 15px 'DM Sans',sans-serif; margin:14px 0 4px; }
+.promemoria ul { margin:0; padding-left:20px; font-size:15px; }
+.promemoria li { margin-bottom:4px; }
+.promemoria .data { font-size:13px; color:#4c6267; margin:0; }
+.sentinella .chips button { min-width:72px; text-align:center; }
