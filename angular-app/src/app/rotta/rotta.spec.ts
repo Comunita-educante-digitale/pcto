@@ -5,12 +5,14 @@ import { matriceQr } from './qr';
 import { geometriaCasa, schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
 import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, parteDa, perClasse, temi as missioni, unaTantum } from './missioni';
 import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
-import { StatoAssistente, daLeggere, indicazione } from './consigliere';
+import { StatoAssistente, daLeggere, fileVoce, indicazione } from './consigliere';
+import { tutteLeFrasi } from './frasi';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
 import { classiScuola, fasceFamiglia, leggiAvatar, nuovoMarinaio, scriviAvatar, senzaClasse } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
 declare const CORE: RottaCore;
+declare const ESISTE: (file: string) => boolean;
 
 const equipaggio: Membro[] = [
   { nome: 'Mamma', ruolo: 'genitore' },
@@ -470,8 +472,17 @@ describe('Assistente', () => {
     }
   });
   it('la voce legge anche i pulsanti, senza simboli', () => {
-    expect(daLeggere(dice({})!)).toBe('Ciao! Vi guido un passo alla volta. Avete già un foglio compilato? Toccate: No, iniziamo, oppure Sì, ce l’ho.');
-    for (const fase of fasi) for (const pieno of [0,1]) expect(/[«»→]/.test(daLeggere(dice({fase,aree:pieno,missioni:pieno})!))).toBe(false);
+    expect(daLeggere(dice({letti:1})!)).toBe('Chi partecipa? Con Aggiungi e Rimuovi mettete a bordo la vostra famiglia. Toccate: Ci siamo tutti.');
+    expect(daLeggere(dice({fase:'missioni',missioni:3})!)).toContain('Tre missioni');
+    expect(daLeggere(dice({fase:'attiva',attesa:true})!)).toBe('');
+    for (const fase of fasi) for (const pieno of [0,1]) expect(/[«»→0-9]|PDF/.test(daLeggere(dice({fase,aree:pieno,missioni:pieno*4})!))).toBe(false);
+  });
+  it('ogni frase ha il suo file audio', () => {
+    const frasi = tutteLeFrasi();
+    expect(new Set(frasi.map(f => fileVoce('polpo',f))).size).toBe(frasi.length);
+    // Se manca un audio il pulsante non compare: si avvisa senza bloccare la pubblicazione.
+    const mancano = ['pappagallo','tartaruga','scimmia','polpo'].flatMap(a => frasi.filter(f => !ESISTE(fileVoce(a,f))).map(f => a+': '+f));
+    if (mancano.length) console.warn('ATTENZIONE, da registrare con scripts/voci:\n'+mancano.join('\n'));
   });
   it('acceso o spento e animale restano nel QR, insieme ai regali', () => {
     const f = {inizio:new Date(2027,2,1).getTime(),tappe:16,temi:[0,14],medie:false,taglia:0,vela:0,serie:'G1A000',pagina:0,

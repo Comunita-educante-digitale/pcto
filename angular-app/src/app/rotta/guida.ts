@@ -31,6 +31,8 @@ import { Component, ElementRef, viewChild } from '@angular/core';
           <p>Dai 14 anni: è la nostra indicazione ed è anche l’età in cui la legge italiana permette di iscriversi da soli.</p></details>
         <details><summary>Che cosa sono i livelli?</summary>
           <p>Ogni area parte dal livello 0. Quando avete superato almeno il 70% delle sue missioni, senza contare le cose che facevate già, potete passare al livello successivo: arrivano una medaglia, un pezzo nuovo per la barca e altre missioni.</p></details>
+        <details><summary>Di chi sono le voci dell’assistente?</summary>
+          <p>Di nessuno: sono voci artificiali, inventate e registrate con Qwen3-TTS, un programma libero. Gli audio stanno nel sito: ascoltarli non manda niente a nessun altro.</p></details>
         <button class="fine" (click)="finestra.close()">Ho capito</button>
       </div>
     </dialog>

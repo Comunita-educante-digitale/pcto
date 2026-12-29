@@ -1,5 +1,5 @@
 import { Component, ElementRef, OnDestroy, afterEveryRender, computed, inject, input, model, output, signal } from '@angular/core';
-import { AzioneAssistente, Indicazione, daLeggere } from './consigliere';
+import { AzioneAssistente, Indicazione, daLeggere, fileVoce } from './consigliere';
 import { Animale, RdMascotte, mascotte } from './mascotte';
 
 /**
@@ -30,11 +30,11 @@ import { Animale, RdMascotte, mascotte } from './mascotte';
         <div class="fumetto">
           <button class="chiudi" (click)="spegni.emit()" aria-label="Spegni l’assistente">✕</button>
           <p aria-live="polite">{{ d.testo }}</p>
-          @if (d.azioni?.length || voce()) {
+          @if (d.azioni?.length || brano()) {
             <div class="azioni">
               @for (a of d.azioni; track a.fai) { <button [class.seconda]="!$first" (click)="azione.emit(a.fai)">{{ a.testo }}</button> }
-              @if (voce()) {
-                <button class="ascolta" (click)="ascolta(d)" [attr.aria-label]="parla() ? 'Ferma la voce' : 'Ascolta la frase'">
+              @if (brano()) {
+                <button class="ascolta" (click)="ascolta()" [attr.aria-label]="parla() ? 'Ferma la voce' : 'Ascolta la frase'">
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     @if (parla()) { <path d="M7 7h10v10H7Z" fill="currentColor"/> }
                     @else { <path d="M4 10v4h4l5 4V6l-5 4Z" fill="currentColor"/><path d="M16.5 9q2 3 0 6M19 6.5q4 5.5 0 11"/> }
@@ -88,10 +88,17 @@ export class RdAssistente implements OnDestroy {
   readonly nome = computed(() => mascotte.find(m => m.id === this.animale())?.nome ?? '');
 
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
-  /** Voce italiana installata sul dispositivo; senza, il pulsante non compare. */
-  readonly voce = signal<SpeechSynthesisVoice | undefined>(undefined);
   readonly parla = signal(false);
-  private frase?: SpeechSynthesisUtterance;
+  /** Audio della frase attuale; vuoto se non c'è niente da ascoltare o se il file manca. */
+  readonly brano = computed(() => {
+    const d = this.dice();
+    const animale = this.animale();
+    const testo = d ? daLeggere(d) : '';
+    const file = testo && animale ? fileVoce(animale,testo) : '';
+    return file === this.mancante() ? '' : file;
+  });
+  private readonly mancante = signal('-');
+  private audio?: HTMLAudioElement;
   private indicato?: Element;
   private ultimo?: Indicazione;
   private attesa = 0;
@@ -99,43 +106,29 @@ export class RdAssistente implements OnDestroy {
   constructor() {
     // A ogni aggiornamento della pagina: l'elemento da indicare può essere stato ridisegnato.
     afterEveryRender(() => this.indica());
-    if ('speechSynthesis' in window) {
-      this.cercaVoce();
-      // Molti browser caricano l'elenco delle voci poco dopo l'apertura della pagina.
-      speechSynthesis.addEventListener?.('voiceschanged', this.cercaVoce);
-    }
   }
 
-  /** Solo voci locali: quelle in rete mandano il testo al produttore del browser. */
-  private readonly cercaVoce = () => {
-    const italiane = speechSynthesis.getVoices().filter(v => v.localService && /^it([-_]|$)/i.test(v.lang));
-    this.voce.set(italiane.find(v => v.default) ?? italiane[0]);
-  };
-
-  ascolta(d: Indicazione): void {
-    const voce = this.voce();
-    if (this.parla() || !voce) {
+  /** Le frasi sono registrate una volta sola (`scripts/voci`): stesso suono ovunque, nessun servizio esterno. */
+  ascolta(): void {
+    const brano = this.brano();
+    if (this.parla() || !brano) {
       this.taci();
       return;
     }
-    const frase = new SpeechSynthesisUtterance(daLeggere(d));
-    frase.voice = voce;
-    frase.lang = 'it-IT';
-    frase.rate = .95;
-    // Ogni animale ha un timbro un po' diverso.
-    frase.pitch = { pappagallo: 1.35, tartaruga: .85, scimmia: 1.15, polpo: .75 }[this.animale() ?? 'scimmia'];
-    frase.onend = frase.onerror = () => { if (this.frase === frase) this.parla.set(false); };
-    this.frase = frase;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(frase);
+    const audio = this.audio ??= new Audio();
+    audio.onended = () => this.parla.set(false);
+    audio.onerror = () => {
+      this.parla.set(false);
+      this.mancante.set(brano);
+    };
+    audio.src = new URL(brano,document.baseURI).href;
     this.parla.set(true);
+    audio.play().catch(() => this.parla.set(false));
   }
 
   taci(): void {
-    if (!this.frase) return;
-    this.frase = undefined;
-    this.parla.set(false);
-    speechSynthesis.cancel();
+    this.audio?.pause();
+    if (this.parla()) this.parla.set(false);
   }
 
   scegli(chi: Animale): void {
@@ -173,7 +166,6 @@ export class RdAssistente implements OnDestroy {
 
   ngOnDestroy(): void {
     this.taci();
-    if ('speechSynthesis' in window) speechSynthesis.removeEventListener?.('voiceschanged', this.cercaVoce);
     clearTimeout(this.attesa);
     this.indicato?.classList.remove('indicato');
   }

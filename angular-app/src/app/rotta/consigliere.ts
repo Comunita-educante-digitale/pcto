@@ -32,13 +32,23 @@ export interface Indicazione {
   testo: string;
   /** Selettore del punto da toccare. */
   bersaglio?: string;
+  /** Frase completa da dire a voce, quando quella scritta contiene nomi, date o sigle; '' = niente. */
+  voce?: string;
   azioni?: { testo: string; fai: AzioneAssistente }[];
 }
 
 /** Testo per la voce: senza frecce e virgolette, con i pulsanti del fumetto per chi non legge ancora. */
 export function daLeggere(d: Indicazione): string {
-  const pulsanti = (d.azioni ?? []).map(a => a.testo).join(', oppure ');
+  if (d.voce !== undefined) return d.voce;
+  const pulsanti = (d.azioni ?? []).map(a => a.testo.replace(/!$/,'')).join(', oppure ');
   return (d.testo+(pulsanti ? ` Toccate: ${pulsanti}.` : '')).replace(/[«»→]/g,'').replace(/\s+([.,!?])/g,'$1').replace(/\s+/g,' ').trim();
+}
+
+/** File audio di una frase: il nome dipende dal testo, così una frase cambiata non usa mai l'audio vecchio. */
+export function fileVoce(animale: string, frase: string): string {
+  let h = 0x811c9dc5;
+  for (const c of new TextEncoder().encode(frase)) h = Math.imul(h ^ c,0x01000193) >>> 0;
+  return `voce/${animale}/${h.toString(36).padStart(7,'0')}.mp3`;
 }
 
 export function indicazione(s: StatoAssistente): Indicazione | null {
@@ -47,6 +57,7 @@ export function indicazione(s: StatoAssistente): Indicazione | null {
     case 'equipaggio':
       if (!s.aBordo && !s.settimanaInCorso && !s.letti) {
         return {testo:'Ciao! Vi guido un passo alla volta. Avete già un foglio compilato?',
+          voce:'Ciao! Vi guido un passo alla volta. Avete già un foglio compilato? Se è la prima volta, toccate il pulsante verde. Se avete già il foglio, toccate quello bianco.',
           azioni:[avanti('No, iniziamo'),{testo:'Sì, ce l’ho',fai:'scansiona'}]};
       }
       if (!s.aBordo && s.letti < 2) {
@@ -54,8 +65,8 @@ export function indicazione(s: StatoAssistente): Indicazione | null {
           bersaglio:'.contenuto > .equipaggio',azioni:[avanti('Ci siamo tutti')]};
       }
       if (s.senzaClasse) {
-        return s.classeInVista ? {testo:`Che classe fa ${s.senzaClasse}? Sceglietela qui.`,bersaglio:'#classe'}
-          : {testo:`Ora toccate «${s.senzaClasse}»: ci serve la classe.`,bersaglio:'.equipaggio .senza-classe'};
+        return s.classeInVista ? {testo:`Che classe fa ${s.senzaClasse}? Sceglietela qui.`,voce:'Che classe fa? Sceglietela qui.',bersaglio:'#classe'}
+          : {testo:`Ora toccate «${s.senzaClasse}»: ci serve la classe.`,voce:'Ora toccate il ragazzo o la ragazza con la cornice arancione: ci serve la classe.',bersaglio:'.equipaggio .senza-classe'};
       }
       return {testo:s.aBordo ? 'Cambiate quello che volete, poi tornate dove eravate.' : 'Siete pronti! Se vi va, cambiate capelli e maglia. Oppure partiamo.',
         azioni:[{testo:s.aBordo ? 'Fatto' : 'Salpiamo →',fai:'salpa'}]};
@@ -74,18 +85,22 @@ export function indicazione(s: StatoAssistente): Indicazione | null {
       if (!s.missioni) return {testo:'Toccate una missione che vi sembra possibile. Per iniziare ne bastano una o due.',bersaglio:'.proposte'};
       return {testo:s.missioni < 3 ? 'Bella scelta! Potete aggiungerne un’altra, oppure fermarvi qui.'
           : s.missioni < 5 ? `${s.missioni} missioni: un bell’impegno. Se siete convinti, andiamo.` : `${s.missioni} missioni sono tante. Con meno è più facile farcela.`,
+        voce:s.missioni < 3 ? undefined : `${['Tre','Quattro','Cinque','Sei'][s.missioni-3]} missioni${s.missioni < 5 ? ': un bell’impegno. Se siete convinti, toccate il pulsante verde.' : ' sono tante. Con meno è più facile farcela.'}`,
         azioni:[{testo:'Prepariamo il foglio →',fai:'foglio'}]};
     case 'proposta':
-      if (s.senzaIncarico) return {testo:'Questa missione si fa una volta sola. Chi dice «Lo faccio io»? Toccate il nome.',bersaglio:'.incarico:not(:has([aria-pressed=true]))'};
-      return {testo:'Il foglio è pronto! Scegliete «Scarica PDF» e stampatelo. Senza stampante, prendete il Word.',bersaglio:'.contenuto .affiancati'};
+      if (s.senzaIncarico) return {testo:'Questa missione si fa una volta sola. Chi dice «Lo faccio io»? Toccate il nome.',
+        voce:'Questa missione si fa una volta sola. Chi se ne occupa? Toccate il nome.',bersaglio:'.incarico:not(:has([aria-pressed=true]))'};
+      return {testo:'Il foglio è pronto! Scegliete «Scarica PDF» e stampatelo. Senza stampante, prendete il Word.',
+        voce:'Il foglio è pronto! Per stamparlo, toccate il pulsante verde. Se non avete la stampante, toccate quello bianco.',bersaglio:'.contenuto .affiancati'};
     case 'attiva':
-      if (s.attesa) return {testo:'Preparo il foglio, un attimo…'};
+      if (s.attesa) return {testo:'Preparo il foglio, un attimo…',voce:''};
       if (s.errore) return {testo:'Il foglio non si è scaricato. Riprovate da qui.',bersaglio:'.di-nuovo'};
       if (s.settimanaFinita) return {testo:'La settimana è finita! Vediamo come è andata?',azioni:[{testo:'Leggi il foglio →',fai:'scansiona'}]};
-      return {testo:`Stampate il foglio e mettetelo sul frigorifero. Ognuno riempie un cerchio al giorno. Ci rivediamo ${s.scadenza}!`};
+      return {testo:`Stampate il foglio e mettetelo sul frigorifero. Ognuno riempie un cerchio al giorno. Ci rivediamo ${s.scadenza}!`,
+        voce:'Stampate il foglio e mettetelo sul frigorifero. Ognuno riempie un cerchio al giorno. Ci rivediamo alla fine della settimana!'};
     case 'scansione':
-      if (s.attesa) return {testo:'Sto leggendo il foglio, un attimo…'};
-      if (s.errore) return {testo:'Non ci sono riuscito. Leggete il messaggio qui sopra e riproviamo.',bersaglio:'.avviso.errore'};
+      if (s.attesa) return {testo:'Sto leggendo il foglio, un attimo…',voce:''};
+      if (s.errore) return {testo:'Qualcosa non ha funzionato. Leggete il messaggio qui sopra e riproviamo.',bersaglio:'.avviso.errore'};
       if (s.pagineLette) return {testo:'Questa pagina è letta! Ne manca ancora: fotografate la prossima.',bersaglio:'.contenuto .affiancati'};
       return {testo:'Mettete il foglio su un tavolo scuro, con tanta luce. Poi toccate «Scatta una foto».',bersaglio:'.contenuto .affiancati'};
     case 'verifica':
@@ -102,7 +117,8 @@ export function indicazione(s: StatoAssistente): Indicazione | null {
     case 'livello':
       return {testo:'Evviva, livello nuovo! Avete vinto una medaglia e un pezzo di barca.',azioni:[{testo:'Continuiamo →',fai:'nuove'}]};
     case 'altro':
-      return {testo:'Scrivete qui cosa vi preoccupa, con parole vostre e senza nomi. Poi toccate «Trova le aree».',bersaglio:'#preoccupazione'};
+      return {testo:'Scrivete qui cosa vi preoccupa, con parole vostre e senza nomi. Poi toccate «Trova le aree».',
+        voce:'Scrivete qui cosa vi preoccupa, con parole vostre e senza nomi. Poi toccate il pulsante verde.',bersaglio:'#preoccupazione'};
     case 'trovate':
       return {testo:'Ecco le aree più vicine a quello che avete scritto. Le ho già scelte per voi.',azioni:[{testo:'Vedi le missioni →',fai:'missioni'}]};
     // 'aiuto': qui parla solo la pagina. Un personaggio buffo accanto a un consiglio delicato stonerebbe.

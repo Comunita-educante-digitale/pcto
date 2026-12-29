@@ -1,0 +1,22 @@
+{
+  "pappagallo": {
+    "nome": "Coco",
+    "descrizione": "Male, 28 years old, native Italian speaker, standard Italian pronunciation. Bright tenor voice, medium-high pitch, cheerful and witty, like a likeable radio host talking to families. Natural, smiling, expressive but not exaggerated. Clear diction, medium pace.",
+    "presentazione": "Ciao a tutti! Io sono Coco, il pappagallo di bordo. Vi guido un passo alla volta, senza fretta. Siete pronti a salpare?"
+  },
+  "tartaruga": {
+    "nome": "Tina",
+    "descrizione": "Female, 60 years old, native Italian speaker, standard Italian pronunciation. Low, warm, velvety alto voice, calm and affectionate, like a grandmother telling a bedtime story. Natural and intimate, slow and clear diction, gentle smile.",
+    "presentazione": "Ciao a tutti! Io sono Tina, la tartaruga di bordo. Vi guido un passo alla volta, senza fretta. Siete pronti a salpare?"
+  },
+  "scimmia": {
+    "nome": "Nino",
+    "descrizione": "Boy, 11 years old, native Italian speaker, standard Italian pronunciation. Fresh, bright child voice, curious and friendly, natural and spontaneous like a kid explaining a game to friends. Not squeaky, not shouting. Clear diction, medium pace.",
+    "presentazione": "Ciao a tutti! Io sono Nino, la scimmietta di bordo. Vi guido un passo alla volta, senza fretta. Siete pronti a salpare?"
+  },
+  "polpo": {
+    "nome": "Otto",
+    "descrizione": "Male, 60 years old, native Italian speaker, standard Italian pronunciation. Very deep bass voice, low pitch, rich and resonant chest voice, slightly gravelly, warm and good-natured, like an old sea captain. Relaxed slow pace, clear diction.",
+    "presentazione": "Ciao a tutti! Io sono Otto, il polpo di bordo. Vi guido un passo alla volta, senza fretta. Siete pronti a salpare?"
+  }
+}
