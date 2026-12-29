@@ -291,7 +291,7 @@ export function paginaPlancia(doc: jsPDF, core: RottaCore, rotta: Rotta | null):
   });
 }
 
-import { FoglioSemplice, codiceSemplice, etichetteCasa, rigaCasa, comprimiStorico } from './codici';
+import { FoglioSemplice, codiceSemplice, etichetteCasa, rigaCasa, comprimiStorico, spazioStorico } from './codici';
 import { cerchioSingolo, giorniMissioni, quotaMissione, qrMissioni, colonneCasa, geometriaCasa } from './diario-layout';
 import { aree, unaTantum } from './missioni';
 
@@ -356,9 +356,9 @@ export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string;
 
 /** Riepilogo leggibile di ciò che è registrato nel QR: livelli, una tantum e giorni di ogni settimana. */
 function righeViaggio(f:FoglioSemplice): string[] {
-  const nomi = etichetteCasa(f.ruoli);
+  const nomi = etichetteCasa(f.ruoli,f.equipaggio);
   const n = nomi.length;
-  const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,n);
+  const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,n,spazioStorico(f.equipaggio));
   const righe: string[] = [];
   const livelli = aree.flatMap((a,i) => f.livelli?.[i] ? [`${a.titolo} ${f.livelli[i]}`] : []);
   if (livelli.length) righe.push('Livelli raggiunti: '+livelli.join(' · '));
@@ -374,13 +374,13 @@ function righeViaggio(f:FoglioSemplice): string[] {
 
 /** Chi ha detto «Lo faccio io» per una missione una tantum; vuoto se non è stato deciso. */
 function responsabile(f:FoglioSemplice, id:number): string {
-  return etichetteCasa(f.ruoli)[f.responsabili?.[id] ?? -1] ?? '';
+  return etichetteCasa(f.ruoli,f.equipaggio)[f.responsabili?.[id] ?? -1] ?? '';
 }
 
 function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:string}[],segni?:number[]) {
   const scuro:RGB = [16,62,73];
   const mare:RGB = [8,105,97];
-  const persone = etichetteCasa(f.ruoli);
+  const persone = etichetteCasa(f.ruoli,f.equipaggio);
   const giorni = colonneCasa.map((_,i) => {
     const d = new Date(f.inizio);
     d.setDate(d.getDate()+i);
@@ -435,7 +435,11 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
             doc.setFillColor(242,248,246);
             doc.rect(81,centro-riga.passo/2,112,riga.passo,'F');
           }
-          testo(doc,nome,83,centro+1.1,{size:9,bold:true,color:scuro});
+          // Un nome largo si rimpicciolisce: non deve mai toccare il primo cerchio, che la foto deve leggere.
+          doc.setFont('helvetica','bold');
+          doc.setFontSize(9);
+          const spazio = colonneCasa[0]-riga.raggio-83-2;
+          testo(doc,nome,83,centro+1.1,{size:9*Math.min(1,spazio/doc.getTextWidth(nome)),bold:true,color:scuro});
           const giorniPieni = segni?.[rigaCasa(riga.id,p)] ?? 0;
           doc.setFillColor(...scuro);
           colonneCasa.forEach((x,g) => doc.circle(x,centro,riga.raggio,(giorniPieni & (1<<g)) ? 'FD':'S'));
@@ -495,7 +499,7 @@ export async function salvaWord(f:FoglioSemplice, missioni:{titolo:string;gesto:
     return d;
   });
   const intestazioni = date.map(d => d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'}));
-  const nomi = etichetteCasa(f.ruoli);
+  const nomi = etichetteCasa(f.ruoli,f.equipaggio);
   const parti:(InstanceType<typeof Paragraph>|InstanceType<typeof Table>)[] = [
     riga('ROTTA DIGITALE    /    SETTIMANA '+(f.tappe+1),19,true,verde),
     riga('Le missioni di famiglia',40,true),

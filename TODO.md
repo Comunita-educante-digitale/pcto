@@ -7,6 +7,7 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Da fare
 
+- [ ] **Voci dell’assistente**: tutte da bambino. Scegliere tra i provini, poi registrare di nuovo le 38 frasi.
 - [ ] **Assistente (bozza)**: farlo provare a un paio di famiglie e rivedere i testi in
   `angular-app/src/app/rotta/consigliere.ts` (disegni in `mascotte.ts`).
 - [ ] Se si cambia una frase dell’assistente va registrata di nuovo (`angular-app/scripts/voci`): finché manca, «Ascolta» non compare.
@@ -28,6 +29,7 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Fatto
 
+- [x] Si parte con un genitore e un figlio; ognuno si può rinominare, aggiungere o togliere. I nomi stanno solo sul foglio e nel QR (formato RSA).
 - [x] Assistente acceso all’apertura; animale e acceso/spento restano nel QR (parte alta del campo dei regali).
 - [x] Pulsante «Ascolta»: 38 frasi per animale registrate con Qwen3-TTS (voci inventate, licenza libera); niente voce del browser.
 - [x] Bozza dell’assistente: pappagallo, tartaruga, scimmietta o polpo indicano una cosa alla volta. Si accende e si

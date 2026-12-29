@@ -8,7 +8,7 @@ import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea,
 import { StatoAssistente, daLeggere, fileVoce, indicazione } from './consigliere';
 import { tutteLeFrasi } from './frasi';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
-import { classiScuola, fasceFamiglia, leggiAvatar, nuovoMarinaio, scriviAvatar, senzaClasse } from './equipaggio';
+import { classiScuola, fasceFamiglia, leggiAvatar, nuovoMarinaio, scriviAvatar, senzaClasse, leggiNomi, pulisciNome, scriviNomi } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
 declare const CORE: RottaCore;
@@ -455,6 +455,32 @@ describe('Integrazioni dalla guida ai genitori', () => {
     expect(CORE.approfondimenti_adulti!.consigli!.length).toBe(3);
     CORE.segnali.forEach(a => a.destinatari.forEach(d =>
       expect([...CORE.contatti_locali_tipi,...CORE.contatti_nazionali].some(c => c.id === d)).toBe(true)));
+  });
+});
+
+describe('Nomi scelti dalla famiglia', () => {
+  const nomi = ['Nonna Pina','Zoë','','D’Angelo','Jean-Luc','Łukasz','Ștefan','  anna  ','Maximiliano Augusto','李'];
+  const puliti = ['Nonna Pina','Zoë','',"D'Angelo",'Jean-Luc','Lukasz','Stefan','Anna','Maximiliano',''];
+  it('si puliscono e si rileggono identici', () => {
+    expect(nomi.map(pulisciNome)).toEqual(puliti);
+    expect(leggiNomi(scriviNomi(puliti.map(nome => ({nome}))),10)).toEqual(puliti);
+    expect(leggiNomi('5AB',1)).toBeNull();
+  });
+  it('nome se c’è, altrimenti il ruolo', () => {
+    expect(etichetteCasa([4,4,3,3],[{nome:'Sara'},{},{nome:'Leo'},{}])).toEqual(['Sara','Genitore','Leo','Figlio']);
+    expect(etichetteCasa([4,4,3],[{},{},{}])).toEqual(['Genitore 1','Genitore 2','Figlio']);
+  });
+  it('stanno nel QR (RSA) anche con dieci persone, senza renderlo illeggibile', () => {
+    const f = {inizio:new Date(2027,2,1).getTime(),tappe:12,temi:[0,1,2,3,4,5],medie:false,taglia:0,vela:0,serie:'G1A000',pagina:0,
+      ruoli:Array<number>(10).fill(3),prima:senzaRegistro(10),regali:0,livelli:[0,0,0,0,0,0,0,0],fatte:Array.from({length:numeroMissioni},(_,i) => i),responsabili:{},
+      gia:Object.keys(abitudini).map(Number),storico:Array.from({length:12},(_,w) => ({temi:[0,1,2,3,4,5],conteggi:Array.from({length:60},(_,k) => (k+w)%8)})),
+      equipaggio:Array.from({length:10},(_,p) => ({...nuovoMarinaio(3,p),classe:4,nome:'Wwwwwwwwwww'+'abcdefghij'[p]}))};
+    const codice = codiceSemplice(f);
+    expect(codice.slice(0,4)).toBe('RSA-');
+    expect(leggiSemplice(codice)?.equipaggio?.map(x => x.nome)).toEqual(f.equipaggio.map(x => x.nome));
+    expect(matriceQr(codice).length <= 77).toBe(true);
+    const uno = leggiSemplice(codiceSemplice({...f,ruoli:[4,3],prima:senzaRegistro(2),storico:[],equipaggio:[nuovoMarinaio(4,0),{...nuovoMarinaio(3,1),nome:'Leo'}]}));
+    expect(uno?.equipaggio?.map(x => x.nome ?? '')).toEqual(['','Leo']);
   });
 });
 

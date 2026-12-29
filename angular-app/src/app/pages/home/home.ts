@@ -13,9 +13,9 @@ import { RdNavigazione, ScoglioSettimana } from '../../rotta/navigazione';
 import { DataService, AppData } from '../../services/data.service';
 import { AreaSegnale, Contatto, RottaCore, RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
 
-import { Aiutante, FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, pagineCasa, codiceSemplice } from '../../rotta/codici';
+import { Aiutante, FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, ordineRuoli, spazioStorico, rigaCasa, etichetteCasa, pagineCasa, codiceSemplice } from '../../rotta/codici';
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
-import { Aspetto, FasciaScuola, Marinaio, classiScuola, eRagazzo, fasceFamiglia, senzaClasse, gradi, grado, nuovoMarinaio, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
+import { Aspetto, FasciaScuola, Marinaio, classiScuola, eRagazzo, fasceFamiglia, senzaClasse, gradi, grado, nuovoMarinaio, lunghezzaNome, pulisciNome, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
 import { aree, areeDaCategoria, areaDi, daSapere, generate, isole, missioniArea, parteDa, perClasse, temi, unaTantum } from '../../rotta/missioni';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, titoloArea, valutaSentinelle, Risposte, aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
 const sorprese = [
@@ -63,7 +63,7 @@ const etaAdatta = (eta: string | number | undefined, massima: number) => {
   return Number.isNaN(minima) || minima <= massima;
 };
 const nuovoViaggio = (): Viaggio => ({tappe:0,vela:0,regali:0,livelli:aree.map(() => 0),fatte:[],gia:[]});
-const equipaggioIniziale = () => [0,1,3].map(nuovoMarinaio);
+const equipaggioIniziale = () => [4,3].map(nuovoMarinaio);
 @Component({
   selector: 'app-home',
   imports: [NgTemplateOutlet, RouterLink, RdAssistente, RdAvatar, RdBarca, RdGuida, RdMedaglia, RdNavigazione, RdPassi],
@@ -269,6 +269,11 @@ export class Home {
   /** Primo tocco su «Conferma» con tutti i cerchi vuoti: chiediamo se è voluto. */
   foglioVuoto = false;
   readonly ruoliCasa = ruoliCasa;
+  readonly ordineRuoli = ordineRuoli;
+  readonly lunghezzaNome = lunghezzaNome;
+  /** Mentre si scrive un nome il campo non si tocca: si sistema quando si esce. */
+  scrivendo = false;
+  readonly pulisciNome = pulisciNome;
   readonly limiteCasa = maxCasa;
   readonly rigaCasa = rigaCasa;
   readonly etichette = etichetteCasa;
@@ -305,14 +310,14 @@ export class Home {
     this.aggiorna(p,{pelle:caso(opzioniAspetto.pelle),stile:caso(opzioniAspetto.stile),
       colore:caso(opzioniAspetto.colore),maglia:caso(opzioniAspetto.maglia)});
   }
-  imbarca() {
-    this.equipaggio = [...this.equipaggio,nuovoMarinaio(10,this.equipaggio.length)];
+  imbarca(ruolo:number) {
+    this.equipaggio = [...this.equipaggio,nuovoMarinaio(ruolo,this.equipaggio.length)];
     this.scelto = this.equipaggio.length-1;
     this.sceso = undefined;
     this.daSalvare = true;
   }
   sbarca(p:number) {
-    this.sceso = {posto:p,chi:this.equipaggio[p],nome:etichetteCasa(this.gruppo)[p],responsabili:this.bozza.responsabili};
+    this.sceso = {posto:p,chi:this.equipaggio[p],nome:etichetteCasa(this.gruppo,this.equipaggio)[p],responsabili:this.bozza.responsabili};
     this.daSalvare = true;
     this.equipaggio = this.equipaggio.filter((_,i) => i !== p);
     this.scelto = Math.min(this.scelto,this.equipaggio.length-1);
@@ -328,7 +333,7 @@ export class Home {
     this.scelto = posto;
     this.sceso = undefined;
   }
-  get classiMancanti() { return this.ragazziSenzaClasse.map(p => etichetteCasa(this.gruppo)[p]).join(', '); }
+  get classiMancanti() { return this.ragazziSenzaClasse.map(p => etichetteCasa(this.gruppo,this.equipaggio)[p]).join(', '); }
   get ragazziSenzaClasse() { return senzaClasse(this.equipaggio); }
   /** Persone e fasce di scuola di una missione: quelle del foglio in corso o dell'equipaggio che si sta preparando. */
   private fasce(m:Missione): FasciaScuola[] {
@@ -338,7 +343,7 @@ export class Home {
   private soloMedie(medie:boolean) { return fasceFamiglia(this.equipaggio,medie).join() === 'medie'; }
   /** «Figlio (1ª media)»: serve solo sullo schermo, sul foglio la classe non è scritta. */
   get aBordoConClasse() {
-    return etichetteCasa(this.gruppo).map((nome,p) => {
+    return etichetteCasa(this.gruppo,this.equipaggio).map((nome,p) => {
       const classe = classiScuola[this.equipaggio[p].classe ?? 0].nome;
       return classe ? `${nome} (${classe})` : nome;
     }).join(', ');
@@ -560,7 +565,7 @@ export class Home {
     const m = this.viaggio.attiva;
     const dice = indicazione({
       fase:this.fase, letti:this.letti, aBordo:this.aBordo, settimanaInCorso:!!m,
-      senzaClasse:manca === undefined ? '' : etichetteCasa(this.gruppo)[manca], classeInVista:manca === this.scelto,
+      senzaClasse:manca === undefined ? '' : etichetteCasa(this.gruppo,this.equipaggio)[manca], classeInVista:manca === this.scelto,
       aree:this.ambiti.length, domandeAdulti:this.domandeAdulti.length > 0, consiglio:this.segnaliAdulti.consiglio.length > 0,
       missioni:this.selezione.length, senzaIncarico:this.senzaIncarico, attesa:this.attesa, errore:this.errore,
       settimanaFinita:!!m && this.fase === 'attiva' && this.pronta, scadenza:this.fase === 'attiva' ? this.scadenza : '',
@@ -723,7 +728,7 @@ export class Home {
     let passato = {storico:[] as SettimanaPassata[], totale:undefined as Totale|undefined};
     if (m && this.stessaCasa) {
       const storico = m.esito && m.segni ? [...(m.storico ?? []),this.settimanaChiusa(m)] : m.storico ?? [];
-      passato = comprimiStorico(storico,m.totale,ruoli.length);
+      passato = comprimiStorico(storico,m.totale,ruoli.length,spazioStorico(this.equipaggio));
     }
     const serie = Math.floor(Math.random()*36**6).toString(36).toUpperCase().padStart(6,'0');
     // La stanchezza vale per la settimana in cui è stata segnalata.
@@ -903,7 +908,7 @@ export class Home {
   motivo(id:number) {
     const m = this.viaggio.attiva;
     if (!m?.segni) return '';
-    return motivoMissione(id,this.giorniMissione(m,id),m.ruoli,etichetteCasa(m.ruoli),m.responsabili?.[id]);
+    return motivoMissione(id,this.giorniMissione(m,id),m.ruoli,etichetteCasa(m.ruoli,m.equipaggio),m.responsabili?.[id]);
   }
   /** Giorni della settimana precedente per una missione e una persona; -1 se la missione non c’era. */
   scorsa(m:Missione,id:number,p:number) {
@@ -933,7 +938,7 @@ export class Home {
     }
     const giorni = Array.from({length:n},(_,p) => (m.totale?.giorni[p] ?? 0)+settimane.reduce((t,s) => t+s.giorni[p],0));
     const possibili = (m.totale?.possibili ?? 0)+settimane.reduce((t,s) => t+s.possibili,0);
-    return {settimane,riassunte:m.totale?.settimane ?? 0,giorni,possibili,nomi:etichetteCasa(m.ruoli)};
+    return {settimane,riassunte:m.totale?.settimane ?? 0,giorni,possibili,nomi:etichetteCasa(m.ruoli,m.equipaggio)};
   }
   dataFoglio(f:FoglioSemplice) {
     return new Date(f.inizio).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
@@ -969,7 +974,7 @@ export class Home {
     if (this.lettura!.serie !== this.viaggio.attiva?.serie) this.dimentica();
     this.regaloSettimana = -1;
     const segni = [...this.segni];
-    const nomi = etichetteCasa(m.ruoli);
+    const nomi = etichetteCasa(m.ruoli,equipaggio);
     let svolte = fatte ?? [];
     if (vecchio) {
       // Sui fogli vecchi anche le una tantum avevano sette cerchi: uno qualsiasi vale come «fatta».
@@ -993,7 +998,7 @@ export class Home {
     const m = this.viaggio.attiva;
     const prima = m?.apertura?.punti;
     if (!m?.equipaggio || !prima) return [];
-    const nomi = etichetteCasa(m.ruoli);
+    const nomi = etichetteCasa(m.ruoli,m.equipaggio);
     return m.equipaggio.map((chi,p) => ({chi,nome:nomi[p],cresce:chi.punti > prima[p],
       premio:grado(chi.punti) === grado(prima[p]) ? '' : grado(chi.punti).accessorio}));
   }

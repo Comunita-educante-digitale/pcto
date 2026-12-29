@@ -1,6 +1,6 @@
 /**
  * L'equipaggio: ruolo in famiglia, aspetto dell'avatar e punti guadagnati.
- * Nessun nome: nel QR ogni persona occupa tre caratteri.
+ * Il nome e' facoltativo e lo sceglie la famiglia: resta sul foglio e nel suo QR, mai su un server.
  */
 export interface Aspetto {
   pelle: number;
@@ -15,6 +15,8 @@ export interface AvatarFoglio extends Aspetto {
   stanco: boolean;
   /** Classe dei ragazzi: posizione in `classiScuola`; 0 o assente se non è stata indicata. */
   classe?: number;
+  /** Nome o soprannome scelto dalla famiglia; senza, si usa il ruolo. */
+  nome?: string;
 }
 export interface Marinaio extends AvatarFoglio {
   ruolo: number;
@@ -67,6 +69,45 @@ const partenza = [[2, 1], [0, 0], [4, 2], [3, 1], [1, 0], [0, 1], [2, 3], [0, 2]
 export function nuovoMarinaio(ruolo: number, posto: number): Marinaio {
   const [stile, colore] = partenza[ruolo] ?? partenza[10];
   return { ruolo, pelle: 1, stile, colore, maglia: posto % maglie.length, punti: 0, stanco: false };
+}
+
+export const lunghezzaNome = 12;
+const lettere = "abcdefghijklmnopqrstuvwxyzßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ0123456789 '.-";
+/** Nome come va sul foglio: solo caratteri che stampa e QR sanno scrivere, iniziali maiuscole. */
+export function pulisciNome(testo: string): string {
+  const base = testo.normalize('NFC').toLowerCase().replace(/[’`]/g, "'").replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/ı/g, 'i');
+  const tenute = [...base].map(c => lettere.includes(c) ? c : c.normalize('NFD').replace(/[^a-z]/g, '')).join('');
+  return [...tenute.replace(/\s+/g, ' ').trim()].slice(0, lunghezzaNome).join('').trim()
+    .replace(/(^|[ '-])([^ '-])/g, (_, prima: string, c: string) => prima + (c === 'ß' ? c : c.toUpperCase()));
+}
+/** Nomi di tutti, in ordine: per ognuno la lunghezza e poi il nome come numero in base 36. */
+export function scriviNomi(persone: { nome?: string }[]): string {
+  const base = BigInt(lettere.length + 1);
+  return persone.map(({ nome }) => {
+    const n = [...pulisciNome(nome ?? '').toLowerCase()].reduce((t, c) => t * base + BigInt(lettere.indexOf(c) + 1), 0n);
+    const cifre = n ? n.toString(36).toUpperCase() : '';
+    return base36(cifre.length) + cifre;
+  }).join('');
+}
+export function leggiNomi(testo: string, persone: number): string[] | null {
+  const base = BigInt(lettere.length + 1);
+  const nomi: string[] = [];
+  let i = 0;
+  while (nomi.length < persone && i < testo.length) {
+    const cifre = testo.slice(i + 1, i + 1 + parseInt(testo[i], 36));
+    if (cifre.length !== parseInt(testo[i], 36)) return null;
+    i += 1 + cifre.length;
+    let n = [...cifre].reduce((t, c) => t * 36n + BigInt(parseInt(c, 36)), 0n);
+    let nome = '';
+    for (; n > 0n; n /= base) {
+      const posto = Number(n % base);
+      if (!posto) return null;
+      nome = lettere[posto - 1] + nome;
+    }
+    if ([...nome].length > lunghezzaNome) return null;
+    nomi.push(pulisciNome(nome));
+  }
+  return nomi.length === persone && i === testo.length ? nomi : null;
 }
 
 const base36 = (n: number) => n.toString(36).toUpperCase();

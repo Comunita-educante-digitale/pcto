@@ -1,12 +1,12 @@
 import { Fascia } from './core';
 import { Mare } from './stato';
-import { AvatarFoglio, classiScuola, leggiAvatar, nuovoMarinaio, scriviAvatar } from './equipaggio';
+import { AvatarFoglio, classiScuola, leggiAvatar, leggiNomi, nuovoMarinaio, scriviAvatar, scriviNomi } from './equipaggio';
 import { livelloMassimo } from './gioco';
 import { aree, numeroMissioni, unaTantum } from './missioni';
 
 /**
- * Codici brevi (niente nomi, niente testo libero): stanno in un QR poco denso
- * e non rivelano nulla a chi li legge senza l'app.
+ * Codici brevi per il QR, senza testo libero. L'unica cosa personale sono i nomi che la famiglia sceglie di
+ * scrivere (formato RSA): stanno solo sul suo foglio.
  */
 
 const SIGLE: Record<string, string> = {
@@ -127,13 +127,21 @@ export const ruoliCasa = ['Mamma','Papà','Figlia','Figlio','Genitore','Adulto',
 export const maxCasa = 10;
 export const senzaRegistro = (n = 1) => Array<number>(numeroMissioni*n).fill(-1);
 export const rigaCasa = (id:number,p:number) => p*numeroMissioni+id;
-export function etichetteCasa(ruoli?:number[]): string[] {
+/** Ordine in cui si propongono i ruoli: gli indici di `ruoliCasa` sono sui fogli e non cambiano. */
+export const ordineRuoli = [4,0,1,3,2,7,6,9,8,5,10];
+/** Come chiamare ognuno: il nome scelto oppure il ruolo, numerato se ce n'è più di uno senza nome. */
+export function etichetteCasa(ruoli?:number[], persone?:{nome?:string}[]): string[] {
   if (!ruoli) return ['Famiglia'];
+  const senza = ruoli.map((r,p) => persone?.[p]?.nome ? -1 : r);
   return ruoli.map((r,p) => {
-    const indice = ruoli.slice(0,p+1).filter(x => x === r).length;
-    return ruoliCasa[r] + (ruoli.indexOf(r) === ruoli.lastIndexOf(r) ? '' : ' '+indice);
+    if (senza[p] < 0) return persone![p].nome!;
+    const indice = senza.slice(0,p+1).filter(x => x === r).length;
+    return ruoliCasa[r] + (senza.indexOf(r) === senza.lastIndexOf(r) ? '' : ' '+indice);
   });
 }
+/** Spazio per lo storico nel QR: i nomi ne occupano un po', così il QR resta leggibile. */
+export const spazioStorico = (persone?:{nome?:string}[]) =>
+  Math.max(60,budgetStorico-(persone?.some(x => x.nome) ? scriviNomi(persone).length : 0));
 
 export interface RigaPagina {
   id: number;
@@ -194,19 +202,21 @@ export function codiceSemplice(f: FoglioSemplice): string {
   const selezione = f.temi.map(i => base36(i).padStart(2,'0')).join('');
   const opzioni = (f.medie ? 9 : 0) + f.taglia * 3 + f.vela;
   if (f.ruoli) {
-    // Identificativo casuale del foglio, non della famiglia. Nessun nome libero nel QR.
+    // Identificativo casuale del foglio, non della famiglia. Gli unici nomi sono quelli che la famiglia ha scritto.
     const ruoli = f.ruoli.map(base36).join('');
-    const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,f.ruoli.length);
+    const {storico,totale} = comprimiStorico(f.storico ?? [],f.totale,f.ruoli.length,spazioStorico(f.equipaggio));
     const equipaggio = f.ruoli.map((r,p) => scriviAvatar(f.equipaggio?.[p] ?? nuovoMarinaio(r,p))).join('');
     const livelli = aree.reduce((t,_,a) => t+(f.livelli?.[a] ?? 0)*4**a,0);
     const incarichi = f.temi.filter(id => unaTantum.has(id)).map(id => base36(f.responsabili?.[id] ?? 10)).join('');
-    // RS8 aggiunge «cosa fate già», RS9 anche la classe di ogni ragazzo (una cifra per persona).
+    // RS8 aggiunge «cosa fate già», RS9 anche la classe di ogni ragazzo (una cifra per persona), RSA i nomi.
     const classi = f.ruoli.map((_,p) => f.equipaggio?.[p]?.classe ?? 0).join('');
     const conClassi = /[1-9]/.test(classi);
+    const persone = f.ruoli.map((_,p) => ({nome:f.equipaggio?.[p]?.nome}));
+    const conNomi = persone.some(x => x.nome);
     const gia = f.gia ?? [];
-    const dati = [conClassi ? 'RS9' : gia.length ? 'RS8' : 'RS7',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
+    const dati = [conNomi ? 'RSA' : conClassi ? 'RS9' : gia.length ? 'RS8' : 'RS7',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
       f.serie,base36(f.pagina ?? 0),base36((f.regali ?? 0)+scriviAiutante(f.aiutante)*baseRegali).padStart(4,'0'),
-      equipaggio,base36(livelli).padStart(4,'0'),scriviFatte(f.fatte ?? []),...(gia.length || conClassi ? [scriviFatte(gia)] : []),...(conClassi ? [classi] : []),incarichi || 'X',
+      equipaggio,base36(livelli).padStart(4,'0'),scriviFatte(f.fatte ?? []),...(gia.length || conClassi || conNomi ? [scriviFatte(gia)] : []),...(conClassi || conNomi ? [classi] : []),...(conNomi ? [scriviNomi(persone)] : []),incarichi || 'X',
       scriviStorico(storico,totale) || '0'].join('-');
     return dati+'-'+controlloFoglio(dati);
   }
@@ -232,10 +242,10 @@ function scriviStorico(storico:SettimanaPassata[], totale?:Totale): string {
 }
 
 /** Riassume le settimane più vecchie in un totale finché lo storico sta nel QR. */
-export function comprimiStorico(storico:SettimanaPassata[], totale:Totale|undefined, persone:number) {
+export function comprimiStorico(storico:SettimanaPassata[], totale:Totale|undefined, persone:number, spazio = budgetStorico) {
   let settimane = [...storico];
   let somma = totale ? {...totale,giorni:[...totale.giorni]} : undefined;
-  while (settimane.length > 1 && scriviStorico(settimane,somma).length > budgetStorico) {
+  while (settimane.length > 1 && scriviStorico(settimane,somma).length > spazio) {
     const vecchia = settimane[0];
     settimane = settimane.slice(1);
     somma ??= {settimane:0,possibili:0,giorni:Array(persone).fill(0)};
@@ -286,15 +296,17 @@ function daMaschere(prima:number[], temi:number[], persone:number): SettimanaPas
   return [{temi:usate.length ? usate : presenti,conteggi:usate.flatMap(id => Array.from({length:persone},(_,p) => conta(Math.max(0,prima[rigaCasa(id,p)]))))}];
 }
 
-/** RS7: equipaggio, livelli, missioni fatte e responsabili stanno prima dello storico. RS8 aggiunge le abitudini dopo le fatte, RS9 anche le classi. */
+/** RS7: equipaggio, livelli, missioni fatte e responsabili stanno prima dello storico. RS8 aggiunge le abitudini dopo le fatte, RS9 anche le classi, RSA i nomi. */
 function leggiCasa(s:string): FoglioSemplice | null {
-  const forma = /^RS[789]-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[0-9A-Z]{4}-[0-9A-Z]{3,30}-[0-9A-Z]{4}(?:-[0-9A-V]{1,20}){1,3}-(X|[0-9A]{1,6})-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/;
+  const forma = /^RS[789A]-[A-Z0-9]{1,5}-[A-Z0-9]{1,5}-[A-Z0-9]{2,12}-[A-Z0-9]-[0-9A]{1,10}-[0-9A-Z]{6}-[0-5]-[0-9A-Z]{4}-[0-9A-Z]{3,30}-[0-9A-Z]{4}(?:-[0-9A-V]{1,20}){1,3}(?:-[0-9A-Z]{1,180})?-(X|[0-9A]{1,6})-[A-Z0-9]{1,400}-[A-Z0-9]{2}$/;
   if (!forma.test(s) || controlloFoglio(s.slice(0,-3)) !== s.slice(-2)) return null;
   const parti = s.split('-');
-  const versione = Number(s[2]);
+  const versione = parseInt(s[2],36);
   if (parti.length !== 8+versione) return null;
   const gia = versione >= 8 ? leggiFatte(parti.splice(12,1)[0]) : [];
   const classi = versione >= 9 ? [...parti.splice(12,1)[0]].map(Number) : [];
+  const nomi = versione >= 10 ? leggiNomi(parti.splice(12,1)[0],parti[5].length) : [];
+  if (!nomi) return null;
   const base = ['RS2',...parti.slice(1,5),'0'].join('-');
   const f = leggiSemplice(base+'-'+controlloFoglio(base));
   const ruoli = [...parti[5]].map(c => parseInt(c,36));
@@ -314,6 +326,7 @@ function leggiCasa(s:string): FoglioSemplice | null {
   if (equipaggio.some(a => !a)) return null;
   if (versione >= 9 && (classi.length !== n || classi.some(c => !(c < classiScuola.length)))) return null;
   classi.forEach((classe,p) => { if (classe) equipaggio[p]!.classe = classe; });
+  nomi.forEach((nome,p) => { if (nome) equipaggio[p]!.nome = nome; });
   const livelli = aree.map((_,a) => Math.min(livelloMassimo,Math.floor(sommaLivelli/4**a)%4));
   const singole = f.temi.filter(id => unaTantum.has(id));
   const incarichi = parti[12] === 'X' ? '' : parti[12];
@@ -325,7 +338,7 @@ function leggiCasa(s:string): FoglioSemplice | null {
 
 export function leggiSemplice(codice: string): FoglioSemplice | null {
   const s = codice.trim().toUpperCase();
-  if (/^RS[789]-/.test(s)) return leggiCasa(s);
+  if (/^RS[789A]-/.test(s)) return leggiCasa(s);
   if (s.startsWith('RS4-') || s.startsWith('RS5-') || s.startsWith('RS6-')) {
     const nuovo = !s.startsWith('RS4-');
     const cifre = s.startsWith('RS6-') ? 4 : 2;

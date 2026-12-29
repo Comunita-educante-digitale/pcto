@@ -490,3 +490,7 @@ select:focus-visible { outline:3px solid #9c5200; outline-offset:2px; }
   header { display:grid; grid-template-columns:1fr auto auto; }
   .interruttore { grid-column:1/-1; justify-self:end; }
 }
+.nome-persona { margin:0; padding:10px 14px; font-size:16px; box-shadow:none; }
+.etichetta span { font-weight:400; }
+.equipaggio > * { min-width:0; overflow-wrap:anywhere; }
+.nome-persona + .chips { margin-top:12px; }

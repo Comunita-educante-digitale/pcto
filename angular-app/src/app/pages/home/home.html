@@ -82,7 +82,7 @@
           <h1 tabindex="-1">Chi sale <em>a bordo?</em></h1>
           <p class="intro">Ognuno crea il proprio avatar. Per i ragazzi indicate anche la classe: le missioni cambiano con l’età.</p>
           <div class="equipaggio">
-            @for (nome of etichette(gruppo); track $index; let p = $index) {
+            @for (nome of etichette(gruppo,equipaggio); track $index; let p = $index) {
               <button [class.senza-classe]="ragazziSenzaClasse[0] === p" [attr.aria-pressed]="scelto === p" (click)="scelto = p">
                 <rd-avatar [chi]="equipaggio[p]"/>
                 {{nome}}
@@ -91,7 +91,8 @@
               </button>
             }
             @if (equipaggio.length < limiteCasa) {
-              <button class="aggiungi" (click)="imbarca()"><span aria-hidden="true">+</span>Aggiungi</button>
+              <button class="aggiungi" (click)="imbarca(4)"><span aria-hidden="true">+</span>Aggiungi adulto</button>
+              <button class="aggiungi" (click)="imbarca(3)"><span aria-hidden="true">+</span>Aggiungi ragazzo</button>
             }
           </div>
           @if (sceso; as via) {
@@ -102,11 +103,14 @@
             <rd-avatar [chi]="chi"/>
             <div>
               <div class="persona">
-                <select #ruolo [attr.aria-label]="'Chi è la persona '+(scelto+1)" (change)="aggiorna(scelto,{ruolo:ruolo.selectedIndex})">
-                  @for (r of ruoliCasa; track r; let k = $index) { <option [selected]="chi.ruolo === k">{{r}}</option> }
+                <select #ruolo [attr.aria-label]="'Chi è la persona '+(scelto+1)" (change)="aggiorna(scelto,{ruolo:+ruolo.value})">
+                  @for (k of ordineRuoli; track k) { <option [value]="k" [selected]="chi.ruolo === k">{{ruoliCasa[k]}}</option> }
                 </select>
                 <button [disabled]="equipaggio.length === 1" (click)="sbarca(scelto)">Rimuovi</button>
               </div>
+              <label class="etichetta" for="nome">Nome o soprannome <span>(se volete)</span></label>
+              <input id="nome" #nome class="nome-persona" autocomplete="off" [attr.maxlength]="lunghezzaNome" [value]="scrivendo ? nome.value : chi.nome ?? ''" [placeholder]="ruoliCasa[chi.ruolo]"
+                (input)="aggiorna(scelto,{nome:pulisciNome(nome.value)})" (focus)="scrivendo = true" (blur)="scrivendo = false; nome.value = pulisciNome(nome.value)"/>
               @if (eRagazzo(chi.ruolo)) {
                 <label class="etichetta" for="classe">Che classe fa?</label>
                 <div class="persona">
@@ -130,7 +134,7 @@
           @if (viaggio.attiva?.ruoli && !stessaCasa) { <small>Se cambiate i partecipanti o il loro ordine, il confronto con le settimane precedenti riparte da zero.</small> }
           @if (classeMancante) { <p class="avviso errore" role="alert">Manca la classe di: {{classiMancanti}}. Sceglietela qui sopra per continuare.</p> }
           <button class="primario" (click)="salpa()">{{aBordo ? 'Fatto' : 'Salpiamo →'}}</button>
-          <small class="nota">Avatar, ruoli e classi si salvano nel QR del foglio, senza nomi. Potete cambiarli quando volete.</small>
+          <small class="nota">Nomi, avatar e classi restano sul vostro foglio e nel suo QR: non vanno su nessun sito. Per i ragazzi meglio un soprannome.</small>
         }
         @case ('livello') {
           <p class="sopra">{{aree[areaLivello].titolo}}</p>
@@ -442,7 +446,7 @@
             <button class="link" [disabled]="attesa" (click)="azzeraFoto()">Ricomincia</button>
           }
           <small>Usate la foto originale del telefono, non quella inoltrata in chat: con molte settimane il QR è più fitto.</small>
-          <small>L’app legge i file qui, senza inviarli a un server. Il QR ricorda missioni, livelli, medaglie, avatar e classi, senza nomi né cookie.</small>
+          <small>L’app legge i file qui, senza inviarli a un server. Il QR ricorda missioni, livelli, medaglie, avatar, classi e i nomi che avete scritto. Niente cookie.</small>
           @if (viaggio.attiva && !viaggio.attiva.esito) {
             <button class="opzione" [disabled]="attesa" (click)="verifica(foglio)">Compila a mano la settimana in corso</button>
           }
@@ -464,9 +468,9 @@
                 <h2>{{temi[i].missione}}</h2>
                 @if (unaTantum.has(i) && !f.vecchio) {
                   <button class="fatta" [attr.aria-pressed]="pieno(rigaCasa(i,0),0)" (click)="cambia(rigaCasa(i,0),0)">Fatta, una volta per tutte</button>
-                  <ng-container [ngTemplateOutlet]="incarico" [ngTemplateOutletContext]="{m:f,id:i,ruoli:f.ruoli}"/>
+                  <ng-container [ngTemplateOutlet]="incarico" [ngTemplateOutletContext]="{m:f,id:i,ruoli:f.ruoli,persone:f.equipaggio}"/>
                 } @else {
-                @for (nome of etichette(f.ruoli); track $index; let p = $index) {
+                @for (nome of etichette(f.ruoli,f.equipaggio); track $index; let p = $index) {
                   @let k = rigaCasa(i,p);
                   <div class="chi"><strong>{{nome}}</strong>
                     <button class="link" [attr.aria-label]="(segni[k] === 127 ? 'Svuota la riga di ' : 'Segna tutti i giorni di ')+nome+', '+temi[i].missione" (click)="riga(k)">{{segni[k] === 127 ? 'Svuota' : 'Tutti i giorni'}}</button></div>
@@ -496,7 +500,7 @@
               <h2>Come avete dormito?</h2>
               <p>Se vi va, chi ha dormito poco lo segnala da sé: il suo avatar avrà le occhiaie fino al prossimo foglio.</p>
               <div class="equipaggio">
-                @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
+                @for (nome of etichette(corrente.ruoli,corrente.equipaggio); track $index; let p = $index) {
                   <button [attr.aria-pressed]="persone[p].stanco" (click)="aggiorna(p,{stanco:!persone[p].stanco})">
                     <rd-avatar [chi]="persone[p]"/>{{nome}}<small>{{persone[p].stanco ? '😴 Ho dormito poco' : 'Riposato'}}</small>
                   </button>
@@ -626,9 +630,9 @@
               {{m.gesto}}
               @if (m.una) {
                 @if (fase === 'proposta') {
-                  <ng-container [ngTemplateOutlet]="incarico" [ngTemplateOutletContext]="{m:bozza,id:m.i,ruoli:gruppo}"/>
+                  <ng-container [ngTemplateOutlet]="incarico" [ngTemplateOutletContext]="{m:bozza,id:m.i,ruoli:gruppo,persone:equipaggio}"/>
                 } @else if (corrente.responsabili?.[m.i] !== undefined) {
-                  <p class="etichetta">🙋 Se ne occupa: {{etichette(corrente.ruoli)[corrente.responsabili![m.i]]}}</p>
+                  <p class="etichetta">🙋 Se ne occupa: {{etichette(corrente.ruoli,corrente.equipaggio)[corrente.responsabili![m.i]]}}</p>
                 }
               }
               <details>
@@ -692,10 +696,10 @@
   @if (assistente) { <rd-assistente [dice]="dice" [(animale)]="animale" (azione)="assisti($event)" (spegni)="assistente = false"/> }
 </div>
 <!-- «Lo faccio io»: chi si occupa di una missione una tantum -->
-<ng-template #incarico let-m="m" let-id="id" let-ruoli="ruoli">
+<ng-template #incarico let-m="m" let-id="id" let-ruoli="ruoli" let-persone="persone">
   <p class="etichetta">Chi se ne occupa? Tocca a tutti, ma uno di voi dice «Lo faccio io».</p>
   <div class="chips incarico">
-    @for (nome of etichette(ruoli); track $index; let p = $index) {
+    @for (nome of etichette(ruoli,persone); track $index; let p = $index) {
       <button [attr.aria-pressed]="m.responsabili?.[id] === p" (click)="incarica(m,id,p)">🙋 {{nome}}</button>
     }
   </div>
@@ -712,7 +716,7 @@
                 </h2>
                 <p class="motivo">{{motivo(m.i)}}</p>
                 @if (!m.una) {
-                  @for (nome of etichette(corrente.ruoli); track $index; let p = $index) {
+                  @for (nome of etichette(corrente.ruoli,corrente.equipaggio); track $index; let p = $index) {
                     @let giorni = conta(registro[rigaCasa(m.i,p)]);
                     <div class="conteggio">
                       <strong>{{nome}}</strong>
