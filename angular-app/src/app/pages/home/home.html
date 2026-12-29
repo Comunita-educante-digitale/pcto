@@ -1,4 +1,4 @@
-<div class="semplice">
+<div class="semplice" [class.assistita]="assistente && animale && dice">
   <header>
     <button class="marca" (click)="torna()" aria-label="Rotta Digitale, torna all’inizio">
       <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
@@ -10,6 +10,7 @@
     </button>
     <button class="guida" (click)="guida.apri()">Come funziona</button>
     <a class="aiuto" routerLink="/rotta/pilota">Hai bisogno di aiuto?</a>
+    <button class="interruttore" role="switch" [attr.aria-checked]="assistente" (click)="assistente = !assistente">🦜 Assistente <i aria-hidden="true"></i></button>
   </header>
   <rd-guida #guida/>
   <input hidden #documento type="file" accept=".docx,.pdf" (change)="vai('scansione'); leggiFoto(documento)"/>
@@ -82,7 +83,7 @@
           <p class="intro">Ognuno crea il proprio avatar. Per i ragazzi indicate anche la classe: le missioni cambiano con l’età.</p>
           <div class="equipaggio">
             @for (nome of etichette(gruppo); track $index; let p = $index) {
-              <button [attr.aria-pressed]="scelto === p" (click)="scelto = p">
+              <button [class.senza-classe]="ragazziSenzaClasse[0] === p" [attr.aria-pressed]="scelto === p" (click)="scelto = p">
                 <rd-avatar [chi]="equipaggio[p]"/>
                 {{nome}}
                 <small>{{grado(equipaggio[p].punti).nome}}</small>
@@ -503,10 +504,12 @@
               </div>
             </article>
           }
-          <p class="etichetta">Nel complesso, com’è stata?</p>
-          <button class="opzione" (click)="rispondi('facile')">È stato facile</button>
-          <button class="opzione" (click)="rispondi('cosi')">Qualche difficoltà</button>
-          <button class="opzione" (click)="rispondi('difficile')">Non ha funzionato</button>
+          <div class="risposte">
+            <p class="etichetta">Nel complesso, com’è stata?</p>
+            <button class="opzione" (click)="rispondi('facile')">È stato facile</button>
+            <button class="opzione" (click)="rispondi('cosi')">Qualche difficoltà</button>
+            <button class="opzione" (click)="rispondi('difficile')">Non ha funzionato</button>
+          </div>
           <button class="link" (click)="verifica(foglio)">Correggi i cerchi</button>
           <button class="link" (click)="vai('attiva')">Torna alla settimana</button>
         }
@@ -603,7 +606,7 @@
               <button class="riprendi" [disabled]="attesa" (click)="vai('scansione')">Scansiona il foglio</button>
               <button [disabled]="attesa" (click)="documento.click()">Carica Word o PDF</button>
             </div>
-            <p class="etichetta">Vi serve di nuovo il foglio?</p>
+            <p class="etichetta di-nuovo">Vi serve di nuovo il foglio?</p>
             <button class="link" [disabled]="attesa" (click)="stampa()">Scarica PDF</button>
             <button class="link" [disabled]="attesa" (click)="stampa('word')">Scarica Word</button>
             <details>
@@ -686,11 +689,12 @@
       </small>
     }
   </footer>
+  @if (assistente) { <rd-assistente [dice]="dice" [(animale)]="animale" (azione)="assisti($event)" (spegni)="assistente = false"/> }
 </div>
 <!-- «Lo faccio io»: chi si occupa di una missione una tantum -->
 <ng-template #incarico let-m="m" let-id="id" let-ruoli="ruoli">
   <p class="etichetta">Chi se ne occupa? Tocca a tutti, ma uno di voi dice «Lo faccio io».</p>
-  <div class="chips">
+  <div class="chips incarico">
     @for (nome of etichette(ruoli); track $index; let p = $index) {
       <button [attr.aria-pressed]="m.responsabili?.[id] === p" (click)="incarica(m,id,p)">🙋 {{nome}}</button>
     }

@@ -5,6 +5,7 @@ import { matriceQr } from './qr';
 import { geometriaCasa, schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
 import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, parteDa, perClasse, temi as missioni, unaTantum } from './missioni';
 import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
+import { StatoAssistente, indicazione } from './consigliere';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
 import { classiScuola, fasceFamiglia, leggiAvatar, nuovoMarinaio, scriviAvatar, senzaClasse } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
@@ -452,6 +453,29 @@ describe('Integrazioni dalla guida ai genitori', () => {
     expect(CORE.approfondimenti_adulti!.consigli!.length).toBe(3);
     CORE.segnali.forEach(a => a.destinatari.forEach(d =>
       expect([...CORE.contatti_locali_tipi,...CORE.contatti_nazionali].some(c => c.id === d)).toBe(true)));
+  });
+});
+
+describe('Assistente', () => {
+  const stato: StatoAssistente = {fase:'equipaggio',letti:0,aBordo:false,settimanaInCorso:false,senzaClasse:'',classeInVista:false,aree:0,
+    domandeAdulti:false,consiglio:false,missioni:0,senzaIncarico:0,daSalvare:false,attesa:false,errore:false,settimanaFinita:false,
+    scadenza:'lunedì 4 gennaio',pagineLette:false,foglioVuoto:false,regalo:false,livello:false};
+  const dice = (m:Partial<StatoAssistente>) => indicazione({...stato,...m});
+  const fasi = ['equipaggio','scelta','abitudini','missioni','proposta','attiva','scansione','verifica','bilancio','esito','livello','altro','trovate'];
+  it('in ogni schermata dice una cosa breve e c’è sempre come proseguire', () => {
+    for (const fase of fasi) for (const letti of [0,1,2]) for (const pieno of [0,1]) {
+      const d = dice({fase,letti,aree:pieno,missioni:pieno,regalo:!!pieno})!;
+      expect(d.testo.length <= 130).toBe(true);
+      expect(!!d.bersaglio || !!d.azioni?.length || fase === 'attiva').toBe(true);
+    }
+  });
+  it('nella pagina del consiglio delicato tace', () => expect(dice({fase:'aiuto'})).toBeNull());
+  it('va avanti da solo quando la cosa è fatta', () => {
+    expect(dice({letti:2,senzaClasse:'Figlio'})!.bersaglio).toContain('senza-classe');
+    expect(dice({letti:2,senzaClasse:'Figlio',classeInVista:true})!.bersaglio).toBe('#classe');
+    expect(dice({letti:2})!.azioni![0].fai).toBe('salpa');
+    expect(dice({fase:'missioni'})!.azioni).toBe(undefined);
+    expect(dice({fase:'missioni',missioni:1})!.azioni![0].fai).toBe('foglio');
   });
 });
 

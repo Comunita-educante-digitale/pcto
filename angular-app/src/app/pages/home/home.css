@@ -470,3 +470,23 @@ select:focus-visible { outline:3px solid #9c5200; outline-offset:2px; }
 .regole-eta h3 { font:750 15px 'DM Sans',sans-serif; margin:8px 0 4px; }
 .regole-eta ul { margin:0 0 10px; padding-left:20px; color:var(--inchiostro); }
 .regole-eta small { display:block; padding-bottom:10px; }
+
+/* Assistente: una cosa alla volta. Il fumetto sostituisce le spiegazioni e la barra in basso. */
+.interruttore { display:flex; align-items:center; gap:8px; min-height:44px; font-size:14px; }
+.interruttore i { position:relative; width:44px; height:26px; border-radius:26px; background:#7d9490; transition:background .15s; }
+.interruttore i::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:white; transition:transform .15s; }
+.interruttore[aria-checked=true] i { background:var(--acqua); }
+.interruttore[aria-checked=true] i::after { transform:translateX(18px); }
+.assistita { padding-bottom:210px; }
+.assistita .intro, .assistita .gia, .assistita .nota { display:none; }
+.assistita .passo { display:none; }
+.assistita h1 { margin-bottom:20px; }
+.indicato { outline:3px solid #e08a1e; outline-offset:4px; border-radius:16px; }
+@media(prefers-reduced-motion:no-preference) {
+  .indicato { animation:richiama 1.6s ease-in-out infinite; }
+  @keyframes richiama { 50% { outline-color:#ffd063; outline-offset:7px; } }
+}
+@media(max-width:760px) {
+  header { display:grid; grid-template-columns:1fr auto auto; }
+  .interruttore { grid-column:1/-1; justify-self:end; }
+}

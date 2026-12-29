@@ -7,6 +7,8 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Da fare
 
+- [ ] **Assistente (bozza)**: decidere se accenderlo da solo alla prima visita, se ricordare l’animale nel QR e se
+  farlo parlare a voce. Testi in `angular-app/src/app/rotta/consigliere.ts`, disegni in `mascotte.ts`.
 - [ ] **Primaria e medie**: rivedere con la scuola la prima proposta di regole diverse (`perClasse` in
   `angular-app/src/app/rotta/missioni.ts`, 10 missioni; dotazioni D1-D4 in `rotta-core.json`) e decidere se
   alcune missioni vanno tolte alla primaria e se cambiare i giorni richiesti.
@@ -25,6 +27,8 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Fatto
 
+- [x] Bozza dell’assistente: pappagallo, tartaruga, scimmietta o polpo indicano una cosa alla volta. Si accende e si
+  spegne dall’intestazione; tace nella pagina del consiglio (pediatra, scuola, Polizia Postale).
 - [x] Classe scelta per ogni ragazzo insieme all’equipaggio e salvata nel QR (RS9); tolta la schermata «Classe».
 - [x] Regole di partenza e testi di 10 missioni diversi per primaria e medie; con figli in entrambe si vedono tutti e due.
 - [x] Deciso: social dai 14 anni («Da sapere» e guida «Come funziona»).

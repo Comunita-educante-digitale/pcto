@@ -1,11 +1,14 @@
 import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { RdAssistente } from '../../rotta/assistente';
 import { RdAvatar } from '../../rotta/avatar';
 import { RdBarca } from '../../rotta/barca';
 import { RdGuida } from '../../rotta/guida';
 import { RdMedaglia } from '../../rotta/medaglia';
 import { RdPassi } from '../../rotta/passi';
+import { AzioneAssistente, Indicazione, indicazione } from '../../rotta/consigliere';
+import { Animale } from '../../rotta/mascotte';
 import { RdNavigazione, ScoglioSettimana } from '../../rotta/navigazione';
 import { DataService, AppData } from '../../services/data.service';
 import { AreaSegnale, Contatto, RottaCore, RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
@@ -63,7 +66,7 @@ const nuovoViaggio = (): Viaggio => ({tappe:0,vela:0,regali:0,livelli:aree.map((
 const equipaggioIniziale = () => [0,1,3].map(nuovoMarinaio);
 @Component({
   selector: 'app-home',
-  imports: [NgTemplateOutlet, RouterLink, RdAvatar, RdBarca, RdGuida, RdMedaglia, RdNavigazione, RdPassi],
+  imports: [NgTemplateOutlet, RouterLink, RdAssistente, RdAvatar, RdBarca, RdGuida, RdMedaglia, RdNavigazione, RdPassi],
   host: {'(window:popstate)':'indietro($event)','(window:beforeunload)':'primaDiUscire($event)'},
   templateUrl: './home.html',
   styleUrl: './home.css'
@@ -537,6 +540,39 @@ export class Home {
     if (!this.daSalvare || document.activeElement?.matches('a[href^="tel:"]')) return;
     e.preventDefault();
   }
+  /** Assistente acceso o spento, e quale animale. Solo in questa pagina, come tutto il resto. */
+  assistente = false;
+  animale?: Animale;
+  private letti = 0;
+  private detto?: {chiave:string; dice:Indicazione | null};
+  /** Prossima cosa da fare; lo stesso oggetto finché l'indicazione non cambia. */
+  get dice(): Indicazione | null {
+    const [manca] = this.ragazziSenzaClasse;
+    const m = this.viaggio.attiva;
+    const dice = indicazione({
+      fase:this.fase, letti:this.letti, aBordo:this.aBordo, settimanaInCorso:!!m,
+      senzaClasse:manca === undefined ? '' : etichetteCasa(this.gruppo)[manca], classeInVista:manca === this.scelto,
+      aree:this.ambiti.length, domandeAdulti:this.domandeAdulti.length > 0, consiglio:this.segnaliAdulti.consiglio.length > 0,
+      missioni:this.selezione.length, senzaIncarico:this.senzaIncarico, daSalvare:this.daSalvare, attesa:this.attesa, errore:this.errore,
+      settimanaFinita:!!m && this.fase === 'attiva' && this.pronta, scadenza:this.fase === 'attiva' ? this.scadenza : '',
+      pagineLette:this.lette.size > 0, foglioVuoto:this.foglioVuoto, regalo:this.puoiScegliereRegalo, livello:this.areePronte.length > 0
+    });
+    const chiave = JSON.stringify([this.fase,dice]);
+    if (this.detto?.chiave !== chiave) this.detto = {chiave,dice};
+    return this.detto.dice;
+  }
+  assisti(azione:AzioneAssistente) {
+    switch (azione) {
+      case 'avanti': this.letti++; break;
+      case 'scansiona': this.vai('scansione'); break;
+      case 'salpa': this.salpa(); break;
+      case 'missioni': this.apriMissioni(); break;
+      case 'abitudini': this.fineAbitudini(); break;
+      case 'foglio': this.vai('proposta'); break;
+      case 'conferma': this.confermaFoglio(); break;
+      case 'nuove': this.nuoveMissioni(); break;
+    }
+  }
   /** Passi per preparare il foglio; -1 quando la settimana è già in corso. */
   get passo() {
     switch (this.fase) {
@@ -566,6 +602,7 @@ export class Home {
     this.codiceAperto = false;
     this.foglioVuoto = false;
     this.sceso = undefined;
+    if (fase !== this.fase) this.letti = 0;
     this.fase = fase;
     this.vista.markForCheck();
     this.avviso = '';
