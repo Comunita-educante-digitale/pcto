@@ -1,13 +1,17 @@
-"""Registra le frasi dell'assistente con Qwen3-TTS (Apache 2.0), senza servizi a pagamento.
+"""Registra le frasi dell'assistente con voci di bambini inventate, senza servizi a pagamento.
 
     node scripts/voci/frasi.mjs > frasi.json
-    python scripts/voci/genera.py frasi.json public/voce [animale]
+    python scripts/voci/genera.py frasi.json public/voce [animale] [parte/parti]
 
-Servono ffmpeg, 16 GB di RAM e: pip install qwen-tts soundfile scipy faster-whisper
-Le voci sono inventate: `voci.json` le descrive a parole e `riferimenti/` contiene il provino scelto per ognuna,
-creato con il modello VoiceDesign. Non imitano nessuna persona reale.
-Ogni frase viene ritrascritta con Whisper: se le parole non tornano, si registra di nuovo.
-I file gia' presenti non si rifanno; quelli di frasi che non esistono piu' si cancellano.
+Motori (`motore` in voci.json), da installare in due ambienti separati, Python 3.11:
+    voxcpm      pip install voxcpm soundfile scipy faster-whisper torch==2.8.0 torchaudio==2.8.0      (Apache 2.0)
+    chatterbox  pip install chatterbox-tts soundfile scipy faster-whisper "setuptools<81"             (MIT)
+Servono anche ffmpeg e 16 GB di RAM. Senza scheda grafica un animale richiede ore: si puo' dividere, per esempio con 1/3.
+Le voci non appartengono a nessun bambino reale: `voci.json` le descrive a parole e `riferimenti/` contiene il provino
+scelto per ognuna, creato da VoxCPM2 partendo dalla sola descrizione.
+Ogni frase viene ritrascritta con Whisper e se ne misura l'altezza: se le parole non tornano, o la voce
+si allontana da quella del provino, si registra di nuovo.
+I file gia' presenti non si rifanno (per cambiare voce, cancellarli); quelli di frasi che non esistono piu' si cancellano.
 """
 import difflib
 import json
@@ -23,12 +27,11 @@ import numpy as np
 import soundfile as sf
 import torch
 from faster_whisper import WhisperModel
-from qwen_tts import Qwen3TTSModel
 from scipy.signal import resample_poly
 
 QUI = Path(__file__).parent
 VOCI = json.loads((QUI / 'voci.json').read_text(encoding='utf-8'))
-PROVE = 5
+PROVE = 7
 
 
 def parole(testo: str) -> list[str]:
@@ -36,10 +39,35 @@ def parole(testo: str) -> list[str]:
     return re.findall(r'[a-z0-9]+', ''.join(c for c in piano if not unicodedata.combining(c)))
 
 
+def ricampiona(audio: np.ndarray, hz: int, nuovi: int) -> np.ndarray:
+    d = gcd(nuovi, hz)
+    return resample_poly(audio, nuovi // d, hz // d)
+
+
 def ascolta(orecchio: WhisperModel, audio: np.ndarray, hz: int) -> str:
-    d = gcd(16000, hz)
-    pezzi, _ = orecchio.transcribe(resample_poly(audio, 16000 // d, hz // d).astype('float32'), language='it', beam_size=5)
+    pezzi, _ = orecchio.transcribe(ricampiona(audio, hz, 16000).astype('float32'), language='it', beam_size=5)
     return ' '.join(p.text for p in pezzi)
+
+
+def altezza(audio: np.ndarray, hz: int) -> float:
+    """Altezza mediana della voce in Hz (autocorrelazione sui tratti sonori)."""
+    audio = ricampiona(audio, hz, 16000)
+    lungo, passo = 640, 320
+    finestre = [audio[i:i + lungo] for i in range(0, len(audio) - lungo, passo)]
+    forza = np.array([np.sqrt((f ** 2).mean()) for f in finestre])
+    note = []
+    for finestra, f in zip(finestre, forza):
+        if f < forza.max() * 0.15:
+            continue
+        finestra = (finestra - finestra.mean()) * np.hanning(lungo)
+        eco = np.correlate(finestra, finestra, 'full')[lungo - 1:]
+        eco = eco / eco[0] / (1 - np.arange(lungo) / lungo)
+        tratto = eco[32:200]  # da 500 a 80 Hz
+        cime = [k for k in range(1, len(tratto) - 1) if tratto[k - 1] < tratto[k] >= tratto[k + 1]]
+        alte = [k for k in cime if tratto[k] > 0.9 * max(tratto[c] for c in cime)]
+        if alte and tratto[alte[0]] > 0.5:
+            note.append(16000 / (alte[0] + 32))
+    return float(np.median(note)) if note else 0.0
 
 
 def rifinisci(audio: np.ndarray, hz: int) -> np.ndarray:
@@ -58,52 +86,81 @@ def rifinisci(audio: np.ndarray, hz: int) -> np.ndarray:
     return np.concatenate([audio, np.zeros(hz // 10)])
 
 
+def prepara(voce: dict, provino: str):
+    """Carica il motore e restituisce una funzione testo -> (audio, hz)."""
+    if voce['motore'] == 'voxcpm':
+        from voxcpm import VoxCPM
+        modello = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=False)
+        return lambda testo: (modello.generate(
+            text=testo, prompt_wav_path=provino, prompt_text=voce['provino'], reference_wav_path=provino,
+            cfg_value=2.0, inference_timesteps=10), modello.tts_model.sample_rate)
+    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+    try:
+        modello = ChatterboxMultilingualTTS.from_pretrained(device='cpu', t3_model='v3')
+    except TypeError:
+        modello = ChatterboxMultilingualTTS.from_pretrained(device='cpu')
+    return lambda testo: (modello.generate(
+        testo, language_id='it', audio_prompt_path=provino, exaggeration=0.6, cfg_weight=0.4).squeeze().cpu().numpy(), modello.sr)
+
+
+def registra(animale: str, frasi: list, nomi: set, uscita: Path, orecchio: WhisperModel, temporanea: Path) -> list:
+    cartella = uscita / animale
+    cartella.mkdir(parents=True, exist_ok=True)
+    for vecchio in cartella.glob('*.mp3'):
+        if vecchio.name not in nomi:
+            vecchio.unlink()
+    campione, hz_campione = sf.read(QUI / 'riferimenti' / f'{animale}.flac')
+    provino = temporanea / f'{animale}.wav'
+    sf.write(provino, campione, hz_campione)
+    base = VOCI[animale].get('altezza') or altezza(campione, hz_campione)
+    print(animale, f'altezza del provino {base:.0f} Hz', flush=True)
+    parla = prepara(VOCI[animale], str(provino))
+    dubbi = []
+    for n, f in enumerate(frasi):
+        file = cartella / Path(f['file']).name
+        if file.exists():
+            continue
+        attese = parole(f['testo'])
+        migliore = (-9.0, None, 0, '', 0.0)
+        for prova in range(PROVE):
+            torch.manual_seed(1000 * prova + n + 7)
+            np.random.seed(1000 * prova + n + 7)
+            onda, hz = parla(f['testo'])
+            audio = np.asarray(onda, dtype='float64').squeeze()
+            sentite = parole(ascolta(orecchio, audio, hz))
+            voto = difflib.SequenceMatcher(None, ' '.join(attese), ' '.join(sentite)).ratio()
+            ritmo = len(attese) / (len(audio) / hz)
+            if not 1.3 <= ritmo <= 4.6:
+                voto -= 0.2
+            nota = altezza(audio, hz)
+            scarto = 12 * abs(np.log2(max(nota, 1) / base))
+            if scarto > 2:
+                voto -= 0.05 * (scarto - 2)
+            if voto > migliore[0]:
+                migliore = (voto, audio, hz, ' '.join(sentite), nota)
+            if voto >= 0.97:
+                break
+        voto, audio, hz, sentito, nota = migliore
+        grezzo = temporanea / 'frase.wav'
+        sf.write(grezzo, rifinisci(audio, hz), hz)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(grezzo), '-ac', '1', '-ar', '24000',
+                        '-codec:a', 'libmp3lame', '-b:a', '56k', str(file)], check=True)
+        print(animale, f'voto {voto:.2f} prove {prova + 1} {nota:.0f} Hz {len(audio) / hz:.1f} s', f['testo'][:60], flush=True)
+        if voto < 0.93:
+            dubbi.append([animale, f['testo'], sentito, round(voto, 2), round(nota)])
+    return dubbi
+
+
 def main() -> None:
     frasi = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
-    uscita = Path(sys.argv[2])
-    animali = sys.argv[3:] or list(VOCI)
-    modello = Qwen3TTSModel.from_pretrained(
-        'Qwen/Qwen3-TTS-12Hz-1.7B-Base', device_map='cpu', dtype=torch.float32, attn_implementation='sdpa')
+    animali = [a for a in sys.argv[3:] if a in VOCI] or list(VOCI)
+    parte, parti = next((map(int, a.split('/')) for a in sys.argv[3:] if '/' in a), (1, 1))
+    nomi = {Path(f['file']).name for f in frasi}
     orecchio = WhisperModel('medium', device='cpu', compute_type='int8')
     dubbi = []
-    for animale in animali:
-        cartella = uscita / animale
-        cartella.mkdir(parents=True, exist_ok=True)
-        nomi = {Path(f['file']).name for f in frasi}
-        for vecchio in cartella.glob('*.mp3'):
-            if vecchio.name not in nomi:
-                vecchio.unlink()
-        timbro = modello.create_voice_clone_prompt(
-            ref_audio=str(QUI / 'riferimenti' / f'{animale}.flac'), ref_text=VOCI[animale]['presentazione'], x_vector_only_mode=False)
-        for n, f in enumerate(frasi):
-            file = cartella / Path(f['file']).name
-            if file.exists():
-                continue
-            attese = parole(f['testo'])
-            migliore = (-1.0, None, 0, '')
-            for prova in range(PROVE):
-                torch.manual_seed(1000 * prova + n)
-                onde, hz = modello.generate_voice_clone(
-                    text=f['testo'], language='Italian', voice_clone_prompt=timbro, max_new_tokens=60 + 8 * len(attese))
-                audio = np.asarray(onde[0], dtype='float64')
-                sentite = parole(ascolta(orecchio, audio, hz))
-                voto = difflib.SequenceMatcher(None, attese, sentite).ratio()
-                ritmo = len(attese) / (len(audio) / hz)
-                if not 1.3 <= ritmo <= 4.3:
-                    voto -= 0.2
-                if voto > migliore[0]:
-                    migliore = (voto, audio, hz, ' '.join(sentite))
-                if voto >= 0.97:
-                    break
-            voto, audio, hz, sentito = migliore
-            with tempfile.TemporaryDirectory() as temporanea:
-                grezzo = Path(temporanea) / 'a.wav'
-                sf.write(grezzo, rifinisci(audio, hz), hz)
-                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(grezzo), '-ac', '1', '-ar', '24000',
-                                '-codec:a', 'libmp3lame', '-b:a', '56k', str(file)], check=True)
-            print(animale, n + 1, f'voto {voto:.2f} prove {prova + 1}', f['testo'][:60], flush=True)
-            if voto < 0.9:
-                dubbi.append([animale, f['testo'], sentito])
+    with tempfile.TemporaryDirectory() as temporanea:
+        for animale in animali:
+            dubbi += registra(animale, frasi[parte - 1::parti], nomi, Path(sys.argv[2]), orecchio, Path(temporanea))
     print('DA RIASCOLTARE', json.dumps(dubbi, ensure_ascii=False), flush=True)
 
 

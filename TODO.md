@@ -31,7 +31,7 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 - [x] Si parte con un genitore e un figlio; ognuno si può rinominare, aggiungere o togliere. I nomi stanno solo sul foglio e nel QR (formato RSA).
 - [x] Assistente acceso all’apertura; animale e acceso/spento restano nel QR (parte alta del campo dei regali).
-- [x] Pulsante «Ascolta»: 38 frasi per animale registrate con Qwen3-TTS (voci inventate, licenza libera); niente voce del browser.
+- [x] Pulsante «Ascolta»: 38 frasi per animale, tutte voci di bambini inventate, scelte dai provini (Coco, Tina e Nino con VoxCPM2, Otto con Chatterbox; licenze libere); niente voce del browser.
 - [x] Bozza dell’assistente: pappagallo, tartaruga, scimmietta o polpo indicano una cosa alla volta. Si accende e si
   spegne dall’intestazione; tace nella pagina del consiglio (pediatra, scuola, Polizia Postale).
 - [x] Classe scelta per ogni ragazzo insieme all’equipaggio e salvata nel QR (RS9); tolta la schermata «Classe».
