@@ -5,7 +5,7 @@ import { matriceQr } from './qr';
 import { geometriaCasa, schemaCasa, CENTRI_MARCATORI, layoutDiario } from './diario-layout';
 import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, parteDa, perClasse, temi as missioni, unaTantum } from './missioni';
 import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
-import { StatoAssistente, indicazione } from './consigliere';
+import { StatoAssistente, daLeggere, indicazione } from './consigliere';
 import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
 import { classiScuola, fasceFamiglia, leggiAvatar, nuovoMarinaio, scriviAvatar, senzaClasse } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
@@ -458,7 +458,7 @@ describe('Integrazioni dalla guida ai genitori', () => {
 
 describe('Assistente', () => {
   const stato: StatoAssistente = {fase:'equipaggio',letti:0,aBordo:false,settimanaInCorso:false,senzaClasse:'',classeInVista:false,aree:0,
-    domandeAdulti:false,consiglio:false,missioni:0,senzaIncarico:0,daSalvare:false,attesa:false,errore:false,settimanaFinita:false,
+    domandeAdulti:false,consiglio:false,missioni:0,senzaIncarico:0,attesa:false,errore:false,settimanaFinita:false,
     scadenza:'lunedì 4 gennaio',pagineLette:false,foglioVuoto:false,regalo:false,livello:false};
   const dice = (m:Partial<StatoAssistente>) => indicazione({...stato,...m});
   const fasi = ['equipaggio','scelta','abitudini','missioni','proposta','attiva','scansione','verifica','bilancio','esito','livello','altro','trovate'];
@@ -467,6 +467,22 @@ describe('Assistente', () => {
       const d = dice({fase,letti,aree:pieno,missioni:pieno,regalo:!!pieno})!;
       expect(d.testo.length <= 130).toBe(true);
       expect(!!d.bersaglio || !!d.azioni?.length || fase === 'attiva').toBe(true);
+    }
+  });
+  it('la voce legge anche i pulsanti, senza simboli', () => {
+    expect(daLeggere(dice({})!)).toBe('Ciao! Vi guido un passo alla volta. Avete già un foglio compilato? Toccate: No, iniziamo, oppure Sì, ce l’ho.');
+    for (const fase of fasi) for (const pieno of [0,1]) expect(/[«»→]/.test(daLeggere(dice({fase,aree:pieno,missioni:pieno})!))).toBe(false);
+  });
+  it('acceso o spento e animale restano nel QR, insieme ai regali', () => {
+    const f = {inizio:new Date(2027,2,1).getTime(),tappe:16,temi:[0,14],medie:false,taglia:0,vela:0,serie:'G1A000',pagina:0,
+      ruoli:[0,3],prima:senzaRegistro(2),livelli:[0,0,0,0,0,0,0,0],fatte:[2],responsabili:{}};
+    for (const regali of [0,5,65535]) {
+      for (const acceso of [true,false]) for (const animale of acceso ? [1,2,3,4] : [0,1,2,3,4]) {
+        const letto = leggiSemplice(codiceSemplice({...f,regali,aiutante:{animale,acceso}}));
+        expect([letto?.regali,letto?.aiutante]).toEqual([regali,{animale,acceso}]);
+      }
+      const senza = leggiSemplice(codiceSemplice({...f,regali}));
+      expect([senza?.regali,senza?.aiutante]).toEqual([regali,undefined]);
     }
   });
   it('nella pagina del consiglio delicato tace', () => expect(dice({fase:'aiuto'})).toBeNull());

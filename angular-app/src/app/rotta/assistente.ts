@@ -1,5 +1,5 @@
 import { Component, ElementRef, OnDestroy, afterEveryRender, computed, inject, input, model, output, signal } from '@angular/core';
-import { AzioneAssistente, Indicazione } from './consigliere';
+import { AzioneAssistente, Indicazione, daLeggere } from './consigliere';
 import { Animale, RdMascotte, mascotte } from './mascotte';
 
 /**
@@ -9,11 +9,13 @@ import { Animale, RdMascotte, mascotte } from './mascotte';
 @Component({
   selector: 'rd-assistente',
   imports: [RdMascotte],
+  host: { '(window:pagehide)': 'taci()' },
   template: `
     <section aria-label="Assistente">
+      @if (dice(); as d) {
       @if (!animale() || cambia()) {
         <div class="fumetto scelta">
-          <p>Chi vi accompagna?</p>
+          <p>{{ animale() ? 'Chi vi accompagna?' : 'Vi guido io, un passo alla volta. Chi volete con voi?' }}</p>
           <div class="animali">
             @for (m of mascotte; track m.id) {
               <button [attr.aria-label]="m.nome + ', ' + m.specie" [attr.aria-pressed]="animale() === m.id" (click)="scegli(m.id)">
@@ -21,18 +23,29 @@ import { Animale, RdMascotte, mascotte } from './mascotte';
               </button>
             }
           </div>
+          <button class="rinuncia" (click)="animale() ? cambia.set(false) : spegni.emit()">{{ animale() ? 'Annulla' : 'No grazie, facciamo da soli' }}</button>
         </div>
-      } @else if (dice(); as d) {
+      } @else {
         <button class="animale" (click)="cambia.set(true)" [attr.aria-label]="nome() + '. Cambia personaggio'"><rd-mascotte [chi]="animale()!"/></button>
         <div class="fumetto">
           <button class="chiudi" (click)="spegni.emit()" aria-label="Spegni l’assistente">✕</button>
           <p aria-live="polite">{{ d.testo }}</p>
-          @if (d.azioni?.length) {
+          @if (d.azioni?.length || voce()) {
             <div class="azioni">
               @for (a of d.azioni; track a.fai) { <button [class.seconda]="!$first" (click)="azione.emit(a.fai)">{{ a.testo }}</button> }
+              @if (voce()) {
+                <button class="ascolta" (click)="ascolta(d)" [attr.aria-label]="parla() ? 'Ferma la voce' : 'Ascolta la frase'">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    @if (parla()) { <path d="M7 7h10v10H7Z" fill="currentColor"/> }
+                    @else { <path d="M4 10v4h4l5 4V6l-5 4Z" fill="currentColor"/><path d="M16.5 9q2 3 0 6M19 6.5q4 5.5 0 11"/> }
+                  </svg>
+                  @if ((d.azioni?.length ?? 0) < 2) { {{ parla() ? 'Ferma' : 'Ascolta' }} }
+                </button>
+              }
             </div>
           }
         </div>
+      }
       }
     </section>
   `,
@@ -51,10 +64,12 @@ import { Animale, RdMascotte, mascotte } from './mascotte';
     .azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .azioni button { min-height: 44px; padding: 9px 18px; border-radius: 24px; background: #086961; color: #fff; font-weight: 700; font-size: 15px; }
     .azioni .seconda { background: #fff; color: #086961; box-shadow: inset 0 0 0 1px #086961; }
-    .animali { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+    .azioni .ascolta { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; background: #e5f5ef; color: #086961; }
+    .rinuncia { width: 100%; min-height: 44px; margin-top: 4px; background: none; color: #086961; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+    .animali { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
     .animali button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; border: 1px solid #a3c9bf; background: #fbf8ef; font-weight: 650; font-size: 14px; }
     .animali button[aria-pressed=true] { background: #e5f5ef; border-color: #086961; }
-    .animali rd-mascotte { width: 58px; max-width: 100%; }
+    .animali rd-mascotte { width: min(58px, 100%); }
     @media (min-width: 961px) { section { width: 460px; margin: 0 24px 8px auto; } .animale { width: 112px; } }
     @media (max-width: 400px) { .animale { width: 68px; } .fumetto { padding: 11px 12px; } :host { font-size: 15px; } }
     @media (prefers-reduced-motion: no-preference) {
@@ -73,6 +88,10 @@ export class RdAssistente implements OnDestroy {
   readonly nome = computed(() => mascotte.find(m => m.id === this.animale())?.nome ?? '');
 
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Voce italiana installata sul dispositivo; senza, il pulsante non compare. */
+  readonly voce = signal<SpeechSynthesisVoice | undefined>(undefined);
+  readonly parla = signal(false);
+  private frase?: SpeechSynthesisUtterance;
   private indicato?: Element;
   private ultimo?: Indicazione;
   private attesa = 0;
@@ -80,6 +99,43 @@ export class RdAssistente implements OnDestroy {
   constructor() {
     // A ogni aggiornamento della pagina: l'elemento da indicare può essere stato ridisegnato.
     afterEveryRender(() => this.indica());
+    if ('speechSynthesis' in window) {
+      this.cercaVoce();
+      // Molti browser caricano l'elenco delle voci poco dopo l'apertura della pagina.
+      speechSynthesis.addEventListener?.('voiceschanged', this.cercaVoce);
+    }
+  }
+
+  /** Solo voci locali: quelle in rete mandano il testo al produttore del browser. */
+  private readonly cercaVoce = () => {
+    const italiane = speechSynthesis.getVoices().filter(v => v.localService && /^it([-_]|$)/i.test(v.lang));
+    this.voce.set(italiane.find(v => v.default) ?? italiane[0]);
+  };
+
+  ascolta(d: Indicazione): void {
+    const voce = this.voce();
+    if (this.parla() || !voce) {
+      this.taci();
+      return;
+    }
+    const frase = new SpeechSynthesisUtterance(daLeggere(d));
+    frase.voice = voce;
+    frase.lang = 'it-IT';
+    frase.rate = .95;
+    // Ogni animale ha un timbro un po' diverso.
+    frase.pitch = { pappagallo: 1.35, tartaruga: .85, scimmia: 1.15, polpo: .75 }[this.animale() ?? 'scimmia'];
+    frase.onend = frase.onerror = () => { if (this.frase === frase) this.parla.set(false); };
+    this.frase = frase;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(frase);
+    this.parla.set(true);
+  }
+
+  taci(): void {
+    if (!this.frase) return;
+    this.frase = undefined;
+    this.parla.set(false);
+    speechSynthesis.cancel();
   }
 
   scegli(chi: Animale): void {
@@ -95,8 +151,9 @@ export class RdAssistente implements OnDestroy {
       bersaglio?.classList.add('indicato');
       this.indicato = bersaglio;
     } else bersaglio?.classList.add('indicato');
-    if (d === this.ultimo) return;
+    if ((d ?? undefined) === this.ultimo) return;
     this.ultimo = d ?? undefined;
+    this.taci();
     clearTimeout(this.attesa);
     // Prima si vede la schermata nuova, poi ci si sposta sul punto da toccare.
     if (bersaglio) this.attesa = window.setTimeout(() => this.avvicina(bersaglio), 450);
@@ -115,6 +172,8 @@ export class RdAssistente implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.taci();
+    if ('speechSynthesis' in window) speechSynthesis.removeEventListener?.('voiceschanged', this.cercaVoce);
     clearTimeout(this.attesa);
     this.indicato?.classList.remove('indicato');
   }

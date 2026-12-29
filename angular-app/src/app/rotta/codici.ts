@@ -87,6 +87,8 @@ export interface FoglioSemplice {
   totale?: Totale;
   /** Regali per la barca: un bit per accessorio (vedi `regaliBarca`). */
   regali?: number;
+  /** Assistente scelto dalla famiglia. */
+  aiutante?: Aiutante;
   /** Un avatar per ogni ruolo, nello stesso ordine. */
   equipaggio?: AvatarFoglio[];
   /** Livello raggiunto in ciascuna area. */
@@ -169,6 +171,16 @@ export function pagineCasa(temi:number[], n:number, vecchio = false): RigaPagina
   });
 }
 const base36 = (n: number) => n.toString(36).toUpperCase();
+/** `animale`: posto in `mascotte` a partire da 1; 0 se non è stato scelto. */
+export interface Aiutante { animale: number; acceso: boolean }
+/**
+ * L'assistente sta nella parte alta del campo dei regali, che ha spazio libero: non serve un nuovo formato.
+ * 0 = nessuna scelta; 1-4 = acceso con quell'animale; 5-9 = spento (5: senza animale).
+ */
+const scriviAiutante = (a?: Aiutante) => a?.acceso ? a.animale : a ? 5+a.animale : 0;
+const leggiAiutante = (n: number): Aiutante | undefined => n ? {animale:n%5,acceso:n < 5} : undefined;
+const baseRegali = 1 << regaliBarca.length;
+
 function controlloFoglio(s: string): string {
   let valore = 0;
   for (const lettera of s) valore = (valore * 37 + lettera.charCodeAt(0)) % 997;
@@ -193,7 +205,7 @@ export function codiceSemplice(f: FoglioSemplice): string {
     const conClassi = /[1-9]/.test(classi);
     const gia = f.gia ?? [];
     const dati = [conClassi ? 'RS9' : gia.length ? 'RS8' : 'RS7',base36(data),base36(f.tappe),selezione,base36(opzioni),ruoli,
-      f.serie,base36(f.pagina ?? 0),base36(f.regali ?? 0).padStart(4,'0'),
+      f.serie,base36(f.pagina ?? 0),base36((f.regali ?? 0)+scriviAiutante(f.aiutante)*baseRegali).padStart(4,'0'),
       equipaggio,base36(livelli).padStart(4,'0'),scriviFatte(f.fatte ?? []),...(gia.length || conClassi ? [scriviFatte(gia)] : []),...(conClassi ? [classi] : []),incarichi || 'X',
       scriviStorico(storico,totale) || '0'].join('-');
     return dati+'-'+controlloFoglio(dati);
@@ -288,7 +300,8 @@ function leggiCasa(s:string): FoglioSemplice | null {
   const ruoli = [...parti[5]].map(c => parseInt(c,36));
   const n = ruoli.length;
   const pagina = Number(parti[7]);
-  const regali = parseInt(parti[8],36);
+  const regali = parseInt(parti[8],36) % baseRegali;
+  const segnoAiutante = Math.floor(parseInt(parti[8],36)/baseRegali);
   const sommaLivelli = parseInt(parti[10],36);
   const fatte = leggiFatte(parti[11]);
   const passato = leggiStorico(parti[13],n);
@@ -296,7 +309,7 @@ function leggiCasa(s:string): FoglioSemplice | null {
   if (pagina >= pagineCasa(f.temi,n).length || [...fatte,...gia].some(id => id >= numeroMissioni)) return null;
   if (passato.storico.length+(passato.totale?.settimane ?? 0) > f.tappe) return null;
   // Un regalo per settimana conclusa; il foglio compilato può già contenere quello della settimana stessa.
-  if (!(regali < 1 << regaliBarca.length) || contaRegali(regali) > f.tappe+1) return null;
+  if (segnoAiutante > 9 || contaRegali(regali) > f.tappe+1) return null;
   const equipaggio = parti[9].match(/.../g)!.map(leggiAvatar);
   if (equipaggio.some(a => !a)) return null;
   if (versione >= 9 && (classi.length !== n || classi.some(c => !(c < classiScuola.length)))) return null;
@@ -306,7 +319,7 @@ function leggiCasa(s:string): FoglioSemplice | null {
   const incarichi = parti[12] === 'X' ? '' : parti[12];
   if (incarichi.length !== singole.length || [...incarichi].some(c => c !== 'A' && Number(c) >= n)) return null;
   const responsabili = Object.fromEntries(singole.flatMap((id,i) => incarichi[i] === 'A' ? [] : [[id,Number(incarichi[i])]]));
-  return {...f,ruoli,pagina,serie:parti[6],prima:senzaRegistro(n),regali,
+  return {...f,ruoli,pagina,serie:parti[6],prima:senzaRegistro(n),regali,aiutante:leggiAiutante(segnoAiutante),
     equipaggio:equipaggio as AvatarFoglio[],livelli,fatte,gia,responsabili,...passato,vecchio:undefined};
 }
 

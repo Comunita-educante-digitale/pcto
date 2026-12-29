@@ -8,12 +8,12 @@ import { RdGuida } from '../../rotta/guida';
 import { RdMedaglia } from '../../rotta/medaglia';
 import { RdPassi } from '../../rotta/passi';
 import { AzioneAssistente, Indicazione, indicazione } from '../../rotta/consigliere';
-import { Animale } from '../../rotta/mascotte';
+import { Animale, mascotte } from '../../rotta/mascotte';
 import { RdNavigazione, ScoglioSettimana } from '../../rotta/navigazione';
 import { DataService, AppData } from '../../services/data.service';
 import { AreaSegnale, Contatto, RottaCore, RottaCoreService, cercaParoleSegnale } from '../../rotta/core';
 
-import { FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, pagineCasa, codiceSemplice } from '../../rotta/codici';
+import { Aiutante, FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, Totale, comprimiStorico, leggiSemplice, senzaRegistro, maxCasa, ruoliCasa, rigaCasa, etichetteCasa, pagineCasa, codiceSemplice } from '../../rotta/codici';
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
 import { Aspetto, FasciaScuola, Marinaio, classiScuola, eRagazzo, fasceFamiglia, senzaClasse, gradi, grado, nuovoMarinaio, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
 import { aree, areeDaCategoria, areaDi, daSapere, generate, isole, missioniArea, parteDa, perClasse, temi, unaTantum } from '../../rotta/missioni';
@@ -540,11 +540,20 @@ export class Home {
     if (!this.daSalvare || document.activeElement?.matches('a[href^="tel:"]')) return;
     e.preventDefault();
   }
-  /** Assistente acceso o spento, e quale animale. Solo in questa pagina, come tutto il resto. */
-  assistente = false;
+  /** Assistente: acceso quando si apre il sito. La scelta della famiglia sta nel QR, come tutto il resto. */
+  assistente = true;
   animale?: Animale;
   private letti = 0;
   private detto?: {chiave:string; dice:Indicazione | null};
+  private get aiutante(): Aiutante | undefined {
+    const animale = mascotte.findIndex(m => m.id === this.animale)+1;
+    return animale || !this.assistente ? {animale,acceso:this.assistente} : undefined;
+  }
+  private riprendiAssistente(a?: Aiutante) {
+    if (!a) return;
+    this.assistente = a.acceso;
+    this.animale = mascotte[a.animale-1]?.id;
+  }
   /** Prossima cosa da fare; lo stesso oggetto finché l'indicazione non cambia. */
   get dice(): Indicazione | null {
     const [manca] = this.ragazziSenzaClasse;
@@ -553,7 +562,7 @@ export class Home {
       fase:this.fase, letti:this.letti, aBordo:this.aBordo, settimanaInCorso:!!m,
       senzaClasse:manca === undefined ? '' : etichetteCasa(this.gruppo)[manca], classeInVista:manca === this.scelto,
       aree:this.ambiti.length, domandeAdulti:this.domandeAdulti.length > 0, consiglio:this.segnaliAdulti.consiglio.length > 0,
-      missioni:this.selezione.length, senzaIncarico:this.senzaIncarico, daSalvare:this.daSalvare, attesa:this.attesa, errore:this.errore,
+      missioni:this.selezione.length, senzaIncarico:this.senzaIncarico, attesa:this.attesa, errore:this.errore,
       settimanaFinita:!!m && this.fase === 'attiva' && this.pronta, scadenza:this.fase === 'attiva' ? this.scadenza : '',
       pagineLette:this.lette.size > 0, foglioVuoto:this.foglioVuoto, regalo:this.puoiScegliereRegalo, livello:this.areePronte.length > 0
     });
@@ -735,7 +744,7 @@ export class Home {
     const m = this.viaggio.attiva!;
     return {ruoli:m.ruoli, serie:m.serie, temi:m.temi ?? [m.tema], medie:m.medie, taglia:m.taglia, inizio:m.inizio,
       prima:senzaRegistro(m.ruoli?.length), storico:m.storico, totale:m.totale,
-      tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela, regali:this.viaggio.regali ?? 0,
+      tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela, regali:this.viaggio.regali ?? 0, aiutante:this.aiutante,
       // Se la settimana è già chiusa, la copia compilata riparte da prima: rileggerla non conta due volte.
       equipaggio:m.equipaggio?.map((x,p) => ({...x,punti:m.apertura?.punti[p] ?? x.punti})),
       livelli:this.viaggio.livelli, fatte:m.apertura?.fatte ?? this.viaggio.fatte, gia:this.viaggio.gia, responsabili:m.responsabili};
@@ -858,6 +867,7 @@ export class Home {
   }
   verifica(f:FoglioSemplice, foto = false) {
     this.lettura = {...f};
+    this.riprendiAssistente(f.aiutante);
     this.daFoto = foto;
     if (!foto) this.segni = senzaRegistro(f.ruoli?.length);
     const attiva = this.viaggio.attiva;
@@ -954,7 +964,7 @@ export class Home {
       this.foglioVuoto = true;
       return;
     }
-    const {tappe,vela,pagina,regali,livelli,fatte,gia,equipaggio,vecchio,...m} = this.lettura!;
+    const {tappe,vela,pagina,aiutante,regali,livelli,fatte,gia,equipaggio,vecchio,...m} = this.lettura!;
     // Il foglio può essere di un'altra famiglia: le risposte non passano dall'una all'altra.
     if (this.lettura!.serie !== this.viaggio.attiva?.serie) this.dimentica();
     this.regaloSettimana = -1;

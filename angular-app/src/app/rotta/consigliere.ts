@@ -18,7 +18,6 @@ export interface StatoAssistente {
   consiglio: boolean;
   missioni: number;
   senzaIncarico: number;
-  daSalvare: boolean;
   attesa: boolean;
   errore: boolean;
   settimanaFinita: boolean;
@@ -34,6 +33,12 @@ export interface Indicazione {
   /** Selettore del punto da toccare. */
   bersaglio?: string;
   azioni?: { testo: string; fai: AzioneAssistente }[];
+}
+
+/** Testo per la voce: senza frecce e virgolette, con i pulsanti del fumetto per chi non legge ancora. */
+export function daLeggere(d: Indicazione): string {
+  const pulsanti = (d.azioni ?? []).map(a => a.testo).join(', oppure ');
+  return (d.testo+(pulsanti ? ` Toccate: ${pulsanti}.` : '')).replace(/[«»→]/g,'').replace(/\s+([.,!?])/g,'$1').replace(/\s+/g,' ').trim();
 }
 
 export function indicazione(s: StatoAssistente): Indicazione | null {

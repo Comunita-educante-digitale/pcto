@@ -7,8 +7,8 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Da fare
 
-- [ ] **Assistente (bozza)**: decidere se accenderlo da solo alla prima visita, se ricordare l’animale nel QR e se
-  farlo parlare a voce. Testi in `angular-app/src/app/rotta/consigliere.ts`, disegni in `mascotte.ts`.
+- [ ] **Assistente (bozza)**: farlo provare a un paio di famiglie e rivedere i testi in
+  `angular-app/src/app/rotta/consigliere.ts` (disegni in `mascotte.ts`).
 - [ ] **Primaria e medie**: rivedere con la scuola la prima proposta di regole diverse (`perClasse` in
   `angular-app/src/app/rotta/missioni.ts`, 10 missioni; dotazioni D1-D4 in `rotta-core.json`) e decidere se
   alcune missioni vanno tolte alla primaria e se cambiare i giorni richiesti.
@@ -27,6 +27,8 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Fatto
 
+- [x] Assistente acceso all’apertura; animale e acceso/spento restano nel QR (parte alta del campo dei regali).
+- [x] Pulsante «Ascolta»: legge la frase e i pulsanti con le voci italiane installate sul dispositivo.
 - [x] Bozza dell’assistente: pappagallo, tartaruga, scimmietta o polpo indicano una cosa alla volta. Si accende e si
   spegne dall’intestazione; tace nella pagina del consiglio (pediatra, scuola, Polizia Postale).
 - [x] Classe scelta per ogni ragazzo insieme all’equipaggio e salvata nel QR (RS9); tolta la schermata «Classe».

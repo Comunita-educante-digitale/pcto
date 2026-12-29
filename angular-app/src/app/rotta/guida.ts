@@ -18,7 +18,7 @@ import { Component, ElementRef, viewChild } from '@angular/core';
         </ol>
         <h3>Domande comuni</h3>
         <details><summary>Dove restano i nostri dati?</summary>
-          <p>Nel foglio. Il QR contiene missioni, abitudini che avevate già, giorni segnati, livelli, regali e avatar, con ruoli e classi, senza nomi. Le risposte alle domande per gli adulti non ci finiscono mai. Il sito non usa registrazione e non invia i vostri fogli a un server.</p></details>
+          <p>Nel foglio. Il QR contiene missioni, abitudini che avevate già, assistente, giorni segnati, livelli, regali e avatar, con ruoli e classi, senza nomi. Le risposte alle domande per gli adulti non ci finiscono mai. Il sito non usa registrazione e non invia i vostri fogli a un server.</p></details>
         <details><summary>Abbiamo chiuso la pagina: è perso tutto?</summary>
           <p>No, se avete il foglio o il file scaricato: toccate «Scansiona il foglio» o «Carica Word o PDF» e riprendete da lì. Si perdono solo le modifiche fatte dopo l’ultimo documento scaricato.</p></details>
         <details><summary>Abbiamo dimenticato un giorno</summary>
