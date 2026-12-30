@@ -343,8 +343,11 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
 .segni { display:flex; gap:8px; font-size:13px; }
 .tema rd-medaglia { width:32px; }
 .avanzamento { font-size:13px; color:#4c6267; padding-inline:6px; }
-.avanzamento i { display:block; height:6px; border-radius:6px; background:#dfe6dd; overflow:hidden; margin-top:3px; }
+.avanzamento i { display:block; position:relative; height:6px; border-radius:6px; background:#dfe6dd; overflow:hidden; margin-top:3px; }
 .avanzamento b { display:block; height:100%; background:var(--acqua); border-radius:6px; }
+/* La parte chiara è quello che la famiglia faceva già. */
+.avanzamento .chiara { position:absolute; inset:0 auto 0 0; background:#7fc3b3; }
+.vostre { display:block; color:var(--acqua); }
 .sali { background:#ffd063; border-radius:14px; padding:10px 12px; font-size:14px; line-height:1.3; font-weight:750; }
 .sali:hover { background:#ffc23a; }
 .pronta { background:#fff7df; }

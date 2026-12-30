@@ -30,6 +30,8 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Fatto
 
+- [x] Il questionario iniziale fa avanzare le aree: quello che la famiglia fa già conta per il livello (parte chiara della
+  barra), non si propone e non si richiede. Per la medaglia serve almeno una missione fatta insieme.
 - [x] Questionario iniziale dopo gli avatar: dodici cose importanti dalle Raccomandazioni di Milano, poi il consiglio su
   una o due missioni con cui cominciare. Le domande per gli adulti restano dopo la scelta delle aree.
 - [x] Ogni missione dice cosa si fa e quando si segna il cerchio, sullo schermo e sul foglio. Se non riesce, si rilegge

@@ -34,7 +34,7 @@ import { Component, ElementRef, viewChild } from '@angular/core';
         <details><summary>Da che età i social?</summary>
           <p>Dai 14 anni: è la nostra indicazione ed è anche l’età in cui la legge italiana permette di iscriversi da soli.</p></details>
         <details><summary>Che cosa sono i livelli?</summary>
-          <p>Ogni area parte dal livello 0. Quando avete superato almeno il 70% delle sue missioni, senza contare le cose che facevate già, potete passare al livello successivo: arrivano una medaglia, un pezzo nuovo per la barca e altre missioni.</p></details>
+          <p>Ogni area parte dal livello 0. Quando almeno il 70% delle sue missioni è a posto potete passare al livello successivo: arrivano una medaglia, un pezzo nuovo per la barca e altre missioni. Contano anche le cose che facevate già, che avete segnato nel questionario iniziale, ma per la medaglia serve almeno una missione fatta insieme.</p></details>
         <details><summary>Di chi sono le voci dell’assistente?</summary>
           <p>Di nessuno: sembrano bambini, ma sono voci artificiali, inventate con due programmi liberi (VoxCPM2 e Chatterbox). Nessun bambino è stato registrato. Gli audio stanno nel sito: ascoltarli non manda niente a nessun altro.</p></details>
         <button class="fine" (click)="finestra.close()">Ho capito</button>

@@ -78,27 +78,51 @@ export function missioniLivello(area: number, livello: number, fatte: number[]):
 
 export interface Avanzamento {
   livello: number;
+  /** Missioni a posto: quelle superate e quelle che la famiglia faceva già. */
   fatte: number;
+  /** Quante di queste la famiglia le faceva già. */
+  vostre: number;
   servono: number;
   totale: number;
   pronta: boolean;
+  /** Basterebbe quello che fate già, ma per la medaglia serve almeno una missione fatta insieme. */
+  mancaUna: boolean;
   /** Parte del cammino verso il livello successivo, da 0 a 100. */
   percento: number;
+  /** La parte di quel cammino che la famiglia faceva già. */
+  percentoVostre: number;
 }
-/** `gia`: cose che la famiglia faceva già. Non si propongono e non contano: il livello si calcola su ciò che resta. */
+/**
+ * `gia`: cose che la famiglia faceva già. Non si propongono, ma fanno avanzare l'area. Da sole non bastano per la
+ * medaglia, a meno che nell'area non resti più niente da provare.
+ */
 export function avanzamento(area: number, livello: number, fatte: number[], gia: number[] = []): Avanzamento {
-  if (livello >= livelloMassimo) return {livello,fatte:0,servono:0,totale:0,pronta:false,percento:100};
-  const missioni = missioniLivello(area,livello,[...fatte,...gia]).filter(id => fatte.includes(id) || !gia.includes(id));
-  const n = missioni.filter(id => fatte.includes(id)).length;
+  if (livello >= livelloMassimo) {
+    return {livello,fatte:0,vostre:0,servono:0,totale:0,pronta:false,mancaUna:false,percento:100,percentoVostre:0};
+  }
+  const missioni = missioniLivello(area,livello,pronteDa(fatte,gia));
+  const superate = missioni.filter(id => fatte.includes(id)).length;
+  const vostre = missioni.filter(id => gia.includes(id) && !fatte.includes(id)).length;
+  const n = superate+vostre;
   // Il margine evita che 0,7 × 10 diventi 7,000000001.
   const servono = Math.ceil(missioni.length*sogliaLivello - 1e-9);
-  return {livello,fatte:n,servono,totale:missioni.length,pronta:n >= servono,percento:servono ? Math.min(100,Math.round(100*n/servono)) : 100};
+  const pronta = n >= servono && (superate > 0 || n === missioni.length);
+  const mancaUna = n >= servono && !pronta;
+  const parte = (k: number) => Math.min(mancaUna ? 90 : 100,Math.round(100*k/servono));
+  return {livello,fatte:n,vostre,servono,totale:missioni.length,pronta,mancaUna,percento:parte(n),percentoVostre:parte(vostre)};
 }
+
+/**
+ * Una tantum da cui nasce una missione di ogni giorno. Per queste due la voce «lo fate già» descrive proprio
+ * l'abitudine quotidiana (telefoni fuori dalle camere, giochi adatti): riproporla sarebbe chiedere una cosa già fatta.
+ */
+const abitudineCompresa = [14, 11];
+const pronteDa = (fatte: number[], gia: number[]) => [...fatte,...gia.filter(id => !abitudineCompresa.includes(id))];
 
 /** Missioni da proporre per un’area: prima le nate e le nuove del livello, poi quelle rimaste dai livelli precedenti. */
 export function proposteArea(area: number, livello: number, fatte: number[], gia: number[] = []): number[] {
-  // Se la stazione di ricarica c’era già, nasce comunque la missione che controlla se funziona.
-  const pronte = [...fatte,...gia];
+  // Se l’orario deciso insieme c’era già, nasce comunque la missione che controlla se regge.
+  const pronte = pronteDa(fatte,gia);
   const figlie = nate(pronte).filter(id => missioniArea(area).includes(id));
   const livelli = Array.from({length:Math.min(livello,livelloMassimo-1)+1},(_,k) => k).reverse()
     .flatMap(k => missioniLivello(area,k,pronte));

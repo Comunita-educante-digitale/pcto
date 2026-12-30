@@ -163,7 +163,9 @@ export class Home {
   get gruppiAbitudini() {
     const viste = new Set<number>();
     return this.daChiedere.map(area => {
-      const voci = abitudiniArea(area,this.viaggio.livelli[area],this.viaggio.fatte,this.soloNuove).filter(id => !viste.has(id));
+      // Quello che abbiamo appena chiesto nel questionario iniziale non si chiede due volte.
+      const voci = abitudiniArea(area,this.viaggio.livelli[area],this.viaggio.fatte,this.soloNuove)
+        .filter(id => !viste.has(id) && (this.abitudiniPrima || !this.essenziale(id)));
       voci.forEach(id => viste.add(id));
       return {area,voci,segnate:voci.filter(id => this.viaggio.gia.includes(id)).length};
     }).filter(g => g.voci.length);
@@ -272,7 +274,9 @@ export class Home {
     return this.urgente ? [...nazionali,...locali] : [...locali,...nazionali];
   }
   /** Aree scelte in cui la famiglia fa già tutto: si può salire senza nuove missioni. */
-  get giaPronte() { return this.ambiti.filter(a => this.avanti(a).pronta && !this.avanti(a).totale); }
+  get giaPronte() { return this.ambiti.filter(a => this.leFateTutte(a)); }
+  /** Nell’area non resta niente da provare: si sale con quello che la famiglia faceva già. */
+  leFateTutte(a:number) { const x = this.avanti(a); return x.pronta && x.vostre === x.totale; }
   /** Abitudini segnate nelle aree aperte: si vedono, ma non si propongono. */
   get giaNostre() {
     const gruppi = this.filtro < 0 ? this.ambiti : [this.filtro];

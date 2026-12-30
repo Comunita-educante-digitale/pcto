@@ -294,18 +294,30 @@ describe('Cosa fate già', () => {
   it('ogni missione di partenza e di livello ha la sua abitudine; le nate no', () => {
     missioni.forEach((_,id) => expect(id in abitudini).toBe(!Object.values(generate).includes(id)));
   });
-  it('non ripropone ciò che si fa già e calcola il livello su ciò che resta', () => {
+  it('non ripropone ciò che si fa già e lo conta nel livello', () => {
     const cinque = aree[3].proposte;
     expect(proposteArea(3,0,[],[cinque[0]]).includes(cinque[0])).toBe(false);
-    expect(avanzamento(3,0,[],cinque.slice(0,3)).servono).toBe(2);
-    expect(avanzamento(3,0,[],cinque.slice(0,3)).pronta).toBe(false);
-    expect(avanzamento(3,0,cinque.slice(3),cinque.slice(0,3)).pronta).toBe(true);
-    const tutte = avanzamento(3,0,[],cinque);
-    expect([tutte.pronta,tutte.percento,tutte.totale]).toEqual([true,100,0]);
+    const a = avanzamento(3,0,[],cinque.slice(0,3));
+    expect([a.fatte,a.vostre,a.servono,a.pronta,a.mancaUna]).toEqual([3,3,4,false,false]);
+    expect(avanzamento(3,0,[cinque[3]],cinque.slice(0,3)).pronta).toBe(true);
   });
-  it('se la stazione di ricarica c’è già, propone di controllare se funziona', () => {
-    const proposte = proposteArea(1,0,[],[14]);
-    expect([proposte.includes(14),proposte.includes(39)]).toEqual([false,true]);
+  it('per la medaglia serve una missione fatta insieme, se ne resta almeno una', () => {
+    const cinque = aree[3].proposte;
+    const quasi = avanzamento(3,0,[],cinque.slice(0,4));
+    expect([quasi.pronta,quasi.mancaUna,quasi.percento]).toEqual([false,true,90]);
+    const tutte = avanzamento(3,0,[],cinque);
+    expect([tutte.pronta,tutte.percento,tutte.vostre,tutte.totale]).toEqual([true,100,5,5]);
+  });
+  it('il questionario iniziale fa già avanzare le aree', () => {
+    const tutto = vociEssenziali.map(v => v.id);
+    aree.forEach((x,a) => expect(avanzamento(a,0,[],tutto).vostre).toBe(x.proposte.filter(id => tutto.includes(id)).length));
+    expect(avanzamento(0,0,[],[7,8]).fatte).toBe(2);
+  });
+  it('se i telefoni restano già fuori dalle camere non lo richiede; l’orario invece si controlla', () => {
+    const sonno = proposteArea(1,0,[],[14]);
+    expect([sonno.includes(14),sonno.includes(39)]).toEqual([false,false]);
+    expect(proposteArea(1,0,[14],[]).includes(39)).toBe(true);
+    expect(proposteArea(0,0,[],[7]).includes(40)).toBe(true);
   });
   it('chiede le missioni fino al livello raggiunto, o solo quelle nuove', () => {
     expect(abitudiniArea(0,0,[7])).toEqual([16,6,8,29,2]);

@@ -191,7 +191,7 @@
         @case ('scelta') {
           <p class="sopra">Le missioni della settimana</p>
           <h1 tabindex="-1">Cosa vorreste migliorare <em>in famiglia?</em></h1>
-          <p class="intro">Scegliete una o più aree. Nel passo dopo vedrete le missioni da provare insieme.</p>
+          <p class="intro">Scegliete una o più aree. {{viaggio.gia.length ? 'Quello che fate già è contato nelle barre: vi proporremo solo il resto.' : 'Nel passo dopo vedrete le missioni da provare insieme.'}}</p>
           @if (consigli.length) {
             <p class="suggerita">⭐ Vi consigliamo:
               @for (v of consigli; track v.id) { <strong>{{v.m.titolo}}</strong>{{$last ? '.' : ' e '}} }
@@ -217,8 +217,14 @@
                   @if (ambiti.includes(i)) { <span class="spunta" aria-hidden="true">✓</span> }
                 </button>
                 <div class="avanzamento">
-                  <span>{{passo.totale ? 'Livello '+passo.livello+' · '+passo.fatte+' di '+passo.servono+' per il '+(passo.livello+1) : 'Livello '+passo.livello+(passo.pronta ? ' · le fate già tutte' : ' · completata')}}</span>
-                  <i aria-hidden="true"><b [style.width.%]="passo.percento"></b></i>
+                  <span>Livello {{passo.livello}} ·
+                    @if (!passo.totale) { completata }
+                    @else if (leFateTutte(i)) { le fate già tutte }
+                    @else if (passo.mancaUna) { ci siete quasi: manca una missione da fare insieme }
+                    @else { {{passo.fatte}} di {{passo.servono}} per il {{passo.livello+1}} }
+                    @if (passo.vostre && !leFateTutte(i)) { <span class="vostre">✓ {{passo.vostre}} già {{passo.vostre === 1 ? 'vostra' : 'vostre'}}</span> }
+                  </span>
+                  <i aria-hidden="true"><b [style.width.%]="passo.percento"></b><b class="chiara" [style.width.%]="passo.percentoVostre"></b></i>
                 </div>
                 @if (passo.pronta) {
                   <button class="sali" (click)="passaLivello(i)">＋ Siete pronti? Passate al livello {{passo.livello+1}}</button>
