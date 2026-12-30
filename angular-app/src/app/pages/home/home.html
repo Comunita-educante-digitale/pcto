@@ -151,13 +151,13 @@
           <small class="nota">Dalle Raccomandazioni di Milano per il benessere e la sicurezza digitale (2024). Per sonno e pasti il documento rimanda alle indicazioni dei pediatri. Non è un voto: serve solo a scegliere da dove partire.</small>
           <div class="passo">
             <span role="status">{{quanteEssenziali}} su {{totaleEssenziali}} ci sono già</span>
-            <button class="primario" (click)="fineSondaggio()">Vedi il consiglio →</button>
+            <button class="primario" (click)="fineSondaggio()">Continua →</button>
           </div>
         }
         @case ('consigliate') {
           <p class="sopra">Il nostro consiglio</p>
           @if (consigli.length) {
-            <h1 tabindex="-1">Cominciate <em>da qui</em></h1>
+            <h1 tabindex="-1">Perché <em>{{consigli.length === 1 ? 'questa' : 'queste due'}}</em></h1>
             <p class="intro">{{consigli.length === 1 ? 'Tra le cose importanti ne manca una sola.' : 'Tra le cose importanti che mancano, queste sono le prime.'}} Potete accettare il consiglio o scegliere voi.</p>
             @for (v of consigli; track v.id) {
               <article class="consigliata">
@@ -169,7 +169,7 @@
               </article>
             }
             <button class="primario" (click)="accettaConsigli()">{{consigli.length === 1 ? 'Sì, proviamo questa →' : 'Sì, proviamo queste →'}}</button>
-            <button class="link" (click)="vai('scelta')">Scegliamo noi un’area</button>
+            <button class="link" (click)="vai('scelta')">Torna alle aree</button>
           } @else {
             <h1 tabindex="-1">Le cose importanti <em>ci sono già</em></h1>
             <p class="intro">Complimenti! Ora scegliete voi cosa migliorare: ci sono altre missioni in otto aree.</p>
@@ -196,6 +196,8 @@
             <p class="suggerita">⭐ Vi consigliamo:
               @for (v of consigli; track v.id) { <strong>{{v.m.titolo}}</strong>{{$last ? '.' : ' e '}} }
               <button class="link" (click)="vai('consigliate')">Vedi perché</button></p>
+          } @else {
+            <p class="suggerita">⭐ Complimenti: le cose importanti ci sono già tutte. Ora scegliete voi.</p>
           }
           @if (viaggio.attiva?.segni) { <p class="legenda-segni">Settimana scorsa: 🏅 missioni riuscite · ☠️ da riprovare</p> }
           <div class="griglia">
@@ -206,6 +208,7 @@
                 <button class="tema" [attr.aria-pressed]="ambiti.includes(i)" (click)="alternaArea(i)">
                   <span class="icona"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path [attr.d]="t.simbolo"/></svg></span>
                   <span class="nome">{{t.titolo}}
+                    @if (areaConsigliata(i)) { <span class="badge importante">⭐ Consigliata</span> }
                     @if (segni.riuscite || segni.daRifare) {
                       <span class="segni">
                         @if (segni.riuscite) { <span role="img" [attr.aria-label]="'Missioni riuscite: '+segni.riuscite">🏅 {{segni.riuscite}}</span> }
@@ -222,7 +225,7 @@
                     @else if (leFateTutte(i)) { le fate già tutte }
                     @else if (passo.mancaUna) { ci siete quasi: manca una missione da fare insieme }
                     @else { {{passo.fatte}} di {{passo.servono}} per il {{passo.livello+1}} }
-                    @if (passo.vostre && !leFateTutte(i)) { <span class="vostre">✓ {{passo.vostre}} già {{passo.vostre === 1 ? 'vostra' : 'vostre'}}</span> }
+                    @if (passo.vostre && !leFateTutte(i)) { <span class="vostre">👍 {{passo.vostre}} già {{passo.vostre === 1 ? 'vostra' : 'vostre'}}</span> }
                   </span>
                   <i aria-hidden="true"><b [style.width.%]="passo.percento"></b><b class="chiara" [style.width.%]="passo.percentoVostre"></b></i>
                 </div>
@@ -303,11 +306,31 @@
             }
           </div>
           @if (giaNostre.length) {
-            <p class="fatte"><strong>✓ Lo fate già, quindi non lo proponiamo:</strong> @for (id of giaNostre; track id) { {{abitudini[id]}}{{$last ? '.' : ' · '}} }</p>
+            <section class="gia-vostre" aria-labelledby="titolo-vostre">
+              <h2 id="titolo-vostre">👍 Queste le fate già</h2>
+              <p>Contano già per il livello. Se volete, potete provarne una comunque.</p>
+              <div class="proposte">
+                @for (id of giaNostre; track id) {
+                  @let m = scheda(id);
+                  @let scelta = selezione.includes(id);
+                  <article class="nostra" [class.scelta]="scelta">
+                    <span class="pollice" aria-hidden="true">👍</span>
+                    <div>
+                      @if (segnoMissione(id) === 'medaglia') { <span class="segno">🏅 Riuscita!</span> }
+                      <strong>{{m.titolo}}</strong>
+                      <span>{{abitudini[id]}}.</span>
+                      @if (scelta) { <small class="quando">{{m.gesto}} <b>{{m.una ? 'È fatta quando' : 'Segno il cerchio se'}}</b> {{m.cerchio}}.</small> }
+                      <button [attr.aria-pressed]="scelta" [attr.aria-label]="(scelta ? 'Togli dalla settimana: ' : 'Prova comunque questa missione: ')+m.titolo"
+                        [disabled]="selezione.length >= 6 && !scelta" (click)="scegli(id)">{{scelta ? 'Scelta per questa settimana · Togli' : 'Prova comunque questa missione'}}</button>
+                    </div>
+                  </article>
+                }
+              </div>
+            </section>
           }
           <button class="link" (click)="chiedi(ambiti,false,true)">Cambia cosa fate già</button>
           @if (giaABordo.length) {
-            <p class="fatte"><strong>✓ Già fatte, una volta per tutte:</strong> @for (id of giaABordo; track id) { {{temi[id].missione}}{{$last ? '.' : ' · '}} }</p>
+            <p class="fatte"><strong>🏅 Già fatte, una volta per tutte:</strong> @for (id of giaABordo; track id) { {{temi[id].missione}}{{$last ? '.' : ' · '}} }</p>
           }
           <div class="passo">
             <span role="status">{{selezione.length === 0 ? 'Toccate almeno una missione' : selezione.length === 6 ? '6 su 6: per cambiare, toglietene una' : selezione.length+' su 6 scelte'}}</span>
@@ -809,7 +832,7 @@
 <ng-template #gruppi>
           @for (g of gruppiAbitudini; track g.area) {
             <details class="gruppo" [open]="gruppiAbitudini.length < 3 || $first">
-              <summary>{{aree[g.area].titolo}}@if (g.segnate) { <span class="segno">✓ {{g.segnate}} {{g.segnate === 1 ? 'già vostra' : 'già vostre'}}</span> }</summary>
+              <summary>{{aree[g.area].titolo}}@if (g.segnate) { <span class="segno">👍 {{g.segnate}} {{g.segnate === 1 ? 'già vostra' : 'già vostre'}}</span> }</summary>
               @for (id of g.voci; track id) {
                 <button class="abitudine" [attr.aria-pressed]="viaggio.gia.includes(id)" (click)="segnaGia(id)">{{abitudini[id]}}</button>
               }

@@ -17,9 +17,9 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
   regola del consiglio e messaggi sono in `angular-app/public/rotta-core.json` (`domande_segnale`, `segnali`,
   `approfondimenti_adulti`); l’abbinamento alle aree in `angular-app/src/app/rotta/abitudini.ts`.
   Sono ipotesi, non uno strumento clinico.
-- [ ] **Questionario iniziale**: far rivedere alla scuola e al pediatra le dodici voci e l’ordine dei consigli
-  (`essenziali`, `primaDaSistemare`, `primaOgniGiorno` in `angular-app/src/app/rotta/abitudini.ts`). Restano fuori i
-  punti 6 (competenze), 7 (compiti su Internet) e 8 (collaborazione tra scuola e pediatri).
+- [ ] **Questionario iniziale**: far rivedere alla scuola e al pediatra le quattordici voci e l’ordine dei consigli
+  (`essenziali`, `primaDaSistemare`, `primaOgniGiorno` in `angular-app/src/app/rotta/abitudini.ts`). Resta fuori il
+  punto 8 (collaborazione tra scuola e pediatri), che non dipende dalla famiglia.
 - [ ] **Testi delle 89 missioni**: cosa si fa e quando si segna il cerchio (`angular-app/src/app/rotta/spiegazioni.ts`).
 - [ ] Rileggere le 84 frasi di «Cosa fate già?» (`angular-app/src/app/rotta/abitudini.ts`).
 - [ ] **Provare il foglio con una famiglia vera**: stampa, penna, foto con il telefono.
@@ -30,9 +30,13 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Fatto
 
+- [x] Quello che la famiglia fa già ha un riquadro a parte con il pollice e «Prova comunque questa missione»; la spunta
+  verde indica solo le missioni scelte. Se una di queste non riesce, torna tra le proposte.
+- [x] Dopo il questionario si va subito alle aree, con il consiglio in alto; la spiegazione si apre con «Vedi perché».
+- [x] Questionario di quattordici voci (aggiunte compiti e creatività) e testi corretti dove due missioni si ripetevano.
 - [x] Il questionario iniziale fa avanzare le aree: quello che la famiglia fa già conta per il livello (parte chiara della
   barra), non si propone e non si richiede. Per la medaglia serve almeno una missione fatta insieme.
-- [x] Questionario iniziale dopo gli avatar: dodici cose importanti dalle Raccomandazioni di Milano, poi il consiglio su
+- [x] Questionario iniziale dopo gli avatar: quattordici cose importanti dalle Raccomandazioni di Milano, e un consiglio su
   una o due missioni con cui cominciare. Le domande per gli adulti restano dopo la scelta delle aree.
 - [x] Ogni missione dice cosa si fa e quando si segna il cerchio, sullo schermo e sul foglio. Se non riesce, si rilegge
   cosa voleva dire e come riprovarci. Le missioni settimanali ora si possono fare ogni giorno.

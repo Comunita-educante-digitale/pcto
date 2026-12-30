@@ -434,8 +434,9 @@ h2 .segno { vertical-align:middle; margin:0 0 0 6px; }
   content:''; flex:none; width:24px; height:24px; border:2px solid var(--acqua); border-radius:7px;
   text-align:center; line-height:20px; font-weight:700;
 }
-.abitudine[aria-pressed=true] { background:#e5f5ef; border-color:var(--acqua); }
-.abitudine[aria-pressed=true]::before { content:'✓'; color:white; background:var(--acqua); }
+/* 👍 = lo fate già. La spunta verde resta per le missioni scelte per la settimana. */
+.abitudine[aria-pressed=true] { background:#edf3fb; border-color:#5d83ad; }
+.abitudine[aria-pressed=true]::before { content:'👍'; border-color:transparent; font-size:19px; line-height:22px; }
 /* Il pulsante sta in fondo, non fisso: le domande per gli adulti non vanno saltate per sbaglio. */
 .passo.fermo { position:static; }
 .fatte { margin-top:14px; }
@@ -514,3 +515,19 @@ article p.quando { margin:8px 0 0; }
 .rispiega { background:#fff7df; border-radius:12px; padding:10px 14px; margin:8px 0 12px; font-size:15px; }
 .rispiega p { margin:4px 0 0; }
 .contenuto .altre > summary { padding:10px 0; font-size:16px; }
+.tema .badge { display:block; width:fit-content; margin:4px 0 0; }
+.gia-vostre { margin-top:26px; }
+.gia-vostre h2 { font:750 18px/1.3 'DM Sans',sans-serif; margin:0 0 4px; }
+.gia-vostre > p { margin:0 0 12px; font-size:15px; color:#385960; }
+.proposte .nostra { display:flex; gap:12px; padding:14px; background:#edf3fb; border:1px dashed #5d83ad; }
+.proposte .nostra.scelta { background:#edf3fb; border:2px solid #5d83ad; box-shadow:none; }
+.nostra > div { flex:1; min-width:0; }
+.nostra strong { display:block; }
+.nostra div > span { font-size:15px; }
+.nostra small { display:block; margin-top:6px; }
+.pollice { flex:none; font-size:24px; line-height:1.2; }
+.nostra button {
+  display:block; margin-top:10px; min-height:44px; padding:9px 16px; border:1px solid #35587f; border-radius:22px;
+  background:#fffefa; color:#2b4c70; font-size:14px;
+}
+.nostra button[aria-pressed=true] { background:#35587f; color:white; }

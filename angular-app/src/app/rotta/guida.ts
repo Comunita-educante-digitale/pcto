@@ -22,7 +22,7 @@ import { Component, ElementRef, viewChild } from '@angular/core';
         <details><summary>Abbiamo chiuso la pagina: è perso tutto?</summary>
           <p>No, se avete il foglio o il file scaricato: toccate «Scansiona il foglio» o «Carica Word o PDF» e riprendete da lì. Si perdono solo le modifiche fatte dopo l’ultimo documento scaricato.</p></details>
         <details><summary>Da dove vengono le domande iniziali?</summary>
-          <p>Dalle Raccomandazioni di Milano per il benessere e la sicurezza digitale di bambini e pre-adolescenti (2024), scritte da Comune, Università di Milano-Bicocca, ATS, pediatri e scuola. Abbiamo scelto dodici cose che si possono fare in casa.</p></details>
+          <p>Dalle Raccomandazioni di Milano per il benessere e la sicurezza digitale di bambini e pre-adolescenti (2024), scritte da Comune, Università di Milano-Bicocca, ATS, pediatri e scuola. Abbiamo scelto quattordici cose che si possono fare in casa.</p></details>
         <details><summary>In «Cominciamo noi adulti» chi segna?</summary>
           <p>Tutti, sulla propria riga. Decidono però i ragazzi, che fanno gli arbitri: segnano il cerchio se quel giorno gli adulti hanno messo via il telefono quando eravate insieme.</p></details>
         <details><summary>Abbiamo dimenticato un giorno</summary>

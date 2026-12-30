@@ -39,7 +39,7 @@ interface Missione {
   /** Missione una tantum → chi ha detto «Lo faccio io» (posto nell'equipaggio). */
   responsabili?: Record<number,number>;
   /** Missioni fatte e punti prima di chiudere la settimana: servono alla copia compilata. */
-  apertura?: {fatte:number[]; punti:number[]};
+  apertura?: {fatte:number[]; punti:number[]; gia?:number[]};
   medie: boolean;
   taglia: number;
   inizio: number;
@@ -105,7 +105,7 @@ export class Home {
   }
   apriMissioni() {
     this.filtro = -1;
-    const temi = this.selezione.filter(i => this.proposte.includes(i));
+    const temi = this.selezione.filter(i => this.ammessa(i));
     this.bozza = {...this.bozza,temi,tema:temi[0] ?? 0};
     const nuove = this.ambiti.filter(a => !this.conosciuta(a));
     if (nuove.length) this.chiedi(nuove);
@@ -117,14 +117,18 @@ export class Home {
   private sondaggioVisto = false;
   get quanteEssenziali() { return vociEssenziali.filter(v => this.viaggio.gia.includes(v.id)).length; }
   readonly totaleEssenziali = vociEssenziali.length;
-  /** Una o due missioni da cui cominciare: le prime cose importanti che mancano ancora. */
+  /** Una o due missioni da cui cominciare: si leggono sopra le aree, la spiegazione si apre con «Vedi perché». */
   get consigli() {
     return consigliate(this.viaggio.gia,this.viaggio.fatte).map(v => ({...v,m:this.scheda(v.id)}));
+  }
+  /** L'area contiene una delle missioni consigliate. */
+  areaConsigliata(a:number) {
+    return consigliate(this.viaggio.gia,this.viaggio.fatte).some(v => areaDi(v.id) === a);
   }
   essenziale(id:number) { return vociEssenziali.some(v => v.id === id); }
   fineSondaggio() {
     this.sondaggioVisto = true;
-    this.vai('consigliate');
+    this.vai('scelta');
   }
   accettaConsigli() {
     const ids = this.consigli.map(v => v.id);
@@ -277,7 +281,9 @@ export class Home {
   get giaPronte() { return this.ambiti.filter(a => this.leFateTutte(a)); }
   /** Nell’area non resta niente da provare: si sale con quello che la famiglia faceva già. */
   leFateTutte(a:number) { const x = this.avanti(a); return x.pronta && x.vostre === x.totale; }
-  /** Abitudini segnate nelle aree aperte: si vedono, ma non si propongono. */
+  /** Si può scegliere: è proposta, oppure la famiglia la fa già ma vuole provarla comunque. */
+  private ammessa(id:number) { return this.proposte.includes(id) || this.giaNostre.includes(id); }
+  /** Abitudini segnate nelle aree aperte: si vedono a parte e si possono provare comunque. */
   get giaNostre() {
     const gruppi = this.filtro < 0 ? this.ambiti : [this.filtro];
     return this.viaggio.gia.filter(id => gruppi.some(a => missioniArea(a).includes(id)));
@@ -619,8 +625,8 @@ export class Home {
   get passo() {
     switch (this.fase) {
       case 'equipaggio': return this.viaggio.attiva ? -1 : 0;
-      case 'sondaggio': case 'consigliate': return 1;
-      case 'scelta': case 'altro': case 'trovate': case 'abitudini': case 'missioni': return 2;
+      case 'sondaggio': return 1;
+      case 'consigliate': case 'scelta': case 'altro': case 'trovate': case 'abitudini': case 'missioni': return 2;
       case 'proposta': return 3;
       default: return -1;
     }
@@ -662,7 +668,7 @@ export class Home {
   }
   rivedi() {
     this.filtro = -1;
-    if (!this.ambiti.length || !this.selezione.every(i => this.proposte.includes(i))) {
+    if (!this.ambiti.length || !this.selezione.every(i => this.ammessa(i))) {
       this.ambiti = [...new Set([...this.ambiti,...this.selezione.map(areaDi)])];
     }
     this.vai('missioni');
@@ -780,7 +786,7 @@ export class Home {
       tappe:this.viaggio.tappe-Number(!!m.esito), vela:this.viaggio.vela, regali:this.viaggio.regali ?? 0, aiutante:this.aiutante,
       // Se la settimana è già chiusa, la copia compilata riparte da prima: rileggerla non conta due volte.
       equipaggio:m.equipaggio?.map((x,p) => ({...x,punti:m.apertura?.punti[p] ?? x.punti})),
-      livelli:this.viaggio.livelli, fatte:m.apertura?.fatte ?? this.viaggio.fatte, gia:this.viaggio.gia, responsabili:m.responsabili};
+      livelli:this.viaggio.livelli, fatte:m.apertura?.fatte ?? this.viaggio.fatte, gia:m.apertura?.gia ?? this.viaggio.gia, responsabili:m.responsabili};
   }
   async stampa(formato:'pdf'|'word'='pdf') {
     if (this.attesa) return;
@@ -1034,23 +1040,26 @@ export class Home {
     const attiva = this.viaggio.attiva;
     if (!attiva || attiva.esito) return;
     const settimana = this.settimanaChiusa(attiva);
-    const {fatte,tappe} = this.viaggio;
+    const {fatte,tappe,gia} = this.viaggio;
     const persone = attiva.equipaggio;
+    const nuoveFatte = aggiungiFatte(fatte,settimana,attiva.ruoli);
+    // Provata comunque e non riuscita: non è ancora un'abitudine, quindi si torna a proporla.
+    const nonRiuscite = settimana.temi.filter(id => statoMare(this.quota(id)) === 2);
     const equipaggio = persone?.map((x,p) => haRispettato(p,settimana,persone.length,attiva.responsabili,attiva.ruoli)
       ? {...x,punti:Math.min(puntiMassimi,x.punti+1)} : x);
     if (equipaggio && this.stessaCasa) this.equipaggio = equipaggio;
-    this.salva({...this.viaggio, tappe:tappe+1, fatte:aggiungiFatte(fatte,settimana,attiva.ruoli),
-      attiva:{...attiva, esito, equipaggio, apertura:{fatte,punti:persone?.map(x => x.punti) ?? []}}});
+    this.salva({...this.viaggio, tappe:tappe+1, fatte:nuoveFatte, gia:gia.filter(id => !nonRiuscite.includes(id)),
+      attiva:{...attiva, esito, equipaggio, apertura:{fatte,gia,punti:persone?.map(x => x.punti) ?? []}}});
     this.vai('esito');
   }
   /** Torna alla domanda «com'è stata?»: annulla la chiusura della settimana, tenendo il regalo scelto. */
   private riapri() {
     const m = this.viaggio.attiva;
     if (!m?.esito || !m.apertura) return;
-    const {fatte,punti} = m.apertura;
+    const {fatte,punti,gia} = m.apertura;
     const equipaggio = m.equipaggio?.map((x,p) => ({...x,punti:punti[p] ?? x.punti}));
     if (equipaggio && this.stessaCasa) this.equipaggio = equipaggio;
-    this.salva({...this.viaggio,tappe:this.viaggio.tappe-1,fatte,attiva:{...m,equipaggio,esito:undefined,apertura:undefined}});
+    this.salva({...this.viaggio,tappe:this.viaggio.tappe-1,fatte,gia:gia ?? this.viaggio.gia,attiva:{...m,equipaggio,esito:undefined,apertura:undefined}});
   }
   riprova() {
     this.preparaBozza();

@@ -606,18 +606,32 @@ describe('Questionario iniziale e consiglio', () => {
       expect(m.cerchio.length >= 15 && m.cerchio.length <= 95 && !m.cerchio.endsWith('.')).toBe(true);
     });
   });
-  it('le dodici voci sono missioni di partenza, con un’abitudine da segnare', () => {
-    expect(vociEssenziali.length).toBe(12);
-    expect(new Set(vociEssenziali.map(v => v.id)).size).toBe(12);
+  it('le quattordici voci sono missioni di partenza, con un’abitudine da segnare', () => {
+    expect(vociEssenziali.length).toBe(14);
+    expect(new Set(vociEssenziali.map(v => v.id)).size).toBe(14);
     vociEssenziali.forEach(v => {
       expect(v.id in abitudini).toBe(true);
       expect(aree[areaDi(v.id)].proposte.includes(v.id)).toBe(true);
     });
   });
+  it('nessuna abitudine è il doppione di un’altra', () => {
+    const vuote = new Set('ogni giorno durante sempre abbiamo insieme quando prima'.split(' '));
+    const radici = (t:string) => new Set((t.toLowerCase().match(/[a-zàèéìòù]{4,}/g) ?? []).filter(p => !vuote.has(p)).map(p => p.slice(0,5)));
+    const voci = Object.values(abitudini).map(radici);
+    voci.forEach((a,i) => voci.slice(i+1).forEach(b => {
+      const comuni = [...a].filter(p => b.has(p)).length;
+      expect(comuni/(a.size+b.size-comuni) < 0.5).toBe(true);
+    }));
+  });
+  it('ogni area parte avanti grazie al questionario', () => {
+    const tutto = vociEssenziali.map(v => v.id);
+    aree.forEach((_,a) => expect(avanzamento(a,0,[],tutto).vostre > 0).toBe(true));
+  });
   it('consiglia una cosa da sistemare e una di ogni giorno, poi solo ciò che manca', () => {
     expect(consigliate([],[]).map(v => v.id)).toEqual([14,8]);
     expect(consigliate([14],[]).map(v => v.id)).toEqual([88,1]);
-    expect(consigliate([88,87,13,7,11,84],[14,1,8,0,86]).map(v => v.id)).toEqual([10]);
+    expect(consigliate([88,87,13,7,11,84,3],[14,1,8,0,86]).map(v => v.id)).toEqual([10]);
+    expect(consigliate([88,87,13,7,11,84,3,10],[14,1,8,0,86]).map(v => v.id)).toEqual([35]);
     expect(consigliate(vociEssenziali.map(v => v.id),[])).toEqual([]);
     const una = consigliate([],[])[0].id;
     expect(unaTantum.has(una)).toBe(true);

@@ -6,7 +6,7 @@ import { aree } from './missioni';
  * Mancano le missioni 39-43: nascono da una una tantum già a posto e servono a controllare che regga.
  */
 export const abitudini: Record<number,string> = {
-  0: 'Mangiamo senza telefoni, adulti compresi',
+  0: 'Ceniamo senza telefoni, adulti compresi',
   1: 'Spegniamo gli schermi un’ora prima di dormire',
   2: 'Decidiamo prima quando finisce il gioco, e ci fermiamo',
   3: 'Durante i compiti il telefono sta in un’altra stanza',
@@ -41,7 +41,7 @@ export const abitudini: Record<number,string> = {
   32: 'Teniamo accese solo le notifiche che servono',
   33: 'Teniamo in ordine foto, file e app',
   34: 'I ragazzi ci mostrano i giochi e i video che amano',
-  35: 'Creiamo spesso qualcosa insieme: video, storie, presentazioni',
+  35: 'Usiamo Internet anche per creare o imparare qualcosa insieme',
   36: 'I ragazzi insegnano a noi adulti come funzionano app e giochi',
   37: 'Cerchiamo una seconda fonte prima di condividere',
   38: 'Abbiamo già organizzato online una gita o una ricetta insieme',
@@ -55,7 +55,7 @@ export const abitudini: Record<number,string> = {
   51: 'Quando sale il nervosismo mettiamo in pausa',
   52: 'Un adulto ha provato i giochi preferiti dei ragazzi',
   53: 'Studiamo a tappe, con pause lontano dagli schermi',
-  54: 'Durante lo studio il telefono sta in un’altra stanza',
+  54: 'Prima dei compiti prepariamo la scrivania: solo ciò che serve',
   55: 'Abbiamo un calendario di carta con compiti e verifiche',
   56: 'Rileggiamo i messaggi prima di inviarli',
   57: 'Abbiamo regole nostre per le chat di gruppo',
@@ -72,7 +72,7 @@ export const abitudini: Record<number,string> = {
   68: 'C’è un’ora al giorno in cui nessuno usa gli schermi',
   69: 'Abbiamo già rivisto insieme le nostre regole',
   70: 'Andiamo a letto e ci alziamo sempre alla stessa ora',
-  71: 'La camera è buia, silenziosa e senza dispositivi',
+  71: 'La camera è pronta per dormire: buia, silenziosa e in ordine',
   72: 'I ragazzi smettono di giocare da soli, all’ora decisa',
   73: 'Abbiamo già fatto un torneo di famiglia',
   74: 'Durante lo studio niente chat né video in sottofondo',
@@ -83,7 +83,7 @@ export const abitudini: Record<number,string> = {
   79: 'Controlliamo insieme la sicurezza di tutti i dispositivi',
   80: 'Ogni giorno, a turno, uno sceglie un’attività senza schermi',
   81: 'Abbiamo già invitato un’altra famiglia senza schermi',
-  82: 'Online creiamo e impariamo, non guardiamo soltanto',
+  82: 'Prima di guardare video, ognuno crea o impara qualcosa per conto suo',
   83: 'I ragazzi aiutano altri con le cose digitali',
   84: 'Noi adulti chiediamo ai figli prima di pubblicare loro foto',
   85: 'I ragazzi sanno come aiutare chi viene preso in giro online',
@@ -114,6 +114,10 @@ export const essenziali: { titolo: string; voci: Essenziale[] }[] = [
     { id: 11, punti: '3', perche: 'L’età consigliata dice subito se un gioco è adatto.' },
     { id: 84, punti: '1', perche: 'Il rispetto della privacy comincia dalle foto che pubblichiamo noi.' },
   ] },
+  { titolo: 'Compiti e Internet', voci: [
+    { id: 3, punti: '7', perche: 'Il telefono vicino distrae anche da spento, e i compiti durano di più.' },
+    { id: 35, punti: '6', perche: 'Si impara a usare Internet creando qualcosa con un adulto, non guardando video da soli.' },
+  ] },
   { titolo: 'Insieme', voci: [
     { id: 8, punti: '1', perche: 'I ragazzi imparano da quello che vedono fare agli adulti.' },
     { id: 0, punti: '1 e 5', perche: 'A tavola si parla: è il momento più facile per stare insieme.' },
@@ -126,7 +130,7 @@ export const vociEssenziali = essenziali.flatMap(g => g.voci);
  * L'ordine è una prima proposta, da rivedere con il pediatra e con la scuola.
  */
 const primaDaSistemare = [14, 88, 87, 13, 7, 11, 84];
-const primaOgniGiorno = [1, 8, 0, 86, 10];
+const primaOgniGiorno = [1, 8, 0, 86, 3, 10, 35];
 export function consigliate(gia: number[], fatte: number[]): Essenziale[] {
   const manca = (id: number) => !gia.includes(id) && !fatte.includes(id);
   const una = primaDaSistemare.find(manca);
