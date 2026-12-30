@@ -43,5 +43,5 @@ import { Component, input, output } from '@angular/core';
 export class RdPassi {
   readonly attuale = input(0);
   readonly vai = output<number>();
-  readonly passi = ['Equipaggio', 'Aree', 'Missioni', 'Foglio'];
+  readonly passi = ['Equipaggio', 'A casa', 'Missioni', 'Foglio'];
 }

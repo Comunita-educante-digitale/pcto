@@ -7,7 +7,8 @@ import { aree, areaDi, generate, isole, missioniArea, numeroMissioni, parteDa, p
 import { aggiungiFatte, avanzamento, haRispettato, motivoMissione, proposteArea, superata } from './gioco';
 import { StatoAssistente, daLeggere, fileVoce, indicazione } from './consigliere';
 import { tutteLeFrasi } from './frasi';
-import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
+import { comeSiFa } from './spiegazioni';
+import { abitudini, abitudiniArea, consigliate, vociEssenziali, domandeSentinella, promemoriaPediatra, sentinelle, valutaSentinelle } from './abitudini';
 import { classiScuola, fasceFamiglia, leggiAvatar, nuovoMarinaio, scriviAvatar, senzaClasse, leggiNomi, pulisciNome, scriviNomi } from './equipaggio';
 import { chiaveCerchio, omografia, trovaMarcatori } from './omr';
 
@@ -487,9 +488,9 @@ describe('Nomi scelti dalla famiglia', () => {
 describe('Assistente', () => {
   const stato: StatoAssistente = {fase:'equipaggio',letti:0,aBordo:false,settimanaInCorso:false,senzaClasse:'',classeInVista:false,aree:0,
     domandeAdulti:false,consiglio:false,missioni:0,senzaIncarico:0,attesa:false,errore:false,settimanaFinita:false,
-    scadenza:'lunedì 4 gennaio',pagineLette:false,foglioVuoto:false,regalo:false,livello:false};
+    scadenza:'lunedì 4 gennaio',pagineLette:false,foglioVuoto:false,regalo:false,livello:false,abitudiniPrima:false,consigli:0,daRipassare:false};
   const dice = (m:Partial<StatoAssistente>) => indicazione({...stato,...m});
-  const fasi = ['equipaggio','scelta','abitudini','missioni','proposta','attiva','scansione','verifica','bilancio','esito','livello','altro','trovate'];
+  const fasi = ['equipaggio','sondaggio','consigliate','scelta','abitudini','missioni','proposta','attiva','scansione','verifica','bilancio','esito','livello','altro','trovate'];
   it('in ogni schermata dice una cosa breve e c’è sempre come proseguire', () => {
     for (const fase of fasi) for (const letti of [0,1,2]) for (const pieno of [0,1]) {
       const d = dice({fase,letti,aree:pieno,missioni:pieno,regalo:!!pieno})!;
@@ -521,6 +522,13 @@ describe('Assistente', () => {
       const senza = leggiSemplice(codiceSemplice({...f,regali}));
       expect([senza?.regali,senza?.aiutante]).toEqual([regali,undefined]);
     }
+  });
+  it('il questionario porta al consiglio e una missione non riuscita si rilegge', () => {
+    expect(dice({fase:'sondaggio',letti:1})!.azioni![0].fai).toBe('consiglio');
+    expect(dice({fase:'consigliate',consigli:2})!.azioni!.map(a => a.fai)).toEqual(['accetta','aree']);
+    expect(dice({fase:'consigliate'})!.azioni!.map(a => a.fai)).toEqual(['aree']);
+    expect(dice({fase:'bilancio',letti:1,daRipassare:true})!.bersaglio).toBe('.rispiega');
+    expect(dice({fase:'bilancio',letti:2,daRipassare:true})!.bersaglio).toBe('.risposte');
   });
   it('nella pagina del consiglio delicato tace', () => expect(dice({fase:'aiuto'})).toBeNull());
   it('va avanti da solo quando la cosa è fatta', () => {
@@ -575,5 +583,39 @@ describe('Regole del gioco', () => {
       expect(unaTantum.has(Number(madre)) && !unaTantum.has(figlia)).toBe(true);
       expect(areaDi(figlia)).toBe(areaDi(Number(madre)));
     });
+  });
+});
+
+describe('Questionario iniziale e consiglio', () => {
+  it('ogni missione dice cosa si fa e quando si segna', () => {
+    expect(comeSiFa.length).toBe(numeroMissioni);
+    missioni.forEach(m => {
+      expect(m.piena.length >= 40 && m.piena.length <= 155 && /[.?]$/.test(m.piena)).toBe(true);
+      expect(m.cerchio.length >= 15 && m.cerchio.length <= 95 && !m.cerchio.endsWith('.')).toBe(true);
+    });
+  });
+  it('le dodici voci sono missioni di partenza, con un’abitudine da segnare', () => {
+    expect(vociEssenziali.length).toBe(12);
+    expect(new Set(vociEssenziali.map(v => v.id)).size).toBe(12);
+    vociEssenziali.forEach(v => {
+      expect(v.id in abitudini).toBe(true);
+      expect(aree[areaDi(v.id)].proposte.includes(v.id)).toBe(true);
+    });
+  });
+  it('consiglia una cosa da sistemare e una di ogni giorno, poi solo ciò che manca', () => {
+    expect(consigliate([],[]).map(v => v.id)).toEqual([14,8]);
+    expect(consigliate([14],[]).map(v => v.id)).toEqual([88,1]);
+    expect(consigliate([88,87,13,7,11,84],[14,1,8,0,86]).map(v => v.id)).toEqual([10]);
+    expect(consigliate(vociEssenziali.map(v => v.id),[])).toEqual([]);
+    const una = consigliate([],[])[0].id;
+    expect(unaTantum.has(una)).toBe(true);
+  });
+  it('se gli adulti non ce la fanno lo dicono i ragazzi, che non ci rimettono', () => {
+    const nomi = ['Mamma','Figlio'];
+    expect(motivoMissione(8,[7,2],[0,3],nomi)).toContain('tocca agli adulti');
+    expect(motivoMissione(8,[7,5],[0,3],nomi)).toContain('Superata!');
+    const s = {temi:[8],conteggi:[1,2]};
+    expect([0,1].map(p => haRispettato(p,s,2,{},[0,3]))).toEqual([false,true]);
+    expect(haRispettato(1,{temi:[8],conteggi:[0,0]},2,{},[0,3])).toBe(false);
   });
 });

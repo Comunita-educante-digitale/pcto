@@ -136,6 +136,47 @@
           <button class="primario" (click)="salpa()">{{aBordo ? 'Fatto' : 'Salpiamo →'}}</button>
           <small class="nota">Nomi, avatar e classi restano sul vostro foglio e nel suo QR: non vanno su nessun sito. Per i ragazzi meglio un soprannome.</small>
         }
+        @case ('sondaggio') {
+          <p class="sopra">A casa vostra</p>
+          <h1 tabindex="-1">Cosa c’è <em>già?</em></h1>
+          <p class="intro">Sono le cose che non dovrebbero mancare in una casa. Toccate quelle che fate quasi sempre. Dalle altre nasce il nostro consiglio.</p>
+          <div class="essenziali">
+            @for (g of essenziali; track g.titolo) {
+              <h2>{{g.titolo}}</h2>
+              @for (v of g.voci; track v.id) {
+                <button class="abitudine" [attr.aria-pressed]="viaggio.gia.includes(v.id)" (click)="segnaGia(v.id)">{{abitudini[v.id]}}</button>
+              }
+            }
+          </div>
+          <small class="nota">Dalle Raccomandazioni di Milano per il benessere e la sicurezza digitale (2024). Per sonno e pasti il documento rimanda alle indicazioni dei pediatri. Non è un voto: serve solo a scegliere da dove partire.</small>
+          <div class="passo">
+            <span role="status">{{quanteEssenziali}} su {{totaleEssenziali}} ci sono già</span>
+            <button class="primario" (click)="fineSondaggio()">Vedi il consiglio →</button>
+          </div>
+        }
+        @case ('consigliate') {
+          <p class="sopra">Il nostro consiglio</p>
+          @if (consigli.length) {
+            <h1 tabindex="-1">Cominciate <em>da qui</em></h1>
+            <p class="intro">{{consigli.length === 1 ? 'Tra le cose importanti ne manca una sola.' : 'Tra le cose importanti che mancano, queste sono le prime.'}} Potete accettare il consiglio o scegliere voi.</p>
+            @for (v of consigli; track v.id) {
+              <article class="consigliata">
+                <span class="badge">{{v.m.una ? 'Si fa una volta sola' : 'Ogni giorno, per una settimana'}}</span>
+                <h2>{{v.m.titolo}}</h2>
+                <p>{{v.m.gesto}}</p>
+                <p class="perche-questa"><strong>Perché questa?</strong> {{v.perche}}</p>
+                <small>Raccomandazioni di Milano, {{v.punti.length > 1 ? 'punti' : 'punto'}} {{v.punti}}</small>
+              </article>
+            }
+            <button class="primario" (click)="accettaConsigli()">{{consigli.length === 1 ? 'Sì, proviamo questa →' : 'Sì, proviamo queste →'}}</button>
+            <button class="link" (click)="vai('scelta')">Scegliamo noi un’area</button>
+          } @else {
+            <h1 tabindex="-1">Le cose importanti <em>ci sono già</em></h1>
+            <p class="intro">Complimenti! Ora scegliete voi cosa migliorare: ci sono altre missioni in otto aree.</p>
+            <button class="primario" (click)="vai('scelta')">Scegliamo un’area →</button>
+          }
+          <button class="link" (click)="vai('sondaggio')">Cambia le risposte</button>
+        }
         @case ('livello') {
           <p class="sopra">{{aree[areaLivello].titolo}}</p>
           <h1 tabindex="-1">Siete al <em>livello {{viaggio.livelli[areaLivello]}}!</em></h1>
@@ -151,6 +192,11 @@
           <p class="sopra">Le missioni della settimana</p>
           <h1 tabindex="-1">Cosa vorreste migliorare <em>in famiglia?</em></h1>
           <p class="intro">Scegliete una o più aree. Nel passo dopo vedrete le missioni da provare insieme.</p>
+          @if (consigli.length) {
+            <p class="suggerita">⭐ Vi consigliamo:
+              @for (v of consigli; track v.id) { <strong>{{v.m.titolo}}</strong>{{$last ? '.' : ' e '}} }
+              <button class="link" (click)="vai('consigliate')">Vedi perché</button></p>
+          }
           @if (viaggio.attiva?.segni) { <p class="legenda-segni">Settimana scorsa: 🏅 missioni riuscite · ☠️ da riprovare</p> }
           <div class="griglia">
             @for (t of aree; track t.titolo; let i = $index) {
@@ -185,6 +231,7 @@
             <button class="primario" [disabled]="!ambiti.length" (click)="apriMissioni()">Scopri le missioni →</button>
           </div>
           <button class="link" (click)="vai('altro')">Ho un’altra preoccupazione</button>
+          <button class="link" (click)="vai('sondaggio')">Rivedi cosa c’è già a casa</button>
         }
         @case ('missioni') {
           <p class="sopra">Le vostre proposte</p>
@@ -232,8 +279,10 @@
                     <span class="segno" title="Mare agitato">☠️ Riproviamoci</span>
                   }
                   @if (m.una) { <span class="badge">Una tantum</span> }
+                  @if (essenziale(i)) { <span class="badge importante">⭐ Importante</span> }
                   <strong>{{m.titolo}}</strong>
                   <span>{{m.gesto}}</span>
+                  @if (selezione.includes(i) || segno === 'teschio') { <small class="quando"><b>{{m.una ? 'È fatta quando' : 'Segno il cerchio se'}}</b> {{m.cerchio}}.</small> }
                   @if (origine(i); as nota) { <small>{{nota}}</small> }
                 </button>
                 @if (m.sapere || m.domande.length || m.idee.length) {
@@ -250,7 +299,7 @@
           @if (giaNostre.length) {
             <p class="fatte"><strong>✓ Lo fate già, quindi non lo proponiamo:</strong> @for (id of giaNostre; track id) { {{abitudini[id]}}{{$last ? '.' : ' · '}} }</p>
           }
-          <button class="link" (click)="chiedi(ambiti)">Cambia cosa fate già</button>
+          <button class="link" (click)="chiedi(ambiti,false,true)">Cambia cosa fate già</button>
           @if (giaABordo.length) {
             <p class="fatte"><strong>✓ Già fatte, una volta per tutte:</strong> @for (id of giaABordo; track id) { {{temi[id].missione}}{{$last ? '.' : ' · '}} }</p>
           }
@@ -261,39 +310,21 @@
         }
         @case ('abitudini') {
           <p class="sopra">Prima di proporre</p>
-          <h1 tabindex="-1">Cosa fate <em>già?</em></h1>
-          <p class="intro">Toccate le abitudini che avete già: non ve le proporremo. Se capita solo ogni tanto, lasciatela vuota: può diventare una missione.</p>
-          <button class="link indietro" (click)="vai('scelta')">← Cambia aree</button>
-          @for (g of gruppiAbitudini; track g.area) {
-            <details class="gruppo" [open]="gruppiAbitudini.length < 3 || $first">
-              <summary>{{aree[g.area].titolo}}@if (g.segnate) { <span class="segno">✓ {{g.segnate}} {{g.segnate === 1 ? 'già vostra' : 'già vostre'}}</span> }</summary>
-              @for (id of g.voci; track id) {
-                <button class="abitudine" [attr.aria-pressed]="viaggio.gia.includes(id)" (click)="segnaGia(id)">{{abitudini[id]}}</button>
-              }
+          @if (abitudiniPrima || !domandeAdulti.length) {
+            <h1 tabindex="-1">Cosa fate <em>già?</em></h1>
+            <p class="intro">Toccate le abitudini che avete già: non ve le proporremo. Se capita solo ogni tanto, lasciatela vuota: può diventare una missione.</p>
+            <button class="link indietro" (click)="vai('scelta')">← Cambia aree</button>
+            <ng-container [ngTemplateOutlet]="gruppi"/>
+            <ng-container [ngTemplateOutlet]="adulti"/>
+          } @else {
+            <h1 tabindex="-1">Una parola <em>ai grandi</em></h1>
+            <button class="link indietro" (click)="vai('scelta')">← Cambia aree</button>
+            <ng-container [ngTemplateOutlet]="adulti"/>
+            <details class="altre">
+              <summary>Segnate altre cose che fate già (se volete)</summary>
+              <p>Quelle che toccate non ve le proporremo.</p>
+              <ng-container [ngTemplateOutlet]="gruppi"/>
             </details>
-          }
-          @if (domandeAdulti.length) {
-            <article class="adulti">
-              <h2>{{domandeAdulti.length === 1 ? 'Una domanda' : 'Qualche domanda'}} per gli adulti</h2>
-              <p>Pensate ai ragazzi di casa. Se rispondete «Sì», vi faremo qualche domanda in più per capire se può servirvi un consiglio. Potete anche non rispondere.</p>
-              @for (d of domandeAdulti; track d.id) {
-                <div class="sentinella" [class.seguito]="d.seguito" role="group" [attr.aria-labelledby]="'domanda-'+d.id">
-                  <p [id]="'domanda-'+d.id">{{d.testo}}</p>
-                  <div class="chips">
-                    @for (o of d.opzioni; track o.valore) {
-                      <button [attr.aria-pressed]="risposte[d.id] === o.valore" (click)="rispostaAdulti(d.id,o.valore)">{{o.testo}}</button>
-                    }
-                  </div>
-                </div>
-              }
-              <div role="status">
-                @if (avvisoAdulti; as testo) { <p class="avviso">{{testo}}</p> }
-                @for (a of segnaliAdulti.osservare; track a.id) {
-                  @if (a.messaggio_osservare; as testo) { <p class="avviso">{{testo}}</p> }
-                }
-              </div>
-              <small>Queste risposte restano in questa pagina: non finiscono sul foglio né nel QR.</small>
-            </article>
           }
           <div class="passo fermo">
             <span role="status">{{viaggio.gia.length === 0 ? 'Nessuna abitudine segnata' : viaggio.gia.length === 1 ? '1 abitudine già vostra' : viaggio.gia.length+' abitudini già vostre'}}</span>
@@ -466,6 +497,7 @@
             @for (i of f.temi; track i) {
               <article>
                 <h2>{{temi[i].missione}}</h2>
+                <p class="motivo"><b>{{unaTantum.has(i) ? 'È fatta quando' : 'Segno il cerchio se'}}</b> {{temi[i].cerchio}}.</p>
                 @if (unaTantum.has(i) && !f.vecchio) {
                   <button class="fatta" [attr.aria-pressed]="pieno(rigaCasa(i,0),0)" (click)="cambia(rigaCasa(i,0),0)">Fatta, una volta per tutte</button>
                   <ng-container [ngTemplateOutlet]="incarico" [ngTemplateOutletContext]="{m:f,id:i,ruoli:f.ruoli,persone:f.equipaggio}"/>
@@ -555,7 +587,7 @@
           } @else if (regaloSettimana >= 0) {
             <p class="regalo-scelto">🎁 A bordo da questa settimana: <strong>{{regaliBarca[regaloSettimana]}}</strong>. Lo vedete sulla barca qui sopra.</p>
           }
-          <details>
+          <details [open]="haScogliAgitati">
             <summary>Rivedi missione per missione</summary>
           <ng-container [ngTemplateOutlet]="riepilogo"/>
           </details>
@@ -627,7 +659,8 @@
             <article>
               @if (m.una) { <span class="badge">Una tantum</span> }
               <h2>{{m.titolo}}</h2>
-              {{m.gesto}}
+              <p>{{m.gesto}}</p>
+              <p class="quando"><b>{{m.una ? 'È fatta quando' : 'Segno il cerchio se'}}</b> {{m.cerchio}}.</p>
               @if (m.una) {
                 @if (fase === 'proposta') {
                   <ng-container [ngTemplateOutlet]="incarico" [ngTemplateOutletContext]="{m:bozza,id:m.i,ruoli:gruppo,persone:equipaggio}"/>
@@ -715,6 +748,16 @@
                   @else if (segno === 'teschio') { <span class="segno">☠️ da riprovare</span> }
                 </h2>
                 <p class="motivo">{{motivo(m.i)}}</p>
+                @if (segno === 'teschio') {
+                  <div class="rispiega">
+                    <strong>Cosa voleva dire</strong>
+                    <p>{{m.gesto}}</p>
+                    <p><b>{{m.una ? 'È fatta quando' : 'Segno il cerchio se'}}</b> {{m.cerchio}}.</p>
+                    @if (m.facile) { <p><b>Per riprovarci, più facile:</b> {{m.facile}}</p> }
+                  </div>
+                } @else {
+                  <details><summary>Cosa voleva dire</summary><p>{{m.gesto}}</p></details>
+                }
                 @if (!m.una) {
                   @for (nome of etichette(corrente.ruoli,corrente.equipaggio); track $index; let p = $index) {
                     @let giorni = conta(registro[rigaCasa(m.i,p)]);
@@ -753,6 +796,43 @@
                   }
                 </tbody>
               </table>
+            </article>
+          }
+</ng-template>
+<!-- Abitudini delle aree scelte, a gruppi -->
+<ng-template #gruppi>
+          @for (g of gruppiAbitudini; track g.area) {
+            <details class="gruppo" [open]="gruppiAbitudini.length < 3 || $first">
+              <summary>{{aree[g.area].titolo}}@if (g.segnate) { <span class="segno">✓ {{g.segnate}} {{g.segnate === 1 ? 'già vostra' : 'già vostre'}}</span> }</summary>
+              @for (id of g.voci; track id) {
+                <button class="abitudine" [attr.aria-pressed]="viaggio.gia.includes(id)" (click)="segnaGia(id)">{{abitudini[id]}}</button>
+              }
+            </details>
+          }
+</ng-template>
+<!-- Domande per gli adulti: da qui nasce il consiglio di parlarne con il pediatra -->
+<ng-template #adulti>
+          @if (domandeAdulti.length) {
+            <article class="adulti">
+              <h2>{{domandeAdulti.length === 1 ? 'Una domanda' : 'Qualche domanda'}} per gli adulti</h2>
+              <p>Pensate ai ragazzi di casa. Se rispondete «Sì», vi faremo qualche domanda in più per capire se può servirvi un consiglio. Potete anche non rispondere.</p>
+              @for (d of domandeAdulti; track d.id) {
+                <div class="sentinella" [class.seguito]="d.seguito" role="group" [attr.aria-labelledby]="'domanda-'+d.id">
+                  <p [id]="'domanda-'+d.id">{{d.testo}}</p>
+                  <div class="chips">
+                    @for (o of d.opzioni; track o.valore) {
+                      <button [attr.aria-pressed]="risposte[d.id] === o.valore" (click)="rispostaAdulti(d.id,o.valore)">{{o.testo}}</button>
+                    }
+                  </div>
+                </div>
+              }
+              <div role="status">
+                @if (avvisoAdulti; as testo) { <p class="avviso">{{testo}}</p> }
+                @for (a of segnaliAdulti.osservare; track a.id) {
+                  @if (a.messaggio_osservare; as testo) { <p class="avviso">{{testo}}</p> }
+                }
+              </div>
+              <small>Queste risposte restano in questa pagina: non finiscono sul foglio né nel QR.</small>
             </article>
           }
 </ng-template>

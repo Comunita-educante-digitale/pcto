@@ -295,8 +295,27 @@ import { FoglioSemplice, codiceSemplice, etichetteCasa, rigaCasa, comprimiStoric
 import { cerchioSingolo, giorniMissioni, quotaMissione, qrMissioni, colonneCasa, geometriaCasa } from './diario-layout';
 import { aree, unaTantum } from './missioni';
 
+/** Una missione sul foglio: cosa si fa e quando si segna il cerchio. */
+export interface MissioneStampata { titolo: string; gesto: string; cerchio: string }
+
+/** Titolo, cosa si fa e quando si segna: se lo spazio è poco il testo si rimpicciolisce, i cerchi non si spostano mai. */
+function spiegaMissione(doc:jsPDF, m:MissioneStampata, una:boolean, x:number, y:number, larga:number, alta:number, colori:{titolo:RGB; segno:RGB}): void {
+  const quando = `${una ? 'È fatta quando' : 'Segno il cerchio se'} ${m.cerchio}.`;
+  const righe = (t:string, size:number, bold:boolean) => {
+    doc.setFont('helvetica',bold ? 'bold' : 'normal');
+    doc.setFontSize(size);
+    return (doc.splitTextToSize(pulito(t),larga) as string[]).length*size*0.42;
+  };
+  let size = 8.5;
+  while (size > 6 && righe(m.titolo,size+1.5,true)+righe(m.gesto,size,false)+righe(quando,size,true)+1.5 > alta) size -= 0.25;
+  y += (size+1.5)*0.35;
+  y += testo(doc,m.titolo,x,y,{bold:true,color:colori.titolo,size:size+1.5,maxW:larga})+0.5;
+  y += testo(doc,m.gesto,x,y,{size,maxW:larga})+0.6;
+  testo(doc,quando,x,y,{size,bold:true,color:colori.segno,maxW:larga});
+}
+
 /** Il PDF e il lettore condividono coordinate e ordine delle righe. */
-export function stampaMissioni(foglio: FoglioSemplice, missioni: {titolo:string; gesto:string}[], segni?:number[]): void {
+export function stampaMissioni(foglio: FoglioSemplice, missioni: MissioneStampata[], segni?:number[]): void {
   const doc = new jsPDF({unit:'mm',format:'a4',compress:true});
   if (foglio.ruoli) {
     stampaCasa(doc,foglio,missioni,segni);
@@ -377,7 +396,7 @@ function responsabile(f:FoglioSemplice, id:number): string {
   return etichetteCasa(f.ruoli,f.equipaggio)[f.responsabili?.[id] ?? -1] ?? '';
 }
 
-function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:string}[],segni?:number[]) {
+function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:MissioneStampata[],segni?:number[]) {
   const scuro:RGB = [16,62,73];
   const mare:RGB = [8,105,97];
   const persone = etichetteCasa(f.ruoli,f.equipaggio);
@@ -398,7 +417,7 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
     testo(doc,`ROTTA DIGITALE    /    SETTIMANA ${f.tappe+1}    /    PAGINA ${pagina+1} DI ${totale}`,21,20,{bold:true,color:mare,size:9});
     testo(doc,'Le missioni di famiglia',20,31,{bold:true,color:scuro,size:22});
     testo(doc,`${data(giorni[0])} - ${data(giorni[6])}   |   Una riga per ciascuno`,21,39,{bold:true,color:mare,size:11});
-    testo(doc,'Anche gli adulti partecipano. Ogni giorno, sulla vostra riga, riempite con una penna scura il cerchio se avete rispettato l’impegno.',21,47,{size:10,maxW:122});
+    testo(doc,'Anche gli adulti partecipano. Ogni giorno, sulla vostra riga, riempite il cerchio con una penna scura se la frase in verde è vera.',21,47,{size:10,maxW:122});
     disegnaQr(doc,codiceSemplice(foglio),qrMissioni.x,qrMissioni.y,qrMissioni.lato);
     doc.setFillColor(223,241,235);
     doc.roundedRect(16,59,178,14,2,2,'F');
@@ -419,16 +438,14 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
         doc.setFillColor(255,248,228);
         doc.rect(17,y+0.4,176,riga.altezza-0.8,'F');
         testo(doc,'UNA TANTUM',20,y+5,{size:7.5,bold:true,color:mare});
-        const h = testo(doc,m.titolo,20,y+10,{bold:true,color:scuro,size:10,maxW:82});
-        testo(doc,m.gesto,20,y+10.5+h,{size:8.5,maxW:82});
+        spiegaMissione(doc,m,true,20,y+6.5,83,riga.altezza-7.5,{titolo:scuro,segno:mare});
         const fatta = (segni?.[rigaCasa(riga.id,0)] ?? 0) & 1;
         doc.setFillColor(...(fatta ? scuro : [255,255,255] as RGB));
         doc.circle(cerchioSingolo.x,centro,riga.raggio,'FD');
         testo(doc,'FATTO, TUTTI INSIEME',119.5,centro-1.4,{size:9,bold:true,color:scuro});
         testo(doc,'Se ne occupa: '+(responsabile(f,riga.id) || '____________________'),119.5,centro+4,{size:9,maxW:72});
       } else {
-        const h = testo(doc,m.titolo,20,y+6,{bold:true,color:scuro,size:10,maxW:60});
-        testo(doc,m.gesto,20,y+7+h,{size:8.5,maxW:59});
+        spiegaMissione(doc,m,false,20,y+2.5,60,riga.altezza-4,{titolo:scuro,segno:mare});
         persone.forEach((nome,p) => {
           const centro = riga.quota(p);
           if (p%2) {
@@ -473,7 +490,7 @@ function stampaCasa(doc:jsPDF, f:FoglioSemplice, missioni:{titolo:string;gesto:s
 
 /** Documento modificabile: il codice rimane testo normale anche dopo il passaggio da Docs.
  * Le etichette delle righe permettono di rifiutare tabelle spostate o incomplete. */
-export async function salvaWord(f:FoglioSemplice, missioni:{titolo:string;gesto:string}[], segni?:number[]) {
+export async function salvaWord(f:FoglioSemplice, missioni:MissioneStampata[], segni?:number[]) {
   const {Document,Packer,Paragraph,TextRun,Table,TableCell,TableRow,WidthType,AlignmentType,
     BorderStyle,TableLayoutType,ImageRun} = await import('docx');
   const codice = codiceSemplice({...f,pagina:0});
@@ -504,7 +521,7 @@ export async function salvaWord(f:FoglioSemplice, missioni:{titolo:string;gesto:
     riga('ROTTA DIGITALE    /    SETTIMANA '+(f.tappe+1),19,true,verde),
     riga('Le missioni di famiglia',40,true),
     riga(date[0].toLocaleDateString('it-IT')+'  –  '+date[6].toLocaleDateString('it-IT'),23,true,verde),
-    riga('Scrivete una X nelle celle dei giorni in cui avete rispettato l’impegno. Lasciate vuote le altre. Non cambiate titoli, righe e codice.'),
+    riga('Scrivete una X nelle celle dei giorni in cui la frase in verde è vera. Lasciate vuote le altre. Non cambiate titoli, righe e codice.'),
     riga('Ricaricate il file Word in Rotta Digitale. Da Documenti Google: File → Scarica → Microsoft Word (.docx).',19,false,verde)
   ];
   const bordo = {style:BorderStyle.SINGLE,size:5,color:'A6C4BE'};
@@ -522,7 +539,8 @@ export async function salvaWord(f:FoglioSemplice, missioni:{titolo:string;gesto:
   const ordine = [...f.temi.filter(id => !unaTantum.has(id)),...f.temi.filter(id => unaTantum.has(id))];
   for (const id of ordine) {
     const m = missioni[f.temi.indexOf(id)];
-    parti.push(riga(m.titolo,26,true,scuro,235,true),riga(m.gesto,20,false,scuro,0,true));
+    parti.push(riga(m.titolo,26,true,scuro,235,true),riga(m.gesto,20,false,scuro,0,true),
+      riga(`${unaTantum.has(id) ? 'È fatta quando' : 'Segno la X se'} ${m.cerchio}.`,20,true,verde,0,true));
     if (unaTantum.has(id)) {
       const fatta = (segni?.[rigaCasa(id,0)] ?? 0) & 1;
       parti.push(tabella([[`M${id+1} · Una tantum`,'Fatto (X)'],

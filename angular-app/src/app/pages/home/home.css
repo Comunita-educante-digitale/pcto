@@ -494,3 +494,20 @@ select:focus-visible { outline:3px solid #9c5200; outline-offset:2px; }
 .etichetta span { font-weight:400; }
 .equipaggio > * { min-width:0; overflow-wrap:anywhere; }
 .nome-persona + .chips { margin-top:12px; }
+
+/* Questionario iniziale, consiglio e spiegazione delle missioni da riprovare */
+.essenziali h2 { font:750 16px/1.3 'DM Sans',sans-serif; margin:20px 0 8px; }
+.essenziali h2:first-child { margin-top:0; }
+.consigliata { background:#fff7df; border-color:#e8d49a; }
+.consigliata p { margin:0 0 8px; }
+.perche-questa { font-size:15px; }
+.suggerita { background:#fff7df; border-radius:14px; padding:12px 16px; margin:0 0 16px; font-size:15px; }
+.suggerita .link { margin:0 0 0 6px; padding:0; min-height:24px; }
+.badge.importante { background:#fff0c7; color:#7a4d08; }
+.badge + .badge { margin-left:6px; }
+.quando { font-size:14px; }
+article p.quando { margin:8px 0 0; }
+.missione small.quando { color:var(--acqua); }
+.rispiega { background:#fff7df; border-radius:12px; padding:10px 14px; margin:8px 0 12px; font-size:15px; }
+.rispiega p { margin:4px 0 0; }
+.contenuto .altre > summary { padding:10px 0; font-size:16px; }

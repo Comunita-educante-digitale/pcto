@@ -6,21 +6,21 @@ import { aree } from './missioni';
  * Mancano le missioni 39-43: nascono da una una tantum già a posto e servono a controllare che regga.
  */
 export const abitudini: Record<number,string> = {
-  0: 'Ceniamo senza telefoni, adulti compresi',
+  0: 'Mangiamo senza telefoni, adulti compresi',
   1: 'Spegniamo gli schermi un’ora prima di dormire',
   2: 'Decidiamo prima quando finisce il gioco, e ci fermiamo',
   3: 'Durante i compiti il telefono sta in un’altra stanza',
   4: 'Ogni giorno passiamo un po’ di tempo insieme senza schermi',
   5: 'Parliamo spesso di quello che vediamo online',
   6: 'In casa c’è una zona dove gli schermi non entrano',
-  7: 'Abbiamo orari per gli schermi decisi insieme',
+  7: 'Abbiamo orari per gli schermi, decisi insieme',
   8: 'Noi adulti mettiamo via il telefono quando siamo insieme',
-  9: 'Ogni settimana usciamo insieme all’aperto',
-  10: 'Facciamo sport o movimento in compagnia',
-  11: 'Controlliamo l’età consigliata (PEGI) dei giochi',
+  9: 'Usciamo spesso insieme all’aperto',
+  10: 'Ogni giorno ci muoviamo o giochiamo senza schermi',
+  11: 'Giochi e video sono adatti all’età (PEGI)',
   12: 'Guardiamo video o programmi insieme e ne parliamo',
-  13: 'I filtri dei dispositivi sono attivi e controllati',
-  14: 'I telefoni si caricano in un posto comune, fuori dalle camere',
+  13: 'I filtri sono attivi e la SIM, se c’è, è intestata al ragazzo',
+  14: 'Di notte telefoni e tablet restano in un posto comune, fuori dalle camere',
   15: 'Sappiamo quali account usano i ragazzi',
   16: 'Guardiamo insieme quanto tempo usiamo i dispositivi',
   17: 'Scegliamo insieme le app nuove, prima di installarle',
@@ -41,7 +41,7 @@ export const abitudini: Record<number,string> = {
   32: 'Teniamo accese solo le notifiche che servono',
   33: 'Teniamo in ordine foto, file e app',
   34: 'I ragazzi ci mostrano i giochi e i video che amano',
-  35: 'Ogni settimana creiamo qualcosa insieme: video, storie, presentazioni',
+  35: 'Creiamo spesso qualcosa insieme: video, storie, presentazioni',
   36: 'I ragazzi insegnano a noi adulti come funzionano app e giochi',
   37: 'Cerchiamo una seconda fonte prima di condividere',
   38: 'Abbiamo già organizzato online una gita o una ricetta insieme',
@@ -87,7 +87,54 @@ export const abitudini: Record<number,string> = {
   83: 'I ragazzi aiutano altri con le cose digitali',
   84: 'Noi adulti chiediamo ai figli prima di pubblicare loro foto',
   85: 'I ragazzi sanno come aiutare chi viene preso in giro online',
+  86: 'Computer e tablet si usano nelle stanze comuni, con un adulto vicino',
+  87: 'I ragazzi non hanno uno smartphone con Internet libero',
+  88: 'Chi ha meno di 14 anni non ha account social',
 };
+
+/**
+ * Questionario iniziale: le cose che non possono mancare in una casa, dalle Raccomandazioni di Milano (2024).
+ * `punti` sono i numeri delle raccomandazioni; su sonno e pasti il documento rimanda alle società pediatriche.
+ * Ogni voce è una missione: se c'è già non si propone, se manca diventa un consiglio.
+ */
+export interface Essenziale { id: number; perche: string; punti: string }
+export const essenziali: { titolo: string; voci: Essenziale[] }[] = [
+  { titolo: 'Sonno e orari', voci: [
+    { id: 14, punti: '3 e 5', perche: 'Dormire bene viene prima di tutto, e gli schermi in camera tolgono sonno.' },
+    { id: 1, punti: '3 e 5', perche: 'Spegnere un’ora prima aiuta ad addormentarsi.' },
+    { id: 7, punti: '2 e 3', perche: 'Con un orario deciso prima si discute meno ogni sera.' },
+  ] },
+  { titolo: 'Telefono e Internet', voci: [
+    { id: 86, punti: '4', perche: 'In una stanza comune è più facile accorgersi se qualcosa non va, e chiedere aiuto.' },
+    { id: 87, punti: '4', perche: 'Fino alla fine delle medie uno smartphone con Internet libero è fortemente sconsigliato.' },
+    { id: 13, punti: '2 e 3', perche: 'I filtri fermano molti contenuti non adatti, anche quando non siete lì.' },
+  ] },
+  { titolo: 'Età e privacy', voci: [
+    { id: 88, punti: '3', perche: 'Sotto i 14 anni la legge non permette di iscriversi ai social da soli.' },
+    { id: 11, punti: '3', perche: 'L’età consigliata dice subito se un gioco è adatto.' },
+    { id: 84, punti: '1', perche: 'Il rispetto della privacy comincia dalle foto che pubblichiamo noi.' },
+  ] },
+  { titolo: 'Insieme', voci: [
+    { id: 8, punti: '1', perche: 'I ragazzi imparano da quello che vedono fare agli adulti.' },
+    { id: 0, punti: '1 e 5', perche: 'A tavola si parla: è il momento più facile per stare insieme.' },
+    { id: 10, punti: '5', perche: 'Movimento e gioco dal vivo vengono prima degli schermi.' },
+  ] },
+];
+export const vociEssenziali = essenziali.flatMap(g => g.voci);
+/**
+ * Da cosa cominciare: una cosa da sistemare una volta sola e un'abitudine di ogni giorno.
+ * L'ordine è una prima proposta, da rivedere con il pediatra e con la scuola.
+ */
+const primaDaSistemare = [14, 88, 87, 13, 7, 11, 84];
+const primaOgniGiorno = [1, 8, 0, 86, 10];
+export function consigliate(gia: number[], fatte: number[]): Essenziale[] {
+  const manca = (id: number) => !gia.includes(id) && !fatte.includes(id);
+  const una = primaDaSistemare.find(manca);
+  const giorno = primaOgniGiorno.filter(manca);
+  // Telefoni fuori dalla camera e schermi spenti prima di dormire insieme sarebbero due volte lo stesso tema.
+  const ogni = una === 14 ? giorno.find(id => id !== 1) ?? giorno[0] : giorno[0];
+  return [una,ogni].flatMap(id => vociEssenziali.find(v => v.id === id) ?? []);
+}
 
 /** Missioni di cui chiedere «lo fate già?»: tutte quelle fino al livello raggiunto, o solo le nuove. */
 export function abitudiniArea(area: number, livello: number, fatte: number[], soloNuove = false): number[] {

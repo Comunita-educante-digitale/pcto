@@ -17,7 +17,7 @@ import { Aiutante, FoglioSemplice, regaliBarca, contaRegali, SettimanaPassata, T
 import { qrMissioni, schemaCasa, geometriaCasa } from '../../rotta/diario-layout';
 import { Aspetto, FasciaScuola, Marinaio, classiScuola, eRagazzo, fasceFamiglia, senzaClasse, gradi, grado, nuovoMarinaio, lunghezzaNome, pulisciNome, opzioniAspetto, puntiMassimi, stili } from '../../rotta/equipaggio';
 import { aree, areeDaCategoria, areaDi, daSapere, generate, isole, missioniArea, parteDa, perClasse, temi, unaTantum } from '../../rotta/missioni';
-import { abitudini, abitudiniArea, domandeSentinella, promemoriaPediatra, titoloArea, valutaSentinelle, Risposte, aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
+import { abitudini, abitudiniArea, consigliate, essenziali, vociEssenziali, domandeSentinella, promemoriaPediatra, titoloArea, valutaSentinelle, Risposte, aggiungiFatte, avanzamento, haRispettato, motivoMissione, nate, pezzoBarca, proposteArea, quotaMissioneCasa, statoMare } from '../../rotta/gioco';
 const sorprese = [
   'Piegate una barchetta di carta e datele un nome insieme.',
   'Inventate un saluto segreto che solo la vostra famiglia conosce.',
@@ -25,7 +25,7 @@ const sorprese = [
   'Cercate nel cielo una costellazione e inventatele un nome.',
   'Disegnate una mappa dei vostri posti preferiti e scegliete la prossima gita.'
 ];
-type Fase = 'equipaggio' | 'livello' | 'scelta' | 'abitudini' | 'missioni' | 'altro' | 'trovate' | 'aiuto' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
+type Fase = 'equipaggio' | 'sondaggio' | 'consigliate' | 'livello' | 'scelta' | 'abitudini' | 'missioni' | 'altro' | 'trovate' | 'aiuto' | 'proposta' | 'attiva' | 'bilancio' | 'esito' | 'scansione' | 'verifica';
 type Esito = 'facile' | 'cosi' | 'difficile';
 interface Missione {
   tema: number; // compatibilità con la prima versione
@@ -112,10 +112,34 @@ export class Home {
     else this.vai('missioni');
   }
   readonly abitudini = abitudini;
+  readonly essenziali = essenziali;
+  /** Il questionario iniziale è già stato visto in questa visita. */
+  private sondaggioVisto = false;
+  get quanteEssenziali() { return vociEssenziali.filter(v => this.viaggio.gia.includes(v.id)).length; }
+  readonly totaleEssenziali = vociEssenziali.length;
+  /** Una o due missioni da cui cominciare: le prime cose importanti che mancano ancora. */
+  get consigli() {
+    return consigliate(this.viaggio.gia,this.viaggio.fatte).map(v => ({...v,m:this.scheda(v.id)}));
+  }
+  essenziale(id:number) { return vociEssenziali.some(v => v.id === id); }
+  fineSondaggio() {
+    this.sondaggioVisto = true;
+    this.vai('consigliate');
+  }
+  accettaConsigli() {
+    const ids = this.consigli.map(v => v.id);
+    const temi = [...new Set([...this.selezione,...ids])].sort((a,b) => a-b).slice(0,6);
+    this.ambiti = [...new Set([...this.ambiti,...temi.map(areaDi)])];
+    this.bozza = {...this.bozza,temi,tema:temi[0] ?? 0};
+    this.daSalvare = true;
+    this.apriMissioni();
+  }
   /** Aree di cui stiamo chiedendo «cosa fate già?». */
   daChiedere: number[] = [];
   /** Dopo un passaggio di livello si chiedono solo le missioni nuove, senza le domande per gli adulti. */
   private soloNuove = false;
+  /** Le abitudini vengono prima delle domande per gli adulti: dopo un passaggio di livello o su richiesta. */
+  abitudiniPrima = false;
   private chieste = new Set<number>();
   /** Risposte alle domande sentinella: solo in questa pagina, mai sul foglio né nel QR. */
   risposte: Risposte = {};
@@ -123,13 +147,16 @@ export class Home {
   consiglio: AreaSegnale[] = [];
   /** Un'area già affrontata non si richiede ogni settimana: lo dicono le missioni scritte sul foglio. */
   private conosciuta(a:number) {
-    const {gia,fatte,attiva} = this.viaggio;
+    const {fatte,attiva} = this.viaggio;
+    // Le voci del questionario iniziale non contano: lì le domande per gli adulti non ci sono.
+    const gia = this.viaggio.gia.filter(id => !this.essenziale(id));
     const viste = [...gia,...fatte,...(attiva?.temi ?? []),...(attiva?.storico ?? []).flatMap(s => s.temi)];
     return this.chieste.has(a) || viste.some(id => areaDi(id) === a);
   }
-  chiedi(quali:number[], soloNuove = false) {
+  chiedi(quali:number[], soloNuove = false, abitudiniPrima = soloNuove) {
     this.daChiedere = [...quali];
     this.soloNuove = soloNuove;
+    this.abitudiniPrima = abitudiniPrima;
     this.vai('abitudini');
   }
   /** Abitudini da chiedere, area per area; quelle in comune compaiono una volta sola. */
@@ -373,7 +400,7 @@ export class Home {
     }
     this.aBordo = true;
     if (attiva && !this.selezione.length) this.riprova();
-    else this.vai(this.selezione.length ? 'proposta' : 'scelta');
+    else this.vai(this.selezione.length ? 'proposta' : this.sondaggioVisto ? 'scelta' : 'sondaggio');
   }
   /** «Lo faccio io»: un secondo tocco sulla stessa persona toglie l'incarico. */
   incarica(m:{responsabili?:Record<number,number>}, id:number, chi:number) {
@@ -429,23 +456,15 @@ export class Home {
     const idee = eta ? collegate.filter(a => etaAdatta(a.eta,eta)) : collegate;
     const domande = (catalogo?.testQuestions ?? []).filter(q => q.se_si === t.regola || q.se_no === t.regola);
     const fonte = catalogo?.rules[t.regola];
+    // Le versioni più corte servono solo ai fogli della prima versione (`taglia` 1 e 2).
     let gesto = t.piena;
-    let idea = '';
-    if ('attivita' in t) {
-      const attivita = collegate.find(a => a.nome === t.attivita);
-      if (attivita?.descrizione && attivita.descrizione.length <= 125) gesto = attivita.descrizione;
-      if (m.taglia === 1 && !/^una volta/i.test(gesto)) {
-        gesto = 'Una volta questa settimana: ' + gesto.charAt(0).toLowerCase() + gesto.slice(1);
-      }
-      if (m.taglia === 2) gesto = t.minima;
-      idea = this.perFascia(fasce,'Facciamo vedere come si fa e poi proviamo insieme.','Lasciamo decidere ai ragazzi come organizzarsi. Cosa serve da noi adulti?');
-    } else {
-      gesto = [t.piena,t.breve,t.minima][m.taglia];
-      idea = this.perFascia(fasce,t.piccoli,t.grandi);
-    }
+    if (m.taglia === 2) gesto = t.minima ?? gesto;
+    else if (m.taglia === 1) gesto = t.breve ?? 'Una volta questa settimana: ' + gesto.charAt(0).toLowerCase() + gesto.slice(1);
+    const idea = this.perFascia(fasce,t.piccoli ?? 'Facciamo vedere come si fa e poi proviamo insieme.',
+      t.grandi ?? 'Lasciamo decidere ai ragazzi come organizzarsi. Cosa serve da noi adulti?');
     const adattato = perClasse[i];
     if (adattato && fasce.length && !m.taglia) gesto = this.perFascia(fasce,...adattato);
-    return {i,titolo:t.missione,gesto,idea,sapere:daSapere[i],fonte,idee,domande,una:unaTantum.has(i)};
+    return {i,titolo:t.missione,gesto,cerchio:t.cerchio,facile:t.breve ?? t.minima,idea,sapere:daSapere[i],fonte,idee,domande,una:unaTantum.has(i)};
   }
   /** Un solo testo se i ragazzi sono tutti nella stessa scuola, altrimenti tutti e due. */
   private perFascia(fasce:FasciaScuola[], primaria:string, medie:string) {
@@ -529,6 +548,7 @@ export class Home {
     switch (fase) {
       case 'missioni': return this.ambiti.length > 0;
       case 'abitudini': return this.daChiedere.length > 0;
+      case 'consigliate': return this.sondaggioVisto || !!m;
       case 'proposta': return this.selezione.length > 0;
       case 'trovate': return this.trovate.length > 0;
       case 'verifica': return !!this.lettura;
@@ -569,7 +589,8 @@ export class Home {
       aree:this.ambiti.length, domandeAdulti:this.domandeAdulti.length > 0, consiglio:this.segnaliAdulti.consiglio.length > 0,
       missioni:this.selezione.length, senzaIncarico:this.senzaIncarico, attesa:this.attesa, errore:this.errore,
       settimanaFinita:!!m && this.fase === 'attiva' && this.pronta, scadenza:this.fase === 'attiva' ? this.scadenza : '',
-      pagineLette:this.lette.size > 0, foglioVuoto:this.foglioVuoto, regalo:this.puoiScegliereRegalo, livello:this.areePronte.length > 0
+      pagineLette:this.lette.size > 0, foglioVuoto:this.foglioVuoto, regalo:this.puoiScegliereRegalo, livello:this.areePronte.length > 0,
+      abitudiniPrima:this.abitudiniPrima, consigli:consigliate(this.viaggio.gia,this.viaggio.fatte).length, daRipassare:this.fase === 'bilancio' && this.haScogliAgitati
     });
     const chiave = JSON.stringify([this.fase,dice]);
     if (this.detto?.chiave !== chiave) this.detto = {chiave,dice};
@@ -585,21 +606,24 @@ export class Home {
       case 'foglio': this.vai('proposta'); break;
       case 'conferma': this.confermaFoglio(); break;
       case 'nuove': this.nuoveMissioni(); break;
+      case 'consiglio': this.fineSondaggio(); break;
+      case 'accetta': this.accettaConsigli(); break;
+      case 'aree': this.vai('scelta'); break;
     }
   }
   /** Passi per preparare il foglio; -1 quando la settimana è già in corso. */
   get passo() {
     switch (this.fase) {
       case 'equipaggio': return this.viaggio.attiva ? -1 : 0;
-      case 'scelta': case 'altro': case 'trovate': return 1;
-      case 'abitudini': case 'missioni': return 2;
+      case 'sondaggio': case 'consigliate': return 1;
+      case 'scelta': case 'altro': case 'trovate': case 'abitudini': case 'missioni': return 2;
       case 'proposta': return 3;
       default: return -1;
     }
   }
   vaiPasso(n: number) {
     if (n === 2) this.rivedi();
-    else this.vai((['equipaggio','scelta','missioni'] as const)[n]);
+    else this.vai(n ? 'sondaggio' : 'equipaggio');
   }
   /** Una tantum ancora senza nessuno che abbia detto «Lo faccio io». */
   get senzaIncarico() {
@@ -1008,7 +1032,7 @@ export class Home {
     const settimana = this.settimanaChiusa(attiva);
     const {fatte,tappe} = this.viaggio;
     const persone = attiva.equipaggio;
-    const equipaggio = persone?.map((x,p) => haRispettato(p,settimana,persone.length,attiva.responsabili)
+    const equipaggio = persone?.map((x,p) => haRispettato(p,settimana,persone.length,attiva.responsabili,attiva.ruoli)
       ? {...x,punti:Math.min(puntiMassimi,x.punti+1)} : x);
     if (equipaggio && this.stessaCasa) this.equipaggio = equipaggio;
     this.salva({...this.viaggio, tappe:tappe+1, fatte:aggiungiFatte(fatte,settimana,attiva.ruoli),
@@ -1030,7 +1054,7 @@ export class Home {
   }
   /** Schermata di partenza secondo il punto a cui è arrivata la famiglia. */
   private get casa(): Fase {
-    return this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : this.aBordo ? 'scelta' : 'equipaggio';
+    return this.viaggio.attiva?.esito ? 'esito' : this.viaggio.attiva ? 'attiva' : this.aBordo ? (this.sondaggioVisto ? 'scelta' : 'sondaggio') : 'equipaggio';
   }
   torna() { this.vai(this.casa); }
   /** Un regalo per ogni settimana conclusa: si sceglie all'arrivo sull'isola e finisce nel QR. */
@@ -1066,7 +1090,7 @@ export class Home {
   }
   get haScogliAgitati() { return this.missioniMare.some(s => statoMare(s.quota) === 2); }
   get missioniMare(): ScoglioSettimana[] {
-    return this.schede.map(s => ({titolo:s.titolo, quota:Math.max(0,this.quota(s.i)), motivo:this.motivo(s.i)}));
+    return this.schede.map(s => ({titolo:s.titolo, quota:Math.max(0,this.quota(s.i)), motivo:this.motivo(s.i), significato:s.gesto}));
   }
   /** Scogli dell'illustrazione: uno per missione (max 4), mare neutro finché la settimana non è registrata. */
   get scogliPaesaggio() {
@@ -1095,6 +1119,7 @@ export class Home {
     this.viaggio = nuovoViaggio();
     this.dimentica();
     this.classeMancante = false;
+    this.sondaggioVisto = false;
     this.vai('equipaggio');
     this.provenienza = undefined;
     this.daSalvare = false;

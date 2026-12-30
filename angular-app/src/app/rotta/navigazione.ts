@@ -8,6 +8,8 @@ export interface ScoglioSettimana {
   quota: number;
   /** Perché la missione è, o non è, superata. */
   motivo?: string;
+  /** Cosa chiedeva la missione: si rilegge quando è da rifare. */
+  significato?: string;
 }
 
 const NOMI_MARE = ['calmo', 'mosso', 'agitato'];
@@ -89,6 +91,7 @@ const DURATA = 9000;
               <span><strong>{{ s.titolo }}</strong> · mare {{ nomiMare[s.mare] }}
                 @if (s.mare === 2) { · <em>da rifare</em> } @else { · superato }
                 @if (s.mare === 2 && s.motivo) { <small>{{ s.motivo }}</small> }
+                @if (s.mare === 2 && s.significato) { <small>Cosa voleva dire: {{ s.significato }}</small> }
               </span>
             </li>
           }

@@ -1,5 +1,5 @@
 import { ruoliRagazzi } from './equipaggio';
-import { aree, generate, missioniArea, temi, unaTantum } from './missioni';
+import { arbitri, aree, generate, missioniArea, temi, unaTantum } from './missioni';
 
 export * from './abitudini';
 
@@ -47,6 +47,11 @@ export function motivoMissione(id: number, giorni: number[], ruoli: number[] | u
   }
   const pochi = giorni.flatMap((g,p) => g < giorniMinimi ? [p] : []);
   const conta = decisivi(ruoli);
+  if (arbitri.has(id) && conta.length < giorni.length) {
+    const arbitro = `Giorni segnati dagli arbitri: ${elenco(conta.map(p => `${nomi[p]} (${giorni[p]} su 7)`))}.`;
+    return ok ? `Superata! Gli adulti ce l’hanno fatta. ${arbitro}`
+      : `Questa volta tocca agli adulti riprovarci. ${arbitro} Ne servono almeno ${giorniMinimi}.`;
+  }
   const dettaglio = (persone: number[]) => elenco(persone.map(p => `${nomi[p]} (${giorni[p]} su 7)`));
   if (!ok) {
     const mancano = pochi.filter(p => conta.includes(p));
@@ -108,10 +113,15 @@ export function aggiungiFatte(fatte: number[], settimana: {temi:number[]; conteg
   return [...new Set([...fatte,...nuove])].sort((a,b) => a-b);
 }
 
-/** Chi ha rispettato gli impegni della settimana: il suo avatar migliora. */
-export function haRispettato(p: number, settimana: {temi:number[]; conteggi:number[]}, persone: number, responsabili: Record<number,number> = {}): boolean {
+/**
+ * Chi ha rispettato gli impegni della settimana: il suo avatar migliora.
+ * Dove i ragazzi fanno gli arbitri non si contano i loro cerchi: non devono rimetterci se sono gli adulti a non farcela.
+ */
+export function haRispettato(p: number, settimana: {temi:number[]; conteggi:number[]}, persone: number, responsabili: Record<number,number> = {}, ruoli?: number[]): boolean {
   const righe = settimana.temi.map((id,i) => ({id,giorni:settimana.conteggi.slice(i*persone,(i+1)*persone)}));
-  const ricorrenti = righe.filter(r => !unaTantum.has(r.id));
+  const arbitro = ruoliRagazzi.includes(ruoli?.[p] ?? -1);
+  const ricorrenti = righe.filter(r => !unaTantum.has(r.id) && !(arbitro && arbitri.has(r.id)));
+  if (!ricorrenti.length && arbitro && righe.some(r => arbitri.has(r.id) && r.giorni.some(g => g > 0))) return true;
   if (ricorrenti.length) return ricorrenti.reduce((t,r) => t+r.giorni[p],0) >= sogliaMosso*7*ricorrenti.length;
   return righe.some(r => r.giorni.some(g => g > 0) && (responsabili[r.id] ?? p) === p);
 }

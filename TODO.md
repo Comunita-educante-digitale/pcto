@@ -7,7 +7,6 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Da fare
 
-- [ ] **Voci dell’assistente**: tutte da bambino. Scegliere tra i provini, poi registrare di nuovo le 38 frasi.
 - [ ] **Assistente (bozza)**: farlo provare a un paio di famiglie e rivedere i testi in
   `angular-app/src/app/rotta/consigliere.ts` (disegni in `mascotte.ts`).
 - [ ] Se si cambia una frase dell’assistente va registrata di nuovo (`angular-app/scripts/voci`): finché manca, «Ascolta» non compare.
@@ -18,9 +17,11 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
   regola del consiglio e messaggi sono in `angular-app/public/rotta-core.json` (`domande_segnale`, `segnali`,
   `approfondimenti_adulti`); l’abbinamento alle aree in `angular-app/src/app/rotta/abitudini.ts`.
   Sono ipotesi, non uno strumento clinico.
-- [ ] Rileggere le 79 frasi di «Cosa fate già?» (`angular-app/src/app/rotta/abitudini.ts`).
-- [ ] **Rivedere i testi delle 45 missioni nuove** (livelli 1 e 2, missioni generate): sono bozze da far
-  leggere alla scuola. Si trovano in `angular-app/src/app/rotta/missioni.ts`.
+- [ ] **Questionario iniziale**: far rivedere alla scuola e al pediatra le dodici voci e l’ordine dei consigli
+  (`essenziali`, `primaDaSistemare`, `primaOgniGiorno` in `angular-app/src/app/rotta/abitudini.ts`). Restano fuori i
+  punti 6 (competenze), 7 (compiti su Internet) e 8 (collaborazione tra scuola e pediatri).
+- [ ] **Testi delle 89 missioni**: cosa si fa e quando si segna il cerchio (`angular-app/src/app/rotta/spiegazioni.ts`).
+- [ ] Rileggere le 84 frasi di «Cosa fate già?» (`angular-app/src/app/rotta/abitudini.ts`).
 - [ ] **Provare il foglio con una famiglia vera**: stampa, penna, foto con il telefono.
 - [ ] **Termini della ricerca**: le categorie dei risultati usano parole cliniche («dipendenza dai
   dispositivi»). Vengono dal database: da rivedere con la scuola.
@@ -29,9 +30,14 @@ contiene anche la classe dei ragazzi, che la versione semplice non conosce.
 
 ## Fatto
 
+- [x] Questionario iniziale dopo gli avatar: dodici cose importanti dalle Raccomandazioni di Milano, poi il consiglio su
+  una o due missioni con cui cominciare. Le domande per gli adulti restano dopo la scelta delle aree.
+- [x] Ogni missione dice cosa si fa e quando si segna il cerchio, sullo schermo e sul foglio. Se non riesce, si rilegge
+  cosa voleva dire e come riprovarci. Le missioni settimanali ora si possono fare ogni giorno.
+- [x] «Cominciamo noi adulti»: i ragazzi fanno gli arbitri e il loro avatar non ci rimette se gli adulti non ce la fanno.
 - [x] Si parte con un genitore e un figlio; ognuno si può rinominare, aggiungere o togliere. I nomi stanno solo sul foglio e nel QR (formato RSA).
 - [x] Assistente acceso all’apertura; animale e acceso/spento restano nel QR (parte alta del campo dei regali).
-- [x] Pulsante «Ascolta»: 38 frasi per animale, tutte voci di bambini inventate, scelte dai provini (Coco, Tina e Nino con VoxCPM2, Otto con Chatterbox; licenze libere); niente voce del browser.
+- [x] Pulsante «Ascolta»: 43 frasi per animale, tutte voci di bambini inventate, scelte dai provini (Coco, Tina e Nino con VoxCPM2, Otto con Chatterbox; licenze libere); niente voce del browser.
 - [x] Bozza dell’assistente: pappagallo, tartaruga, scimmietta o polpo indicano una cosa alla volta. Si accende e si
   spegne dall’intestazione; tace nella pagina del consiglio (pediatra, scuola, Polizia Postale).
 - [x] Classe scelta per ogni ragazzo insieme all’equipaggio e salvata nel QR (RS9); tolta la schermata «Classe».

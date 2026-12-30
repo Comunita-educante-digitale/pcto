@@ -11,7 +11,7 @@ import { Component, ElementRef, viewChild } from '@angular/core';
           <button class="chiudi" (click)="finestra.close()" aria-label="Chiudi la guida">✕</button>
         </header>
         <ol>
-          <li><strong>Scegliete</strong> chi partecipa e che classe fanno i ragazzi, dite cosa fate già e scegliete da una a sei missioni.</li>
+          <li><strong>Scegliete</strong> chi partecipa e che classe fanno i ragazzi, dite cosa c’è già a casa vostra e scegliete da una a sei missioni: se volete, partite da quelle che vi consigliamo.</li>
           <li><strong>Stampate il foglio</strong>, oppure usatelo in Word o in Documenti Google.</li>
           <li><strong>Segnate i cerchi</strong> per sette giorni: ognuno ha la sua riga, adulti compresi.</li>
           <li><strong>Fotografate il foglio</strong> e guardate dove è arrivata la barca.</li>
@@ -21,6 +21,10 @@ import { Component, ElementRef, viewChild } from '@angular/core';
           <p>Nel foglio. Il QR contiene missioni, abitudini che avevate già, assistente, giorni segnati, livelli, regali e avatar, con classi e i nomi che avete scritto voi (se volete, usate dei soprannomi). Le risposte alle domande per gli adulti non ci finiscono mai. Il sito non usa registrazione e non invia i vostri fogli a un server.</p></details>
         <details><summary>Abbiamo chiuso la pagina: è perso tutto?</summary>
           <p>No, se avete il foglio o il file scaricato: toccate «Scansiona il foglio» o «Carica Word o PDF» e riprendete da lì. Si perdono solo le modifiche fatte dopo l’ultimo documento scaricato.</p></details>
+        <details><summary>Da dove vengono le domande iniziali?</summary>
+          <p>Dalle Raccomandazioni di Milano per il benessere e la sicurezza digitale di bambini e pre-adolescenti (2024), scritte da Comune, Università di Milano-Bicocca, ATS, pediatri e scuola. Abbiamo scelto dodici cose che si possono fare in casa.</p></details>
+        <details><summary>In «Cominciamo noi adulti» chi segna?</summary>
+          <p>Tutti, sulla propria riga. Decidono però i ragazzi, che fanno gli arbitri: segnano il cerchio se quel giorno gli adulti hanno messo via il telefono quando eravate insieme.</p></details>
         <details><summary>Abbiamo dimenticato un giorno</summary>
           <p>Lasciate il cerchio vuoto. Per superare una missione quotidiana non servono sette giorni su sette: ne bastano quattro.</p></details>
         <details><summary>Non abbiamo la stampante</summary>
