@@ -1,0 +1,1664 @@
+{
+ "aree": [
+  {
+   "nome": "Tempo e schermi",
+   "isola": "Isola delle Clessidre",
+   "colore": "#1d5fa6"
+  },
+  {
+   "nome": "Sonno e benessere",
+   "isola": "Baia del Sonno",
+   "colore": "#6b48a8"
+  },
+  {
+   "nome": "Videogiochi e acquisti",
+   "isola": "Porto dei Giochi",
+   "colore": "#b0306a"
+  },
+  {
+   "nome": "Studio e concentrazione",
+   "isola": "Isola dei Libri",
+   "colore": "#7d6200"
+  },
+  {
+   "nome": "Social e relazioni",
+   "isola": "Baia dei Delfini",
+   "colore": "#00756a"
+  },
+  {
+   "nome": "Sicurezza e privacy",
+   "isola": "Isola della Nebbia",
+   "colore": "#4b5b6b"
+  },
+  {
+   "nome": "Tempo insieme in famiglia",
+   "isola": "Isola dei Falò",
+   "colore": "#3a7520"
+  },
+  {
+   "nome": "Autonomia e competenze",
+   "isola": "Faro delle Scoperte",
+   "colore": "#9c2f2f"
+  }
+ ],
+ "missioni": [
+  {
+   "id": 0,
+   "titolo": "A cena ci siamo tutti",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Prima di cena mettiamo tutti i telefoni in un cestino, anche quelli degli adulti. Li riprendiamo dopo aver sparecchiato.",
+   "cerchio": "ho cenato senza telefono e senza tablet",
+   "perClasse": null
+  },
+  {
+   "id": 1,
+   "titolo": "Buonanotte, schermi",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Un’ora prima di dormire spegniamo gli schermi e li mettiamo in carica fuori dalle camere.",
+   "cerchio": "ho spento tutto un’ora prima di dormire",
+   "perClasse": null
+  },
+  {
+   "id": 2,
+   "titolo": "Un finale deciso insieme",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 0
+    },
+    {
+     "area": 2,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Prima di giocare decidiamo insieme quando finire. Poco prima ci avvisiamo e non iniziamo un’altra partita.",
+   "cerchio": "ho smesso al momento deciso (oggi niente giochi? Vale)",
+   "perClasse": null
+  },
+  {
+   "id": 3,
+   "titolo": "Spazio per concentrarsi",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Durante i compiti il telefono sta in un’altra stanza. Anche gli adulti tengono il loro in silenzioso.",
+   "cerchio": "il mio telefono non ha disturbato i compiti",
+   "perClasse": [
+    "Compiti in una stanza comune, con telefoni e tablet altrove.",
+    "Durante i compiti il telefono resta in un’altra stanza: anche spento distrae."
+   ]
+  },
+  {
+   "id": 4,
+   "titolo": "Una pausa tutta nostra",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ogni giorno passiamo un quarto d’ora insieme senza schermi, per esempio dopo cena. A turno uno sceglie cosa fare.",
+   "cerchio": "ho partecipato al quarto d’ora insieme",
+   "perClasse": null
+  },
+  {
+   "id": 5,
+   "titolo": "Prima ascolto, poi ti racconto",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ogni giorno uno racconta una cosa vista online. Gli altri ascoltano senza interrompere e senza giudicare.",
+   "cerchio": "ho raccontato, oppure ho ascoltato fino in fondo",
+   "perClasse": null
+  },
+  {
+   "id": 6,
+   "titolo": "Una zona senza schermi",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 0
+    },
+    {
+     "area": 3,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Scegliamo un posto della casa dove nessuno usa schermi, per esempio la tavola o il divano, e mettiamo un cartello.",
+   "cerchio": "avete scelto il posto e lo sanno tutti",
+   "perClasse": null
+  },
+  {
+   "id": 7,
+   "titolo": "Un orario deciso insieme",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 0
+    },
+    {
+     "area": 2,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Decidiamo insieme a che ora si possono usare gli schermi, nei giorni di scuola e nel fine settimana, e lo scriviamo.",
+   "cerchio": "l’orario è scritto e appeso",
+   "perClasse": null
+  },
+  {
+   "id": 8,
+   "titolo": "Cominciamo noi adulti",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 0
+    },
+    {
+     "area": 6,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Quando siamo insieme gli adulti mettono via il telefono per primi: a tavola, mentre si gioca, quando qualcuno parla. I ragazzi fanno gli arbitri.",
+   "cerchio": "oggi gli adulti hanno messo via il telefono quando eravamo insieme",
+   "perClasse": null
+  },
+  {
+   "id": 9,
+   "titolo": "Fuori insieme",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ogni giorno facciamo qualcosa all’aperto con qualcuno di casa: una passeggiata, una commissione, due tiri al pallone.",
+   "cerchio": "ho passato almeno dieci minuti fuori con qualcuno di casa",
+   "perClasse": null
+  },
+  {
+   "id": 10,
+   "titolo": "Muoviamoci in compagnia",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 0
+    },
+    {
+     "area": 6,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ogni giorno ci muoviamo insieme a qualcuno: sport, ballo, bici, un gioco in cortile.",
+   "cerchio": "ho fatto almeno venti minuti di movimento con qualcuno",
+   "perClasse": null
+  },
+  {
+   "id": 11,
+   "titolo": "Un gioco adatto a me",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 0
+    },
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Per ogni gioco che usiamo cerchiamo l’età consigliata: è il numero PEGI, sulla scatola o nel negozio online.",
+   "cerchio": "avete controllato tutti i giochi e deciso cosa fare di quelli per più grandi",
+   "perClasse": null
+  },
+  {
+   "id": 12,
+   "titolo": "Un video da commentare",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 0
+    },
+    {
+     "area": 7,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Quando guardiamo un video o un programma lo facciamo con qualcuno di casa, e poi diciamo cosa ne pensiamo.",
+   "cerchio": "ho guardato qualcosa in compagnia e ne abbiamo parlato",
+   "perClasse": null
+  },
+  {
+   "id": 13,
+   "titolo": "Proviamo i filtri",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Controlliamo che filtri e blocchi siano accesi sui dispositivi dei ragazzi e che funzionino davvero.",
+   "cerchio": "avete provato i filtri su ogni dispositivo dei ragazzi",
+   "perClasse": [
+    "Controlliamo che filtri e blocchi funzionino sui dispositivi di casa.",
+    "Controlliamo i filtri e che la SIM sia intestata al figlio: attiva il blocco per minori."
+   ]
+  },
+  {
+   "id": 14,
+   "titolo": "Il parcheggio dei telefoni",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Scegliamo un posto fuori dalle camere dove di notte si caricano tutti i telefoni e i tablet, anche quelli degli adulti.",
+   "cerchio": "il posto c’è, con i caricatori, e lo sanno tutti",
+   "perClasse": null
+  },
+  {
+   "id": 15,
+   "titolo": "Account, decidiamo insieme",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Scriviamo insieme quali account usano i ragazzi: giochi, video, chat. Decidiamo quando un adulto può vederli, mai di nascosto.",
+   "cerchio": "l’elenco è scritto e siete d’accordo su chi può vedere cosa",
+   "perClasse": [
+    "Facciamo l’elenco degli account dei giochi: li gestisce un adulto.",
+    "Decidiamo insieme quando un adulto può vedere gli account. Mai di nascosto."
+   ]
+  },
+  {
+   "id": 16,
+   "titolo": "Il tempo di tutti",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Apriamo insieme il tempo di utilizzo su ogni telefono, anche degli adulti, e guardiamo quali app ne prendono di più.",
+   "cerchio": "avete guardato insieme il tempo di tutti",
+   "perClasse": null
+  },
+  {
+   "id": 17,
+   "titolo": "Prima di installare",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 0
+    },
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Prima di installare un’app nuova ne parliamo: a cosa serve, che età chiede, quali dati vuole.",
+   "cerchio": "non ho installato app senza parlarne",
+   "perClasse": [
+    "Un’app nuova la installa un adulto, dopo averla guardata insieme.",
+    "Chi vuole un’app nuova spiega a cosa serve, poi si decide insieme."
+   ]
+  },
+  {
+   "id": 18,
+   "titolo": "Cosa sa di noi questa app?",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Guardiamo le app una per una e togliamo i permessi che non servono: posizione, microfono, fotocamera, contatti.",
+   "cerchio": "avete controllato i permessi su ogni telefono",
+   "perClasse": null
+  },
+  {
+   "id": 19,
+   "titolo": "Quando arriva un amico",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Quando viene un amico, o andiamo da lui, facciamo un gioco senza schermi.",
+   "cerchio": "con gli amici ho giocato senza schermi (oggi niente amici? Vale)",
+   "perClasse": null
+  },
+  {
+   "id": 20,
+   "titolo": "Posso condividere la foto?",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 0
+    },
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Prima di fare o mandare una foto in cui c’è qualcun altro, gli chiediamo se va bene.",
+   "cerchio": "ho chiesto il permesso, oppure non ho mandato foto di altri",
+   "perClasse": null
+  },
+  {
+   "id": 21,
+   "titolo": "Quanto costa davvero?",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Scegliamo un gioco e guardiamo quanto costano in euro monete, personaggi e pacchetti. Poi contiamo quanto abbiamo già speso.",
+   "cerchio": "sapete quanto avete speso finora",
+   "perClasse": null
+  },
+  {
+   "id": 22,
+   "titolo": "Una sveglia senza telefono",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ci svegliamo con una sveglia vera, non con il telefono. Così il telefono può restare fuori dalla camera.",
+   "cerchio": "al risveglio non ho usato il telefono",
+   "perClasse": null
+  },
+  {
+   "id": 23,
+   "titolo": "Chi vede il mio profilo?",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 0
+    },
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Apriamo le impostazioni dei profili e guardiamo chi può vederli. Meglio solo le persone che conosciamo.",
+   "cerchio": "avete controllato ogni profilo di casa",
+   "perClasse": [
+    "Guardiamo insieme chi vede il profilo di un adulto.",
+    "Controlliamo chi vede i nostri profili in giochi e chat."
+   ]
+  },
+  {
+   "id": 24,
+   "titolo": "Occhi in pausa",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 0
+    },
+    {
+     "area": 3,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ogni venti minuti di schermo guardiamo per venti secondi qualcosa di lontano, per esempio fuori dalla finestra.",
+   "cerchio": "ho fatto le pause per gli occhi (oggi niente schermi? Vale)",
+   "perClasse": null
+  },
+  {
+   "id": 25,
+   "titolo": "Prima i compiti, poi il gioco",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Prima i compiti, poi giochi, video e social. Gli adulti fanno lo stesso: prima le cose da fare, poi lo svago.",
+   "cerchio": "ho acceso gli schermi per svago solo dopo aver finito",
+   "perClasse": null
+  },
+  {
+   "id": 26,
+   "titolo": "Chat più gentili",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Nei messaggi scriviamo solo quello che diremmo di persona. Se siamo arrabbiati, aspettiamo prima di inviare.",
+   "cerchio": "non ho mandato messaggi che potevano ferire",
+   "perClasse": null
+  },
+  {
+   "id": 27,
+   "titolo": "Se scrive uno sconosciuto",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 0
+    },
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Se ci scrive qualcuno che non conosciamo non rispondiamo, e lo diciamo subito a un adulto di casa.",
+   "cerchio": "l’ho detto a un adulto, oppure non mi ha scritto nessuno",
+   "perClasse": [
+    "Se scrive qualcuno che non conosciamo, chiamiamo subito un adulto.",
+    "A uno sconosciuto non rispondiamo e non mandiamo foto: lo diciamo a un adulto."
+   ]
+  },
+  {
+   "id": 28,
+   "titolo": "Cura del dispositivo",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Cerchiamo gli aggiornamenti su telefoni, tablet e computer di casa e li installiamo.",
+   "cerchio": "tutti i dispositivi sono aggiornati",
+   "perClasse": null
+  },
+  {
+   "id": 29,
+   "titolo": "Posso rispondere più tardi",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 0
+    },
+    {
+     "area": 1,
+     "livello": 0
+    },
+    {
+     "area": 4,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Scegliamo un momento della giornata in cui i messaggi aspettano: telefoni in silenzioso e nessuno risponde.",
+   "cerchio": "nel momento scelto non ho guardato i messaggi",
+   "perClasse": null
+  },
+  {
+   "id": 30,
+   "titolo": "App sicure e autorizzate",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Guardiamo insieme le app installate: da dove arrivano e a cosa servono. Togliamo quelle che nessuno riconosce.",
+   "cerchio": "avete guardato tutte le app di ogni telefono",
+   "perClasse": null
+  },
+  {
+   "id": 31,
+   "titolo": "Notizia o invenzione?",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Quando una notizia online ci stupisce, cerchiamo chi l’ha scritta e quando, prima di crederci.",
+   "cerchio": "ho controllato una notizia (oggi nessuna notizia? Vale)",
+   "perClasse": null
+  },
+  {
+   "id": 32,
+   "titolo": "Notifiche, scegliamo noi",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Scegliamo insieme quali notifiche servono davvero e spegniamo tutte le altre.",
+   "cerchio": "su ogni telefono sono rimaste accese solo quelle scelte",
+   "perClasse": [
+    "Spegniamo le notifiche di giochi e video sui dispositivi di casa.",
+    "Scegliamo insieme quali notifiche tenere e spegniamo le altre."
+   ]
+  },
+  {
+   "id": 33,
+   "titolo": "Facciamo ordine",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Mettiamo in ordine foto, file e app: cancelliamo quello che non serve più.",
+   "cerchio": "ognuno ha sistemato il proprio dispositivo",
+   "perClasse": null
+  },
+  {
+   "id": 34,
+   "titolo": "Fammi vedere cosa ti piace",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 0
+    },
+    {
+     "area": 6,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ogni giorno uno mostra agli altri un gioco, un video o una cosa che gli piace. Gli altri ascoltano e fanno domande.",
+   "cerchio": "ho mostrato qualcosa, oppure ho ascoltato chi lo faceva",
+   "perClasse": null
+  },
+  {
+   "id": 35,
+   "titolo": "Creiamo qualcosa insieme",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ogni giorno usiamo Internet per creare o imparare qualcosa insieme, anche per dieci minuti: un video, una storia, una ricerca.",
+   "cerchio": "ho creato o imparato qualcosa con qualcuno di casa",
+   "perClasse": null
+  },
+  {
+   "id": 36,
+   "titolo": "Oggi insegno io",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Ogni giorno un ragazzo insegna a un adulto una cosa digitale: un trucco, un’app, una regola di un gioco.",
+   "cerchio": "ho insegnato o imparato qualcosa",
+   "perClasse": null
+  },
+  {
+   "id": 37,
+   "titolo": "Due fonti prima di crederci",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Prima di credere a una notizia, o di mandarla ad altri, cerchiamo un secondo sito affidabile che dica la stessa cosa.",
+   "cerchio": "ho controllato prima di condividere, oppure non ho condiviso niente",
+   "perClasse": null
+  },
+  {
+   "id": 38,
+   "titolo": "Il nostro progetto online",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Organizziamo insieme una gita o una ricetta, cercando e confrontando le informazioni online.",
+   "cerchio": "il programma della gita, o la ricetta, è pronto",
+   "perClasse": null
+  },
+  {
+   "id": 39,
+   "titolo": "Il telefono dorme alla stazione",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": "nata"
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 14,
+   "generata": true,
+   "cosa": "Ogni sera ognuno mette il proprio telefono in carica nel posto comune, fuori dalle camere.",
+   "cerchio": "il mio telefono ha dormito lì (non ho un telefono? Vale se in camera non c’erano schermi)",
+   "perClasse": null
+  },
+  {
+   "id": 40,
+   "titolo": "L’orario ha retto?",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": "nata"
+    },
+    {
+     "area": 2,
+     "livello": "nata"
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 7,
+   "generata": true,
+   "cosa": "Rispettiamo l’orario che abbiamo deciso insieme: quando è ora, si spegne.",
+   "cerchio": "ho spento all’ora decisa",
+   "perClasse": null
+  },
+  {
+   "id": 41,
+   "titolo": "La zona senza schermi ha retto?",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": "nata"
+    },
+    {
+     "area": 3,
+     "livello": "nata"
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 6,
+   "generata": true,
+   "cosa": "Nel posto senza schermi che abbiamo scelto nessuno usa telefoni, tablet o TV.",
+   "cerchio": "lì non ho usato schermi",
+   "perClasse": null
+  },
+  {
+   "id": 42,
+   "titolo": "Solo giochi controllati",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": "nata"
+    },
+    {
+     "area": 5,
+     "livello": "nata"
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 11,
+   "generata": true,
+   "cosa": "Giochiamo solo ai giochi che abbiamo controllato insieme.",
+   "cerchio": "ho usato solo giochi controllati (oggi niente giochi? Vale)",
+   "perClasse": null
+  },
+  {
+   "id": 43,
+   "titolo": "Notifiche ancora in silenzio",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": "nata"
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 32,
+   "generata": true,
+   "cosa": "Le notifiche che abbiamo spento restano spente: nessuno le riaccende.",
+   "cerchio": "non ne ho riaccesa nessuna",
+   "perClasse": null
+  },
+  {
+   "id": 44,
+   "titolo": "Prima di accendere, un perché",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 7,
+   "generata": false,
+   "cosa": "Prima di prendere lo schermo diciamo a voce a cosa ci serve e per quanto tempo. Vale anche per gli adulti.",
+   "cerchio": "l’ho detto prima di accendere",
+   "perClasse": null
+  },
+  {
+   "id": 45,
+   "titolo": "Viaggi senza schermi",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 6,
+   "generata": false,
+   "cosa": "In auto, sui mezzi o a piedi lasciamo gli schermi in tasca: parliamo o guardiamo fuori.",
+   "cerchio": "in viaggio non ho usato schermi",
+   "perClasse": null
+  },
+  {
+   "id": 46,
+   "titolo": "Il nostro obiettivo di tempo",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 16,
+   "generata": false,
+   "cosa": "Guardiamo insieme il tempo di utilizzo, scegliamo un’app da usare meno e scriviamo l’obiettivo.",
+   "cerchio": "l’obiettivo è scritto",
+   "perClasse": null
+  },
+  {
+   "id": 47,
+   "titolo": "Il rito della buonanotte",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 1,
+   "generata": false,
+   "cosa": "Ogni sera ripetiamo lo stesso rito senza schermi: lettura, musica o quattro chiacchiere.",
+   "cerchio": "ho fatto il rito prima di dormire",
+   "perClasse": null
+  },
+  {
+   "id": 48,
+   "titolo": "Mattina senza schermi",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 22,
+   "generata": false,
+   "cosa": "Dal risveglio all’uscita di casa lasciamo gli schermi spenti.",
+   "cerchio": "non ho acceso schermi prima di uscire",
+   "perClasse": null
+  },
+  {
+   "id": 49,
+   "titolo": "Un’ora di movimento",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 10,
+   "generata": false,
+   "cosa": "Ci muoviamo almeno un’ora al giorno, anche a pezzi: a piedi, in bici, con lo sport o giocando all’aperto.",
+   "cerchio": "ho fatto almeno un’ora di movimento in tutto",
+   "perClasse": null
+  },
+  {
+   "id": 50,
+   "titolo": "Il patto degli acquisti",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 21,
+   "generata": false,
+   "cosa": "Scriviamo insieme quanto si può spendere nei giochi e chi deve dire di sì prima di ogni acquisto.",
+   "cerchio": "il patto è scritto e tutti sono d’accordo",
+   "perClasse": null
+  },
+  {
+   "id": 51,
+   "titolo": "Mi fermo prima di arrabbiarmi",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 2,
+   "generata": false,
+   "cosa": "Se giocando sale il nervosismo mettiamo in pausa, beviamo un bicchiere d’acqua e decidiamo dopo se riprendere.",
+   "cerchio": "ho fatto una pausa in tempo (oggi niente rabbia? Vale)",
+   "perClasse": null
+  },
+  {
+   "id": 52,
+   "titolo": "Un adulto prova il gioco",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 11,
+   "generata": false,
+   "cosa": "Un adulto prova il gioco preferito dei ragazzi e si fa spiegare le regole.",
+   "cerchio": "un adulto ha giocato almeno una partita",
+   "perClasse": null
+  },
+  {
+   "id": 53,
+   "titolo": "Studio a tappe",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 3,
+   "generata": false,
+   "cosa": "Studiamo venticinque minuti senza telefono, poi cinque di pausa lontano dagli schermi. Gli adulti provano con il loro lavoro.",
+   "cerchio": "ho studiato o lavorato a tappe",
+   "perClasse": null
+  },
+  {
+   "id": 54,
+   "titolo": "Preparo la scrivania",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 25,
+   "generata": false,
+   "cosa": "Prima di iniziare i compiti prepariamo la scrivania: libri, penne e acqua. Tutto il resto va via.",
+   "cerchio": "la scrivania era pronta prima di iniziare",
+   "perClasse": null
+  },
+  {
+   "id": 55,
+   "titolo": "Il calendario dei compiti",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 25,
+   "generata": false,
+   "cosa": "Prepariamo e appendiamo un calendario di carta con compiti, verifiche e tempo libero.",
+   "cerchio": "il calendario è appeso",
+   "perClasse": null
+  },
+  {
+   "id": 56,
+   "titolo": "Rileggo prima di inviare",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 26,
+   "generata": false,
+   "cosa": "Prima di mandare un messaggio lo rileggiamo e ci chiediamo: lo direi a voce?",
+   "cerchio": "ho riletto prima di inviare",
+   "perClasse": null
+  },
+  {
+   "id": 57,
+   "titolo": "Il patto delle chat di gruppo",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 27,
+   "generata": false,
+   "cosa": "Scriviamo tre regole per le chat: cosa non si manda, quando si esce, a chi si chiede aiuto.",
+   "cerchio": "le tre regole sono scritte",
+   "perClasse": [
+    "Decidiamo tre regole per scrivere agli amici dal telefono di un adulto.",
+    "Scriviamo tre regole per le chat: cosa non si manda, quando si esce, a chi si chiede aiuto."
+   ]
+  },
+  {
+   "id": 58,
+   "titolo": "Una cosa bella e una meno bella",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 5,
+   "generata": false,
+   "cosa": "A fine giornata ognuno racconta una cosa bella e una meno bella vista online. Si può anche passare.",
+   "cerchio": "ho raccontato, oppure ho ascoltato gli altri",
+   "perClasse": null
+  },
+  {
+   "id": 59,
+   "titolo": "Password robuste",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 15,
+   "generata": false,
+   "cosa": "Creiamo password lunghe e diverse per gli account importanti e attiviamo la verifica in due passaggi.",
+   "cerchio": "gli account importanti hanno password diverse",
+   "perClasse": [
+    "Un adulto crea password lunghe e diverse e le conserva.",
+    "Creiamo password lunghe e diverse e attiviamo la verifica in due passaggi."
+   ]
+  },
+  {
+   "id": 60,
+   "titolo": "Posizione spenta",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 18,
+   "generata": false,
+   "cosa": "Controlliamo quali app conoscono la posizione e togliamo il permesso a quelle che non ne hanno bisogno.",
+   "cerchio": "avete controllato la posizione su ogni telefono",
+   "perClasse": null
+  },
+  {
+   "id": 61,
+   "titolo": "Chiedo prima di cliccare",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 27,
+   "generata": false,
+   "cosa": "Davanti a un link, un download o una richiesta strana ci fermiamo e chiediamo a qualcuno di casa.",
+   "cerchio": "ho chiesto prima di toccare, oppure non è servito",
+   "perClasse": null
+  },
+  {
+   "id": 62,
+   "titolo": "Un altro pasto insieme",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 0,
+   "generata": false,
+   "cosa": "Oltre alla cena, facciamo senza schermi anche colazione, pranzo o merenda.",
+   "cerchio": "ho fatto due pasti senza schermi",
+   "perClasse": null
+  },
+  {
+   "id": 63,
+   "titolo": "Mezza giornata senza schermi",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 9,
+   "generata": false,
+   "cosa": "Organizziamo mezza giornata insieme con gli schermi spenti. Il programma lo scelgono i ragazzi.",
+   "cerchio": "avete passato la mezza giornata insieme",
+   "perClasse": null
+  },
+  {
+   "id": 64,
+   "titolo": "Quando mi parli, ti guardo",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 8,
+   "generata": false,
+   "cosa": "Ora tocca a tutti, ragazzi compresi: quando qualcuno ci parla mettiamo giù lo schermo e lo guardiamo negli occhi.",
+   "cerchio": "ho messo giù lo schermo quando mi parlavano",
+   "perClasse": null
+  },
+  {
+   "id": 65,
+   "titolo": "La notizia del giorno",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 31,
+   "generata": false,
+   "cosa": "Ogni giorno scegliamo una notizia, cerchiamo chi l’ha scritta e quando, e decidiamo se è affidabile.",
+   "cerchio": "ho partecipato alla notizia del giorno",
+   "perClasse": null
+  },
+  {
+   "id": 66,
+   "titolo": "Il nostro primo progetto digitale",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 35,
+   "generata": false,
+   "cosa": "Realizziamo un video, una presentazione o una storia illustrata e mostriamoli a qualcuno.",
+   "cerchio": "avete mostrato il progetto a qualcuno",
+   "perClasse": null
+  },
+  {
+   "id": 67,
+   "titolo": "Una lezione per gli adulti",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 1
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 36,
+   "generata": false,
+   "cosa": "I ragazzi preparano una breve lezione su un’app e rispondono alle domande degli adulti.",
+   "cerchio": "la lezione è stata fatta",
+   "perClasse": null
+  },
+  {
+   "id": 68,
+   "titolo": "La stessa ora per tutti",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 44,
+   "generata": false,
+   "cosa": "Scegliamo un’ora in cui, ogni giorno, nessuno in casa usa gli schermi.",
+   "cerchio": "in quell’ora non ho usato schermi",
+   "perClasse": null
+  },
+  {
+   "id": 69,
+   "titolo": "Rivediamo le nostre regole",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 0,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 46,
+   "generata": false,
+   "cosa": "Rileggiamo orari e zone senza schermi: teniamo ciò che funziona e cambiamo ciò che non serve.",
+   "cerchio": "le regole riviste sono scritte",
+   "perClasse": null
+  },
+  {
+   "id": 70,
+   "titolo": "Stessa ora, stesso sonno",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 47,
+   "generata": false,
+   "cosa": "Andiamo a letto e ci svegliamo sempre alla stessa ora, con al massimo mezz’ora di differenza.",
+   "cerchio": "ho rispettato l’ora per dormire e per alzarmi",
+   "perClasse": null
+  },
+  {
+   "id": 71,
+   "titolo": "La camera del buon sonno",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 1,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 14,
+   "generata": false,
+   "cosa": "Prepariamo le camere per dormire meglio: buie, silenziose, in ordine e non troppo calde.",
+   "cerchio": "le camere sono pronte per la notte",
+   "perClasse": null
+  },
+  {
+   "id": 72,
+   "titolo": "Mi gestisco da solo",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 51,
+   "generata": false,
+   "cosa": "I ragazzi iniziano e finiscono di giocare nel tempo concordato, senza che un adulto lo ricordi.",
+   "cerchio": "nessun adulto ha dovuto ricordare di smettere",
+   "perClasse": [
+    "Un adulto avvisa dieci minuti prima, poi i ragazzi spengono da soli.",
+    "I ragazzi iniziano e finiscono nel tempo deciso, senza che nessuno lo ricordi."
+   ]
+  },
+  {
+   "id": 73,
+   "titolo": "Il torneo di famiglia",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 2,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 52,
+   "generata": false,
+   "cosa": "Organizziamo un torneo con un videogioco e un gioco da tavolo, adulti compresi.",
+   "cerchio": "il torneo è finito e avete festeggiato chi ha vinto",
+   "perClasse": null
+  },
+  {
+   "id": 74,
+   "titolo": "Una cosa alla volta",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 53,
+   "generata": false,
+   "cosa": "Durante lo studio facciamo una sola attività, senza chat né video in sottofondo.",
+   "cerchio": "ho studiato o lavorato a una cosa sola alla volta",
+   "perClasse": null
+  },
+  {
+   "id": 75,
+   "titolo": "Il mio metodo",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 3,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 55,
+   "generata": false,
+   "cosa": "I ragazzi spiegano come studiano meglio e scelgono con gli adulti due abitudini da tenere.",
+   "cerchio": "avete scelto le due abitudini",
+   "perClasse": null
+  },
+  {
+   "id": 76,
+   "titolo": "Una parola gentile",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 56,
+   "generata": false,
+   "cosa": "Ogni giorno mandiamo un messaggio gentile o diciamo qualcosa di bello a qualcuno.",
+   "cerchio": "ho detto o scritto una cosa gentile",
+   "perClasse": null
+  },
+  {
+   "id": 77,
+   "titolo": "Il piano se qualcosa va storto",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 57,
+   "generata": false,
+   "cosa": "Decidiamo cosa fare se qualcuno viene preso in giro online: non rispondere, salvare le prove, chiamare un adulto.",
+   "cerchio": "tutti sanno cosa fare e chi chiamare",
+   "perClasse": null
+  },
+  {
+   "id": 78,
+   "titolo": "Mi fermo e controllo",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 61,
+   "generata": false,
+   "cosa": "Prima di condividere foto o dati controlliamo chi li vedrà e se tutti sono d’accordo.",
+   "cerchio": "ho controllato prima di condividere, oppure non ho condiviso niente",
+   "perClasse": null
+  },
+  {
+   "id": 79,
+   "titolo": "Il controllo digitale di casa",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 59,
+   "generata": false,
+   "cosa": "Controlliamo aggiornamenti, password, permessi e filtri di tutti i dispositivi.",
+   "cerchio": "avete controllato ogni dispositivo di casa",
+   "perClasse": null
+  },
+  {
+   "id": 80,
+   "titolo": "Oggi scelgo io",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 64,
+   "generata": false,
+   "cosa": "Ogni giorno, a turno, uno sceglie un’attività senza schermi da fare insieme.",
+   "cerchio": "ho partecipato all’attività del giorno",
+   "perClasse": null
+  },
+  {
+   "id": 81,
+   "titolo": "Un’altra famiglia a bordo",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 6,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 63,
+   "generata": false,
+   "cosa": "Invitiamo un’altra famiglia per un pomeriggio senza schermi e raccontiamo cosa abbiamo imparato.",
+   "cerchio": "avete passato il pomeriggio insieme",
+   "perClasse": null
+  },
+  {
+   "id": 82,
+   "titolo": "Creo più di quanto guardo",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 66,
+   "generata": false,
+   "cosa": "Ogni giorno, prima di guardare video o social, ognuno crea o impara qualcosa per conto suo.",
+   "cerchio": "ho creato o imparato qualcosa prima di guardare (oggi niente video? Vale)",
+   "perClasse": null
+  },
+  {
+   "id": 83,
+   "titolo": "Aiutante digitale",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 7,
+     "livello": 2
+    }
+   ],
+   "iniziale": false,
+   "parteDa": 67,
+   "generata": false,
+   "cosa": "I ragazzi aiutano un nonno, un vicino o un amico con qualcosa di digitale.",
+   "cerchio": "avete aiutato qualcuno",
+   "perClasse": null
+  },
+  {
+   "id": 84,
+   "titolo": "Prima di pubblicare, chiediamo",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Gli adulti rivedono con i figli le loro foto già pubblicate, tolgono quelle che non vogliono e d’ora in poi chiedono prima.",
+   "cerchio": "avete rivisto le foto insieme ai figli",
+   "perClasse": null
+  },
+  {
+   "id": 85,
+   "titolo": "Dalla parte di chi viene preso in giro",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 0
+    }
+   ],
+   "iniziale": false,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Parliamo di cosa fare se online qualcuno viene preso in giro: niente like, niente inoltri, un messaggio in privato a chi la subisce e un adulto avvisato.",
+   "cerchio": "ne avete parlato e tutti sanno cosa fare",
+   "perClasse": null
+  },
+  {
+   "id": 86,
+   "titolo": "Internet dove siamo tutti",
+   "tipo": "giornaliera",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Computer e tablet si usano nelle stanze comuni, con un adulto vicino. In camera niente Internet.",
+   "cerchio": "ho usato Internet solo nelle stanze comuni",
+   "perClasse": null
+  },
+  {
+   "id": 87,
+   "titolo": "Che telefono serve davvero?",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 5,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Decidiamo quale telefono serve ai ragazzi per farsi trovare: senza Internet libero, almeno fino alla fine delle medie.",
+   "cerchio": "avete deciso e nessun ragazzo ha Internet libero sul telefono",
+   "perClasse": [
+    "Decidiamo insieme di aspettare: alla primaria il telefono personale non serve.",
+    "Per farsi trovare basta un telefono senza Internet libero: decidiamo quale."
+   ]
+  },
+  {
+   "id": 88,
+   "titolo": "Social: aspettiamo i 14 anni",
+   "tipo": "una tantum",
+   "sblocchi": [
+    {
+     "area": 4,
+     "livello": 0
+    }
+   ],
+   "iniziale": true,
+   "parteDa": null,
+   "generata": false,
+   "cosa": "Guardiamo insieme se qualcuno sotto i 14 anni ha un account social. Se c’è, decidiamo come chiuderlo, senza sgridare.",
+   "cerchio": "chi ha meno di 14 anni non ha account social",
+   "perClasse": null
+  }
+ ]
+}

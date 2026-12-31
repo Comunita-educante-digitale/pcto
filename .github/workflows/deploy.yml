@@ -1,0 +1,123 @@
+name: Deploy Angular su GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - esperimento-grafico
+      - rotta-digitale
+      - rotta-digitale-app
+      - rotta-digitale-semplice
+      - rotta-digitale-usabile
+      - mappa-funzionamento
+
+# Una sola pubblicazione per volta: ogni build legge le ultime versioni dei sette branch.
+concurrency:
+  group: pcto-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sito principale (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+
+      - name: Checkout esperimento grafico
+        uses: actions/checkout@v4
+        with:
+          ref: esperimento-grafico
+          path: esperimento
+
+      - name: Checkout Rotta Digitale
+        uses: actions/checkout@v4
+        with:
+          ref: rotta-digitale
+          path: rotta
+
+      - name: Checkout Rotta Digitale app (anteprima)
+        uses: actions/checkout@v4
+        with:
+          ref: rotta-digitale-app
+          path: rotta-app
+
+      - name: Checkout Rotta Digitale semplice
+        uses: actions/checkout@v4
+        with:
+          ref: rotta-digitale-semplice
+          path: semplice
+
+      - name: Checkout Rotta Digitale usabile (anteprima)
+        uses: actions/checkout@v4
+        with:
+          ref: rotta-digitale-usabile
+          path: usabile
+
+      - name: Checkout mappa del funzionamento (documentazione, separata dall'app)
+        uses: actions/checkout@v4
+        with:
+          ref: mappa-funzionamento
+          path: mappa
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: main/angular-app/package-lock.json
+
+      - name: Build sito principale (base-href /pcto/)
+        working-directory: main/angular-app
+        run: |
+          npm ci
+          npm run build:pages
+
+      - name: Build esperimento (base-href /pcto/esperimento-grafico/)
+        working-directory: esperimento/angular-app
+        run: |
+          npm ci
+          npx ng build --base-href /pcto/esperimento-grafico/
+          cp dist/angular-app/browser/index.html dist/angular-app/browser/404.html
+
+      - name: Build Rotta Digitale app (base-href /pcto/rotta-digitale-app/)
+        working-directory: rotta-app/angular-app
+        run: |
+          npm ci
+          npx ng build --base-href /pcto/rotta-digitale-app/
+          cp dist/angular-app/browser/index.html dist/angular-app/browser/404.html
+
+      - name: Build Rotta Digitale semplice
+        working-directory: semplice/angular-app
+        run: |
+          npm ci
+          npm run test:rotta
+          npx ng build --base-href /pcto/rotta-digitale-semplice/
+
+      - name: Build Rotta Digitale usabile
+        working-directory: usabile/angular-app
+        run: |
+          npm ci
+          npm run test:rotta
+          npx ng build --base-href /pcto/rotta-digitale-usabile/
+
+      - name: Assembla il sito principale e le sei sottocartelle
+        run: |
+          rm -rf public
+          mkdir -p public/esperimento-grafico public/rotta-digitale public/rotta-digitale-app public/rotta-digitale-semplice public/rotta-digitale-usabile public/mappa-funzionamento
+          cp -r main/angular-app/dist/angular-app/browser/. public/
+          cp -r esperimento/angular-app/dist/angular-app/browser/. public/esperimento-grafico/
+          cp -r rotta/rotta-digitale/. public/rotta-digitale/
+          cp -r rotta-app/angular-app/dist/angular-app/browser/. public/rotta-digitale-app/
+          cp -r semplice/angular-app/dist/angular-app/browser/. public/rotta-digitale-semplice/
+          cp -r usabile/angular-app/dist/angular-app/browser/. public/rotta-digitale-usabile/
+          cp -r mappa/mappa-funzionamento/. public/mappa-funzionamento/
+
+      - name: Deploy su gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: public
+          publish_branch: gh-pages

@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mappa del funzionamento di Rotta Digitale</title>
+<meta name="description" content="Schermate, scelte e missioni di Rotta Digitale in una mappa da esplorare.">
+<style>
+:root { --inchiostro:#103e49; --acqua:#086961; --carta:#fbf8ef; --bordo:#cdd6cf; --aiuto:#b85300; --ritorno:#5b5f94; }
+* { box-sizing:border-box; }
+html, body { height:100%; margin:0; }
+body { display:flex; flex-direction:column; background:var(--carta); color:var(--inchiostro); font:16px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; overflow:hidden; }
+button, select, input { font:inherit; color:inherit; }
+button { cursor:pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, svg [tabindex]:focus-visible { outline:3px solid #d17a00; outline-offset:2px; }
+header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 16px; border-bottom:1px solid var(--bordo); background:#fffefa; }
+h1 { font-size:18px; margin:0; margin-right:auto; }
+.viste { display:flex; border:1px solid var(--acqua); border-radius:22px; overflow:hidden; }
+.viste button { border:0; background:none; padding:9px 16px; min-height:44px; font-weight:650; color:var(--acqua); }
+.viste button[aria-pressed=true] { background:var(--acqua); color:white; }
+.filtri { display:flex; flex-wrap:wrap; align-items:center; gap:8px; width:100%; }
+#f-flusso { width:auto; }
+.filtri[hidden] { display:none; }
+.filtri select, .filtri input[type=search] { min-height:44px; padding:6px 10px; border:1px solid #93aaa3; border-radius:10px; background:white; max-width:230px; }
+.filtri label { display:flex; align-items:center; gap:7px; min-height:44px; font-size:15px; }
+.filtri input[type=checkbox] { width:20px; height:20px; accent-color:var(--acqua); }
+.testo-pulsante { border:0; background:none; text-decoration:underline; min-height:44px; padding:6px; color:var(--acqua); }
+#conta { font-size:15px; font-weight:650; }
+main { flex:1; position:relative; min-height:0; display:flex; }
+#campo { flex:1; min-width:0; height:100%; display:block; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+#campo.trascina { cursor:grabbing; }
+.zoom { position:absolute; left:14px; bottom:14px; display:flex; gap:6px; }
+.zoom button { min-width:46px; min-height:46px; border:1px solid var(--bordo); border-radius:12px; background:#fffefa; font-size:20px; font-weight:650; box-shadow:0 2px 6px #103e4922; }
+.zoom button.adatta { font-size:15px; padding:0 14px; }
+.legenda { position:absolute; left:310px; bottom:14px; background:#fffefaf2; border:1px solid var(--bordo); border-radius:12px; padding:0 14px; font-size:14px; max-width:290px; max-height:calc(100% - 90px); overflow:auto; }
+.legenda summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:700; }
+.legenda ul { list-style:none; margin:0 0 12px; padding:0; }
+.legenda li { display:flex; align-items:center; gap:10px; margin:6px 0; }
+.legenda svg { flex:none; }
+.legenda [hidden] { display:none; }
+.versione { font-size:13px; color:#4c6267; border-top:1px solid var(--bordo); padding-top:8px; }
+aside { width:370px; max-width:42vw; background:#fffefa; border-left:1px solid var(--bordo); padding:16px 18px 30px; overflow:auto; font-size:15px; }
+aside[hidden] { display:none; }
+aside h2 { font-size:20px; line-height:1.25; margin:4px 40px 6px 0; }
+aside h3 { font-size:15px; margin:18px 0 6px; }
+aside h4 { font-size:14px; margin:14px 0 4px; }
+aside p { margin:8px 0; }
+aside ul { margin:6px 0; padding-left:20px; }
+aside li { margin:4px 0; }
+.chiudi { float:right; width:44px; height:44px; border:0; background:none; font-size:20px; }
+.tipo { font-size:13px; font-weight:700; color:#4c6267; }
+.vai { display:block; width:100%; text-align:left; border:1px solid var(--bordo); background:white; border-radius:10px; padding:9px 12px; margin:5px 0; min-height:44px; }
+.vai:hover { border-color:var(--acqua); background:#eef8f5; }
+.vai small { display:block; color:#4c6267; }
+.principale { display:block; width:100%; min-height:46px; border:0; border-radius:23px; background:var(--acqua); color:white; font-weight:650; margin:10px 0; }
+.bollo { display:inline-block; border-radius:10px; padding:2px 9px; margin:2px 4px 2px 0; color:white; font-size:13px; font-weight:650; }
+svg [tabindex]:focus:not(:focus-visible) { outline:none; }
+svg [tabindex] { -webkit-tap-highlight-color:transparent; }
+svg text { font-family:inherit; fill:var(--inchiostro); }
+.nodo, .area, .missione { cursor:pointer; }
+.nodo .forma { fill:white; stroke:#35545c; stroke-width:2; }
+.nodo.decisione .forma { fill:#e4f3ee; stroke:var(--acqua); }
+.nodo.estremo .forma { fill:var(--inchiostro); stroke:var(--inchiostro); }
+.nodo.estremo text { fill:white; }
+.nodo.aiuto .forma { fill:#ffe3c2; stroke:var(--aiuto); }
+.nodo.decisione text { font-size:18.5px; }
+.nodo.apre .forma { stroke-width:5; stroke:var(--acqua); }
+.nodo.separato .forma { fill:#f1f1ec; stroke:#85918f; }
+.nodo text { font-size:20px; font-weight:600; text-anchor:middle; }
+.nodo:hover .forma { stroke-width:4; }
+.scelto .forma { stroke-width:5 !important; filter:drop-shadow(0 0 7px #d17a00); }
+.fase rect { fill:#f3f0e2; stroke:#dcd7c2; stroke-width:2; }
+.fase text { font-weight:750; fill:#35545c; }
+.freccia path { fill:none; stroke:#35545c; stroke-width:2.2; }
+.freccia.aiuto path { stroke:var(--aiuto); }
+.freccia.ritorno path { stroke:var(--ritorno); stroke-dasharray:8 6; }
+.freccia rect { fill:var(--carta); stroke:#dcd7c2; }
+.freccia text { font-size:17px; font-weight:650; text-anchor:middle; }
+.freccia.aiuto text { fill:#8a3e00; }
+.freccia.ritorno text { fill:#464a7d; }
+.freccia.viva path { stroke-width:4.5; }
+.spento { opacity:.13; }
+.legame { fill:none; stroke-width:2; }
+.derivata { fill:none; stroke:#5d6f73; stroke-width:1.2; }
+.derivata.generata { stroke-width:2.2; }
+.missione .forma { fill:white; stroke:#93aaa3; stroke-width:1.5; }
+.missione.condivisa .forma { stroke:var(--inchiostro); stroke-width:3.2; }
+.missione:hover .forma { fill:#eef8f5; }
+.missione .titolo { font-size:16px; font-weight:600; }
+.missione .riga { font-size:13.5px; fill:#45595e; text-anchor:end; }
+.area text { fill:white; }
+.area .titolo { font-size:19px; font-weight:700; }
+.area .riga { font-size:14px; }
+@media (max-width:760px) {
+  main { flex-direction:column; }
+  aside { width:100%; max-width:none; max-height:48%; border-left:0; border-top:1px solid var(--bordo); }
+  .legenda { left:14px; bottom:68px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mappa di Rotta Digitale</h1>
+  <div class="viste" role="group" aria-label="Vista">
+    <button id="v-flusso" aria-pressed="true">Flusso</button>
+    <button id="v-missioni" aria-pressed="false">Aree e missioni</button>
+  </div>
+  <div class="filtri" id="f-flusso">
+    <label>Vai alla fase <select id="fase"><option value="">Tutte</option></select></label>
+  </div>
+  <div class="filtri" id="f-missioni" hidden>
+    <input type="search" id="cerca" placeholder="Cerca un titolo" aria-label="Cerca una missione per titolo">
+    <select id="s-area" aria-label="Area"><option value="">Tutte le aree</option></select>
+    <select id="s-livello" aria-label="Livello"><option value="">Tutti i livelli</option><option value="0">Livello 0</option><option value="1">Livello 1</option><option value="2">Livello 2</option><option value="nata">Generate</option></select>
+    <select id="s-tipo" aria-label="Tipo"><option value="">Tutti i tipi</option><option>giornaliera</option><option>una tantum</option></select>
+    <label><input type="checkbox" id="s-piu"> Solo di più aree</label>
+    <label><input type="checkbox" id="s-parte" checked> Mostra «parte da»</label>
+    <button class="testo-pulsante" id="azzera">Azzera filtri</button>
+    <span id="conta" role="status"></span>
+  </div>
+</header>
+<main>
+  <svg id="campo" role="group" aria-label="Mappa: trascinate per spostarvi, usate la rotella o due dita per ingrandire">
+    <defs>
+      <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#35545c"/></marker>
+      <marker id="punta-aiuto" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#b85300"/></marker>
+      <marker id="punta-ritorno" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5b5f94"/></marker>
+      <marker id="punta-parte" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5d6f73"/></marker>
+    </defs>
+    <g id="mondo"></g>
+  </svg>
+  <details class="legenda" id="legenda">
+    <summary>Legenda</summary>
+    <ul data-vista="flusso">
+      <li><svg width="44" height="24"><rect x="2" y="3" width="40" height="18" rx="3" fill="white" stroke="#35545c" stroke-width="2"/></svg>Schermata o passaggio</li>
+      <li><svg width="44" height="28"><path d="M22 2 42 14 22 26 2 14z" fill="#e4f3ee" stroke="#086961" stroke-width="2"/></svg>Decisione</li>
+      <li><svg width="44" height="24"><rect x="2" y="3" width="40" height="18" rx="9" fill="#103e49"/></svg>Inizio, fine o punto fisso</li>
+      <li><svg width="44" height="24"><rect x="2" y="3" width="40" height="18" rx="3" fill="#ffe3c2" stroke="#b85300" stroke-width="2"/></svg>Percorso di aiuto</li>
+      <li><svg width="44" height="24"><rect x="3" y="4" width="38" height="16" rx="3" fill="white" stroke="#086961" stroke-width="5"/></svg>Apre la vista Aree e missioni</li>
+      <li><svg width="44" height="12"><path d="M2 6h38" stroke="#35545c" stroke-width="2.5"/></svg>Si va avanti</li>
+      <li><svg width="44" height="12"><path d="M2 6h38" stroke="#5b5f94" stroke-width="2.5" stroke-dasharray="7 5"/></svg>Si torna indietro</li>
+    </ul>
+    <ul data-vista="missioni" hidden>
+      <li><svg width="44" height="24"><rect x="2" y="3" width="40" height="18" rx="3" fill="#00756a"/></svg>Area: ogni area ha un colore</li>
+      <li><svg width="44" height="24"><rect x="2" y="3" width="40" height="18" rx="8" fill="white" stroke="#93aaa3" stroke-width="1.5"/></svg>Missione di una sola area</li>
+      <li><svg width="44" height="24"><rect x="3" y="4" width="38" height="16" rx="8" fill="white" stroke="#103e49" stroke-width="3.2"/></svg>Missione di più aree</li>
+      <li><svg width="44" height="12"><path d="M2 6h38" stroke="#6b48a8" stroke-width="2.5"/></svg>L’area porta alla missione</li>
+      <li><svg width="44" height="24"><path d="M8 3q30 9 0 18" fill="none" stroke="#5d6f73" stroke-width="1.3"/></svg>«Parte da»: è un suggerimento</li>
+      <li><svg width="44" height="24"><path d="M8 3q30 9 0 18" fill="none" stroke="#5d6f73" stroke-width="2.6"/></svg>Generata: compare solo dopo l’altra</li>
+      <li>★ È nel questionario iniziale</li>
+    </ul>
+    <p class="versione">Descrive l’app com’era il 30 dicembre 2026 (commit f61baa6).</p>
+  </details>
+  <div class="zoom" role="group" aria-label="Zoom">
+    <button id="piu" aria-label="Ingrandisci">+</button>
+    <button id="meno" aria-label="Riduci">−</button>
+    <button id="adatta" class="adatta">Adatta allo schermo</button>
+  </div>
+  <aside id="pannello" hidden aria-live="polite"></aside>
+</main>
+<script>
+'use strict';
+const D = /*DATI*/null;
+const $ = id => document.getElementById(id);
+const SVG = 'http://www.w3.org/2000/svg';
+const campo = $('campo'), mondo = $('mondo'), pannello = $('pannello');
+const nodi = new Map(D.nodi.map(n => [n.id, n]));
+const figlie = m => D.missioni.filter(x => x.parteDa === m.id);
+const nomeLivello = l => l === 'nata' ? 'nasce da un’altra missione' : 'livello ' + l;
+let vista = 'flusso', scelta = null, limiti = [0, 0, 100, 100];
+const viste = {};               // posizione di ogni vista, per ritrovarla tornando indietro
+let t = { x: 0, y: 0, k: 1 };
+
+function crea(nome, attributi = {}, testo) {
+  const e = document.createElementNS(SVG, nome);
+  for (const [k, v] of Object.entries(attributi)) e.setAttribute(k, v);
+  if (testo !== undefined) e.textContent = testo;
+  return e;
+}
+const sicuro = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* --- Zoom e spostamento --- */
+function applica() {
+  mondo.setAttribute('transform', `translate(${t.x} ${t.y}) scale(${t.k})`);
+  // Da lontano i titoli delle fasi restano leggibili.
+  if (vista === 'flusso') document.querySelectorAll('.fase text').forEach(e => {
+    const spazio = +e.dataset.spazio;
+    e.setAttribute('font-size', Math.max(34, Math.min(92, 15 / t.k, spazio)));
+  });
+}
+function zoom(fattore, cx, cy) {
+  const r = campo.getBoundingClientRect();
+  cx ??= r.width / 2; cy ??= r.height / 2;
+  const k = Math.min(3, Math.max(.05, t.k * fattore));
+  t = { x: cx - (cx - t.x) * k / t.k, y: cy - (cy - t.y) * k / t.k, k };
+  applica();
+}
+function inquadra([x, y, w, h], massimo = 1.3, margine = 30) {
+  const r = campo.getBoundingClientRect();
+  const k = Math.min(massimo, (r.width - margine * 2) / w, (r.height - margine - 80) / h);
+  // In basso si lascia il posto ai pulsanti.
+  t = { k, x: (r.width - w * k) / 2 - x * k, y: margine / 2 + (r.height - 65 - h * k) / 2 - y * k };
+  applica();
+}
+function centra(x, y, minimo = .75) {
+  const r = campo.getBoundingClientRect(), k = Math.max(minimo, t.k);
+  t = { k, x: r.width / 2 - x * k, y: r.height / 2 - y * k };
+  applica();
+}
+campo.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = campo.getBoundingClientRect();
+  zoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+const dita = new Map();
+let mosso = false, partenza = null, premuto = null;
+campo.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  dita.set(e.pointerId, [e.clientX, e.clientY]);
+  if (dita.size === 1) { mosso = false; partenza = [e.clientX, e.clientY]; premuto = e.target; }
+  else mosso = true;
+  campo.setPointerCapture(e.pointerId);
+});
+campo.addEventListener('pointermove', e => {
+  const prima = dita.get(e.pointerId);
+  if (!prima) return;
+  const ora = [e.clientX, e.clientY];
+  if (dita.size === 1) {
+    if (!mosso && Math.hypot(ora[0] - partenza[0], ora[1] - partenza[1]) < 6) return;
+    if (!mosso) { mosso = true; campo.classList.add('trascina'); dita.set(e.pointerId, ora); return; }
+    t.x += ora[0] - prima[0]; t.y += ora[1] - prima[1];
+    applica();
+  } else if (dita.size === 2) {
+    const altro = [...dita].find(([id]) => id !== e.pointerId)[1];
+    const r = campo.getBoundingClientRect();
+    const d0 = Math.hypot(prima[0] - altro[0], prima[1] - altro[1]), d1 = Math.hypot(ora[0] - altro[0], ora[1] - altro[1]);
+    t.x += (ora[0] - prima[0]) / 2; t.y += (ora[1] - prima[1]) / 2;
+    zoom(d1 / Math.max(1, d0), (ora[0] + altro[0]) / 2 - r.left, (ora[1] + altro[1]) / 2 - r.top);
+  }
+  dita.set(e.pointerId, ora);
+});
+function rilascia(e) {
+  if (!dita.delete(e.pointerId)) return;
+  campo.classList.remove('trascina');
+  if (e.type === 'pointerup' && !mosso && !dita.size) tocca(premuto?.closest?.('[data-tipo]'));
+}
+campo.addEventListener('pointerup', rilascia);
+campo.addEventListener('pointercancel', rilascia);
+campo.addEventListener('keydown', e => {
+  const e1 = e.target.closest('[data-tipo]');
+  if (e1 && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tocca(e1); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tocca(null); });
+
+/* --- Vista Flusso --- */
+function forma(n) {
+  const { x, y, w, h } = n;
+  if (n.forma === 'D') return crea('path', { class: 'forma', d: `M${x - w / 2} ${y}L${x} ${y - h / 2}L${x + w / 2} ${y}L${x} ${y + h / 2}Z` });
+  return crea('rect', { class: 'forma', x: x - w / 2, y: y - h / 2, width: w, height: h, rx: n.forma === 'O' ? h / 2 : 5 });
+}
+function scrivi(gruppo, righe, x, y, passo) {
+  righe.forEach((r, i) => gruppo.append(crea('text', { x, y: y + (i - (righe.length - 1) / 2) * passo + 5 }, r)));
+}
+function curva(punti) {
+  let d = `M${punti[0]}`;
+  for (let i = 1; i < punti.length - 1; i++) {
+    const [a, b, c] = [punti[i - 1], punti[i], punti[i + 1]];
+    const passo = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), r = Math.min(9, l / 2); return [p[0] + (q[0] - p[0]) * r / l, p[1] + (q[1] - p[1]) * r / l]; };
+    d += `L${passo(b, a)}Q${b} ${passo(b, c)}`;
+  }
+  return d + `L${punti.at(-1)}`;
+}
+function disegnaFlusso() {
+  mondo.replaceChildren();
+  for (const f of D.fasi) {
+    const g = crea('g', { class: 'fase' }), [x, y, w, h] = f.r;
+    g.append(crea('rect', { x, y, width: w, height: h, rx: 24 }));
+    const e = crea('text', { x: x + 28, y: y + 84 }, f.nome);
+    e.dataset.spazio = (w - 50) / (f.nome.length * .56);
+    g.append(e);
+    mondo.append(g);
+  }
+  const classe = { avanti: '', aiuto: ' aiuto', ritorno: ' ritorno' }, sopra = [];
+  D.frecce.forEach((f, i) => {
+    const punta = f.tipo === 'avanti' ? 'punta' : 'punta-' + f.tipo;
+    const g = crea('g', { class: 'freccia' + classe[f.tipo], 'data-freccia': i });
+    g.append(crea('path', { d: curva(f.punti), 'marker-end': `url(#${punta})` }));
+    mondo.append(g);
+    if (!f.etichetta) return;
+    const [x, y, w, h] = f.etichetta.r, e = crea('g', { class: 'freccia' + classe[f.tipo], 'data-freccia': i });
+    e.append(crea('rect', { x, y, width: w, height: h, rx: 7 }));
+    scrivi(e, f.etichetta.righe, x + w / 2, y + h / 2, 21);
+    sopra.push(e);
+  });
+  for (const n of D.nodi) {
+    const g = crea('g', { class: 'nodo' + (n.forma === 'D' ? ' decisione' : n.forma === 'O' ? ' estremo' : '') + (n.aiuto ? ' aiuto' : '') + (n.apre ? ' apre' : '') + (n.fase === 'SEP' ? ' separato' : ''),
+      'data-tipo': 'nodo', 'data-id': n.id, tabindex: 0, role: 'button', 'aria-label': n.testo });
+    g.append(forma(n));
+    scrivi(g, n.righe, n.x, n.y, n.forma === 'D' ? 22 : 24);
+    mondo.append(g);
+  }
+  mondo.append(...sopra);
+  const xs = D.fasi.map(f => f.r);
+  const x = Math.min(...xs.map(r => r[0])), y = Math.min(...xs.map(r => r[1]));
+  limiti = [x, y, Math.max(...xs.map(r => r[0] + r[2])) - x, Math.max(...xs.map(r => r[1] + r[3])) - y];
+}
+function evidenziaNodo(id) {
+  const n = nodi.get(id), vicini = new Set([id]);
+  D.frecce.forEach(f => { if (f.da === id) vicini.add(f.a); if (f.a === id) vicini.add(f.da); });
+  mondo.querySelectorAll('.nodo').forEach(e => { e.classList.toggle('scelto', e.dataset.id === id); e.classList.toggle('spento', !!n && !vicini.has(e.dataset.id)); });
+  mondo.querySelectorAll('.freccia').forEach(e => {
+    const f = D.frecce[e.dataset.freccia], viva = !!n && (f.da === id || f.a === id);
+    e.classList.toggle('viva', viva); e.classList.toggle('spento', !!n && !viva);
+  });
+}
+const pulsanteMissione = id => `<button class="vai" data-missione="${id}">M${id} · ${sicuro(D.missioni[id].titolo)}</button>`;
+function pannelloNodo(n) {
+  const nomi = { S: 'Schermata o passaggio', D: 'Decisione', O: 'Inizio o fine' };
+  const fase = D.fasi.find(f => f.id === n.fase).nome;
+  const elenco = (frecce, lato) => frecce.map(f => `<button class="vai" data-nodo="${f[lato]}">${f.testo ? `<b>${sicuro(f.testo)}</b> ` : ''}<small>${lato === 'a' ? '→' : '←'} ${sicuro(nodi.get(f[lato]).testo)}${f.tipo === 'ritorno' ? ' (ritorno)' : ''}</small></button>`).join('');
+  const escono = D.frecce.filter(f => f.da === n.id), entrano = D.frecce.filter(f => f.a === n.id);
+  mostra(`<div class="tipo">${n.aiuto ? 'Percorso di aiuto · ' : ''}${nomi[n.forma]} · ${sicuro(fase)}</div><h2>${sicuro(n.testo)}</h2>
+    ${n.apre ? '<button class="principale" data-apri="missioni">Apri Aree e missioni</button>' : ''}
+    ${n.dettagli.replace(/\[\[(\d+)\]\]/g, (_, id) => pulsanteMissione(+id))}
+    ${escono.length ? `<h3>Dove si va</h3>${elenco(escono, 'a')}` : ''}${entrano.length ? `<h3>Da dove si arriva</h3>${elenco(entrano, 'da')}` : ''}`);
+}
+
+/* --- Vista Aree e missioni --- */
+const LARGA = 780, ALTA = 38, PASSO = 45, MX = 800;
+let posti = new Map(), postiAree = [];
+function passaFiltri(m) {
+  const testo = $('cerca').value.trim().toLowerCase(), area = $('s-area').value, livello = $('s-livello').value;
+  const dove = m.sblocchi.filter(s => (area === '' || s.area === +area) && (livello === '' || String(s.livello) === livello));
+  const piano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '');
+  return dove.length > 0 && (!testo || piano(m.titolo).includes(piano(testo))) && (!$('s-tipo').value || m.tipo === $('s-tipo').value) && (!$('s-piu').checked || m.sblocchi.length > 1);
+}
+function disegnaMissioni() {
+  mondo.replaceChildren();
+  const ordine = l => l === 'nata' ? .5 : l;
+  const visibili = D.missioni.filter(passaFiltri).sort((a, b) => a.sblocchi[0].area - b.sblocchi[0].area || ordine(a.sblocchi[0].livello) - ordine(b.sblocchi[0].livello) || a.id - b.id);
+  posti = new Map();
+  let y = 0, scorsa = -1;
+  for (const m of visibili) {
+    if (scorsa >= 0 && m.sblocchi[0].area !== scorsa) y += 34;
+    scorsa = m.sblocchi[0].area;
+    posti.set(m.id, y + ALTA / 2);
+    y += PASSO;
+  }
+  const altezza = Math.max(y, 8 * 100);
+  if (y < altezza) for (const [id, v] of posti) posti.set(id, v + (altezza - y) / 2);
+  // Ogni area sta all'altezza media delle sue missioni, senza sovrapporsi alle altre.
+  postiAree = D.aree.map((_, a) => {
+    const ys = visibili.filter(m => m.sblocchi.some(s => s.area === a)).map(m => posti.get(m.id));
+    const proprie = visibili.filter(m => m.sblocchi[0].area === a).map(m => posti.get(m.id));
+    const base = proprie.length ? proprie : ys;
+    return base.length ? base.reduce((s, v) => s + v, 0) / base.length : null;
+  });
+  let ultimo = 0;
+  postiAree = postiAree.map((v, a) => { ultimo = Math.max(v ?? ultimo + 96, a ? ultimo + 96 : 40); return ultimo; });
+  const eccesso = postiAree.at(-1) - (altezza - 40);
+  if (eccesso > 0) for (let a = 7, tetto = altezza - 40; a >= 0; a--, tetto = postiAree[a + 1] - 96) postiAree[a] = Math.min(postiAree[a], tetto);
+  const strato = { legami: crea('g'), derivate: crea('g'), nodi: crea('g') };
+  const quante = D.aree.map((_, a) => visibili.filter(m => m.sblocchi.some(s => s.area === a)).sort((x, z) => posti.get(x.id) - posti.get(z.id)));
+  for (const m of visibili) m.sblocchi.forEach((s, k) => {
+    const lista = quante[s.area], i = lista.indexOf(m);
+    const y0 = postiAree[s.area] + (lista.length > 1 ? (i / (lista.length - 1) - .5) * 50 : 0);
+    const y1 = posti.get(m.id) + (k - (m.sblocchi.length - 1) / 2) * 13, xm = (260 + MX) / 2;
+    strato.legami.append(crea('path', { class: 'legame', d: `M260 ${y0}C${xm} ${y0} ${xm} ${y1} ${MX - 9} ${y1}`, stroke: D.aree[s.area].colore, 'data-area': s.area, 'data-missione': m.id }));
+    strato.legami.append(crea('path', { class: 'legame', d: `M${MX - 9} ${y1 - 4.5}L${MX - 1} ${y1}L${MX - 9} ${y1 + 4.5}Z`, stroke: 'none', style: `fill:${D.aree[s.area].colore}`, 'data-area': s.area, 'data-missione': m.id }));
+  });
+  if ($('s-parte').checked) for (const m of visibili) if (m.parteDa !== null && posti.has(m.parteDa)) {
+    const a = posti.get(m.parteDa) + 8, b = posti.get(m.id) - 8, x = MX + LARGA, largo = 30 + Math.min(260, Math.abs(b - a) * .3);
+    strato.derivate.append(crea('path', { class: 'derivata' + (m.generata ? ' generata' : ''), d: `M${x} ${a}C${x + largo} ${a} ${x + largo} ${b} ${x + 2} ${b}`, 'marker-end': 'url(#punta-parte)', 'data-da': m.parteDa, 'data-a': m.id }));
+  }
+  D.aree.forEach((a, i) => {
+    const g = crea('g', { class: 'area', 'data-tipo': 'area', 'data-id': i, tabindex: 0, role: 'button', 'aria-label': 'Area ' + a.nome });
+    g.append(crea('rect', { class: 'forma', x: -20, y: postiAree[i] - 38, width: 280, height: 76, rx: 5, fill: a.colore }));
+    g.append(crea('text', { class: 'titolo', x: 0, y: postiAree[i] - 4 }, a.nome), crea('text', { class: 'riga', x: 0, y: postiAree[i] + 21 }, `${a.isola} · ${quante[i].length} missioni`));
+    strato.nodi.append(g);
+  });
+  for (const m of visibili) {
+    const v = posti.get(m.id), g = crea('g', { class: 'missione' + (m.sblocchi.length > 1 ? ' condivisa' : ''), 'data-tipo': 'missione', 'data-id': m.id, tabindex: 0, role: 'button', 'aria-label': 'Missione ' + m.titolo });
+    g.append(crea('rect', { class: 'forma', x: MX, y: v - ALTA / 2, width: LARGA, height: ALTA, rx: 18 }));
+    const livelli = [...new Set(m.sblocchi.map(s => s.livello === 'nata' ? `generata da M${m.parteDa}` : 'livello ' + s.livello))].join(', ');
+    g.append(crea('text', { class: 'titolo', x: MX + 20, y: v + 5.5 }, m.titolo));
+    g.append(crea('text', { class: 'riga', x: MX + LARGA - 18, y: v + 5 }, `M${m.id} · ${livelli} · ${m.tipo}${m.sblocchi.length > 1 ? ` · ${m.sblocchi.length} aree` : ''}${m.iniziale ? ' · ★ questionario iniziale' : ''}`));
+    strato.nodi.append(g);
+  }
+  mondo.append(strato.legami, strato.derivate, strato.nodi);
+  const legami = mondo.querySelectorAll('.legame').length / 2;
+  $('conta').textContent = visibili.length ? `${visibili.length} missioni su ${D.missioni.length}, ${legami} collegamenti` : 'Nessuna missione con questi filtri';
+  limiti = [-20, -10, MX + LARGA + 260, altezza + 10];
+}
+function evidenziaMissioni() {
+  let aree = null, missioni = null;
+  if (scelta?.tipo === 'area') { aree = new Set([scelta.id]); missioni = new Set(D.missioni.filter(m => m.sblocchi.some(s => s.area === scelta.id)).map(m => m.id)); }
+  if (scelta?.tipo === 'missione') { missioni = new Set([scelta.id]); aree = new Set(D.missioni[scelta.id].sblocchi.map(s => s.area)); }
+  mondo.querySelectorAll('.area, .missione').forEach(e => {
+    const id = +e.dataset.id, tipo = e.dataset.tipo;
+    e.classList.toggle('scelto', scelta?.tipo === tipo && scelta.id === id);
+    e.classList.toggle('spento', !!scelta && !(tipo === 'area' ? aree : missioni).has(id));
+  });
+  mondo.querySelectorAll('.legame').forEach(e => e.classList.toggle('spento', !!scelta && !(aree.has(+e.dataset.area) && missioni.has(+e.dataset.missione))));
+  mondo.querySelectorAll('.derivata').forEach(e => {
+    const da = +e.dataset.da, a = +e.dataset.a;
+    const viva = !scelta || (scelta.tipo === 'missione' ? da === scelta.id || a === scelta.id : missioni.has(da) && missioni.has(a));
+    e.classList.toggle('spento', !viva);
+    if (viva && scelta?.tipo === 'missione') mondo.querySelector(`.missione[data-id="${da === scelta.id ? a : da}"]`)?.classList.remove('spento');
+  });
+}
+function pannelloArea(i) {
+  const a = D.aree[i], gruppi = [[0, 'Livello 0: missioni di partenza'], ['nata', 'Generate da una una tantum'], [1, 'Livello 1'], [2, 'Livello 2']];
+  mostra(`<div class="tipo">Area</div><h2>${sicuro(a.nome)}</h2><p>Isola: <b>${sicuro(a.isola)}</b></p>
+    <p>Ogni area va dal livello 0 al 3. È pronta per il successivo quando almeno il 70% delle missioni del livello è superato o già abitudine, e almeno una è stata superata insieme.</p>
+    ${gruppi.map(([l, nome]) => { const ms = D.missioni.filter(m => m.sblocchi.some(s => s.area === i && s.livello === l)); return ms.length ? `<h3>${nome} (${ms.length})</h3>${ms.map(m => pulsanteMissione(m.id)).join('')}` : ''; }).join('')}`);
+}
+function pannelloMissione(m) {
+  const nate = figlie(m);
+  mostra(`<div class="tipo">Missione M${m.id} · ${m.tipo}</div><h2>${sicuro(m.titolo)}</h2>
+    <p>${m.sblocchi.map(s => `<span class="bollo" style="background:${D.aree[s.area].colore}">${sicuro(D.aree[s.area].nome)}: ${nomeLivello(s.livello)}</span>`).join('')}</p>
+    ${m.iniziale ? '<p>★ È una delle 14 voci del questionario iniziale.</p>' : ''}
+    <h3>Cosa si fa</h3>${m.perClasse ? `<p><b>Primaria:</b> ${sicuro(m.perClasse[0])}</p><p><b>Medie:</b> ${sicuro(m.perClasse[1])}</p>` : `<p>${sicuro(m.cosa)}</p>`}
+    <p><b>${m.tipo === 'una tantum' ? 'È fatta quando' : 'Segno il cerchio se'}</b> ${sicuro(m.cerchio)}.</p>
+    <h3>Come si valuta</h3><p>${m.tipo === 'una tantum' ? 'Fatta = riuscita. Non fatta = da riprovare. Una volta fatta non si ripropone.' : '6-7 giorni: mare calmo, riuscita. 4-5 giorni: mare mosso, riuscita. 0-3 giorni: mare agitato, da riprovare. Conta il ragazzo che ha segnato meno giorni.'}</p>
+    ${m.id === 8 ? '<p>Questa missione è speciale: i ragazzi fanno da arbitri agli adulti.</p>' : ''}
+    ${m.parteDa !== null ? `<h3>${m.generata ? 'È generata da' : 'Parte da (solo un suggerimento)'}</h3>${m.generata ? '<p>' + ([14, 11].includes(m.parteDa) ? 'Compare quando quella una tantum è stata completata. Non compare se era già un’abitudine.' : 'Compare quando quella una tantum è stata completata, o se era già un’abitudine.') + '</p>' : ''}${pulsanteMissione(m.parteDa)}` : ''}
+    ${nate.length ? `<h3>Da qui partono</h3>${nate.map(x => pulsanteMissione(x.id)).join('')}` : ''}`);
+}
+
+/* --- Pannello, scelta, viste --- */
+function mostra(html) {
+  pannello.innerHTML = '<button class="chiudi" aria-label="Chiudi i dettagli" data-chiudi>✕</button>' + html;
+  pannello.hidden = false;
+  pannello.scrollTop = 0;
+}
+/** Se il pannello ha coperto l'elemento toccato, sposta la mappa quanto basta per rivederlo. */
+function inVista(e) {
+  const r = campo.getBoundingClientRect(), b = e.getBoundingClientRect(), aria = 24;
+  const dx = b.right > r.right - aria ? Math.max(r.right - aria - b.right, r.left + aria - b.left) : 0;
+  const dy = b.bottom > r.bottom - 80 ? Math.max(r.bottom - 80 - b.bottom, r.top + aria - b.top) : 0;
+  if (dx || dy) { t.x += Math.min(0, dx); t.y += Math.min(0, dy); applica(); }
+}
+function tocca(e) {
+  scelta = e ? { tipo: e.dataset.tipo, id: e.dataset.tipo === 'nodo' ? e.dataset.id : +e.dataset.id } : null;
+  if (!scelta) pannello.hidden = true;
+  if (vista === 'flusso') {
+    const n = scelta && nodi.get(scelta.id);
+    if (n?.apre) { cambiaVista(n.apre); return; }
+    evidenziaNodo(scelta?.id);
+    if (n) { pannelloNodo(n); inVista(e); }
+  } else {
+    evidenziaMissioni();
+    if (scelta?.tipo === 'area') pannelloArea(scelta.id);
+    if (scelta?.tipo === 'missione') pannelloMissione(D.missioni[scelta.id]);
+    if (scelta) inVista(e);
+  }
+}
+function azzeraFiltri() {
+  ['cerca', 's-area', 's-livello', 's-tipo'].forEach(id => $(id).value = '');
+  $('s-piu').checked = false;
+}
+function adattaMissioni() {
+  // Con tante missioni si parte dall'alto, a una misura leggibile; con poche si vede tutto.
+  const r = campo.getBoundingClientRect(), [x, y, w, h] = limiti;
+  const tutto = Math.min((r.width - 40) / w, (r.height - 40) / h);
+  if (tutto > .5) return inquadra(limiti);
+  const k = Math.min(1, Math.max(.45, (r.width - 40) / w));
+  t = { k, x: Math.max(20, (r.width - w * k) / 2) - x * k, y: 70 - y * k };
+  applica();
+}
+function cambiaVista(nuova, conserva = true) {
+  viste[vista] = t;
+  vista = nuova; scelta = null; pannello.hidden = true;
+  $('v-flusso').setAttribute('aria-pressed', nuova === 'flusso');
+  $('v-missioni').setAttribute('aria-pressed', nuova === 'missioni');
+  $('f-flusso').hidden = nuova !== 'flusso';
+  $('f-missioni').hidden = nuova !== 'missioni';
+  document.querySelectorAll('.legenda ul').forEach(u => u.hidden = u.dataset.vista !== nuova);
+  if (nuova === 'flusso') disegnaFlusso(); else disegnaMissioni();
+  if (conserva && viste[nuova]) { t = viste[nuova]; applica(); }
+  else if (nuova === 'flusso') inquadra(limiti);
+  else adattaMissioni();
+  history.replaceState(null, '', nuova === 'missioni' ? '#missioni' : '#flusso');
+}
+function vaiMissione(id) {
+  if (vista !== 'missioni') cambiaVista('missioni');
+  if (!posti.has(id)) { azzeraFiltri(); disegnaMissioni(); }
+  const e = mondo.querySelector(`.missione[data-id="${id}"]`);
+  tocca(e);
+  centra(MX - 60, posti.get(id), .6);
+}
+pannello.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if ('chiudi' in b.dataset) tocca(null);
+  else if (b.dataset.apri) cambiaVista(b.dataset.apri);
+  else if (b.dataset.missione) vaiMissione(+b.dataset.missione);
+  else if (b.dataset.nodo) {
+    const n = nodi.get(b.dataset.nodo);
+    scelta = { tipo: 'nodo', id: n.id };
+    evidenziaNodo(n.id); pannelloNodo(n); centra(n.x, n.y);
+  }
+});
+$('v-flusso').onclick = () => cambiaVista('flusso');
+$('v-missioni').onclick = () => cambiaVista('missioni');
+$('piu').onclick = () => zoom(1.35);
+$('meno').onclick = () => zoom(1 / 1.35);
+$('adatta').onclick = () => inquadra(limiti);
+$('azzera').onclick = () => { azzeraFiltri(); tocca(null); disegnaMissioni(); adattaMissioni(); };
+for (const id of ['cerca', 's-area', 's-livello', 's-tipo', 's-piu', 's-parte']) $(id).addEventListener('input', () => {
+  tocca(null); disegnaMissioni();
+  if (id !== 's-parte') adattaMissioni();
+});
+$('fase').onchange = e => { const f = D.fasi.find(x => x.id === e.target.value); tocca(null); inquadra(f ? f.r : limiti); };
+D.fasi.forEach(f => $('fase').add(new Option(f.nome, f.id)));
+D.aree.forEach((a, i) => $('s-area').add(new Option(a.nome, i)));
+let larghezza = innerWidth;
+addEventListener('resize', () => { if (Math.abs(innerWidth - larghezza) > 60) { larghezza = innerWidth; vista === 'flusso' ? inquadra(limiti) : adattaMissioni(); } });
+cambiaVista(location.hash === '#missioni' ? 'missioni' : 'flusso', false);
+</script>
+</body>
+</html>
