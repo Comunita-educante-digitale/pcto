@@ -9,8 +9,9 @@ on:
       - rotta-digitale-app
       - rotta-digitale-semplice
       - rotta-digitale-usabile
+      - mappa-funzionamento
 
-# Una sola pubblicazione per volta: ogni build legge le ultime versioni dei sei branch.
+# Una sola pubblicazione per volta: ogni build legge le ultime versioni dei sette branch.
 concurrency:
   group: pcto-pages
   cancel-in-progress: false
@@ -55,6 +56,12 @@ jobs:
           ref: rotta-digitale-usabile
           path: usabile
 
+      - name: Checkout mappa del funzionamento (documentazione, separata dall'app)
+        uses: actions/checkout@v4
+        with:
+          ref: mappa-funzionamento
+          path: mappa
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -96,16 +103,17 @@ jobs:
           npm run test:rotta
           npx ng build --base-href /pcto/rotta-digitale-usabile/
 
-      - name: Assembla il sito principale e le cinque sottocartelle
+      - name: Assembla il sito principale e le sei sottocartelle
         run: |
           rm -rf public
-          mkdir -p public/esperimento-grafico public/rotta-digitale public/rotta-digitale-app public/rotta-digitale-semplice public/rotta-digitale-usabile
+          mkdir -p public/esperimento-grafico public/rotta-digitale public/rotta-digitale-app public/rotta-digitale-semplice public/rotta-digitale-usabile public/mappa-funzionamento
           cp -r main/angular-app/dist/angular-app/browser/. public/
           cp -r esperimento/angular-app/dist/angular-app/browser/. public/esperimento-grafico/
           cp -r rotta/rotta-digitale/. public/rotta-digitale/
           cp -r rotta-app/angular-app/dist/angular-app/browser/. public/rotta-digitale-app/
           cp -r semplice/angular-app/dist/angular-app/browser/. public/rotta-digitale-semplice/
           cp -r usabile/angular-app/dist/angular-app/browser/. public/rotta-digitale-usabile/
+          cp -r mappa/mappa-funzionamento/. public/mappa-funzionamento/
 
       - name: Deploy su gh-pages
         uses: peaceiris/actions-gh-pages@v4
